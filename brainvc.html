@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "6.0";   // <- the only place to change the version number
+const APP_VERSION = "6.1";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -277,19 +277,26 @@ section{position:relative}
 
 <!-- ============================== AUDIO ============================== -->
 <section id="audio" hidden>
-  <div class="panel" data-blk="a-make">
-    <p class="dim" style="margin:0 0 12px">Experimental acoustic data link: a file becomes FSK tones in a WAV, MP3 or WebM/Opus file. The receiver reads all settings from the file itself.</p>
+  <div class="panel" data-blk="a-live">
+    <h3 style="margin:0 0 8px">Live input <span class="dim" style="font-weight:400;font-size:12.5px">&middot; decodes while it arrives, no sound is played</span></h3>
     <div class="panel-row">
-      <div class="field grow"><span class="cap">File to send</span><input id="aSendFile" type="file"></div>
-      <div class="field"><span class="cap">Audio format</span><select id="aFormat"><option value="wav">WAV (lossless)</option><option value="mp3">MP3</option><option value="webm">WebM / Opus</option></select></div>
-      <div class="field"><span class="cap">&nbsp;</span><button id="aMake" class="primary">Create audio</button></div>
+      <div class="field"><span class="cap">Input</span><select id="aLiveSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
+      <div class="field"><span class="cap">Device (webcam mics too)</span><select id="aLiveDev"><option value="">Default</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="aLiveKeep"><span>Keep recording (WAV)</span></label></div>
+      <div class="field"><span class="cap">&nbsp;</span><div class="btnrow"><button id="aLiveStart" class="primary">Start listening</button><button id="aLiveStop" disabled>Stop</button></div></div>
     </div>
-    <div class="bar"><i id="aBar"></i></div>
-    <div id="aSendStatus" class="dim">Choose a file to create an audio transmission.</div>
-    <div class="btnrow" style="margin-top:10px"><button id="aDownload" class="primary" disabled>Download audio</button></div>
+    <div class="bar" style="margin:12px 0 6px"><i id="aLvl" style="background:var(--acc)"></i></div>
+    <canvas id="aSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
+    <div id="aLiveStatus" class="dim" style="margin-top:8px">Start listening, then play an A-Link audio (or create it on another device). Start the receiver first: the preamble at the beginning is needed.</div>
+    <div id="aLiveTiles" class="tiles" style="margin-top:10px"></div>
+    <div class="bar"><i id="aLiveBar"></i></div>
+    <div class="cap" style="margin-bottom:4px">Raw frames (first 16 payload bytes, last 10 frames)</div>
+    <pre id="aRaw" style="margin:0 0 10px;padding:8px 10px;background:#05060a;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;min-height:60px;overflow-x:auto;color:var(--txt)"></pre>
+    <div class="btnrow"><button id="aLiveDl" class="primary" disabled>Download restored file</button><button id="aLiveWav" disabled>Save recording (WAV)</button></div>
+    <div class="hint">Echo cancellation, noise suppression and auto gain are switched off for this input. Use a low baud rate for air (e.g. 600&ndash;1200 baud, 2 tones, tones between 1 and 3 kHz), keep the level out of the red, and for screen audio tick &ldquo;Share tab audio&rdquo; in the browser dialog. The receiver tracks small clock differences between the two devices.</div>
   </div>
   <details class="panel" id="aSetBox" open data-blk="a-set" data-lay="w">
-    <summary>A-Link settings <span>&middot; only the sender needs them</span></summary>
+    <summary>Settings <span>&middot; only the sender needs them</span></summary>
     <div class="panel-row">
       <div class="field"><span class="cap">Profile</span><select id="aProf"><option value="wavmax">WAV max (lossless)</option><option value="mp3fast">MP3/fast</option><option value="mp3slow">MP3/slow</option><option value="webmfast">WebM/fast</option><option value="webmslow">WebM/slow)</option><option value="custom">Custom</option></select></div>
       <div class="field"><span class="cap">Baud (symbols/s)</span><input id="aBaud" type="number" min="50" max="48000" value="1200"></div>
@@ -304,6 +311,17 @@ section{position:relative}
     <div class="hint" id="aInfo"></div>
     <div class="hint">Lossy codecs lose high tones: Opus below 64 kbit/s keeps roughly 3 kHz, MP3 needs about 96 kbit/s for 4800 baud. Frame size, K and M come from the Format panel above; smaller frames lose less when a codec damages one. &quot;Verify&quot; decodes the finished MP3/WebM again, so you know at once whether the settings survive.</div>
   </details>
+  <div class="panel" data-blk="a-make">
+    <p class="dim" style="margin:0 0 12px">Experimental acoustic data link: a file becomes FSK tones in a WAV, MP3 or WebM/Opus file. The receiver reads all settings from the file itself.</p>
+    <div class="panel-row">
+      <div class="field grow"><span class="cap">File to send</span><input id="aSendFile" type="file"></div>
+      <div class="field"><span class="cap">Audio format</span><select id="aFormat"><option value="wav">WAV (lossless)</option><option value="mp3">MP3</option><option value="webm">WebM / Opus</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="aMake" class="primary">Create audio</button></div>
+    </div>
+    <div class="bar"><i id="aBar"></i></div>
+    <div id="aSendStatus" class="dim">Choose a file to create an audio transmission.</div>
+    <div class="btnrow" style="margin-top:10px"><button id="aDownload" class="primary" disabled>Download audio</button></div>
+  </div>
   <div class="panel" data-blk="a-recv">
     <h3 style="margin:0 0 8px">Receive</h3>
     <div class="field"><span class="cap">A-Link audio file (WAV, MP3 or WebM/Opus)</span><input id="aReceiveFile" type="file" accept="audio/*,.wav,.mp3,.webm,.ogg,.opus"></div>
@@ -318,12 +336,33 @@ section{position:relative}
 
 <!-- ============================== TEST LAB ============================== -->
 <section id="test" hidden>
+  <div class="panel" data-blk="test-in">
+    <h3 style="margin:0 0 6px">Input Tests <span class="dim" style="font-weight:400;font-size:12.5px">&middot; A-Link through a real input</span></h3>
+    <p class="dim" style="margin:0 0 12px">Checks the whole path speaker &rarr; air &rarr; microphone (or tab audio). <b>Monitor</b> shows level, spectrum and how far each tone stands out of the noise. <b>Run input test</b> plays a test signal made from your A-Link settings, records it live, decodes it and compares it byte for byte. The result goes into the table below.</p>
+    <div class="test-grid">
+      <div class="field"><span class="cap">Input</span><select id="tSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
+      <div class="field"><span class="cap">Device</span><select id="tDev"><option value="">Default</option></select></div>
+      <div class="field"><span class="cap">Test data</span><select id="tInSize"><option value="256">256 B</option><option value="1024" selected>1 KB</option><option value="4096">4 KB</option><option value="16384">16 KB</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="tPlay" checked><span>Play signal from this page</span></label></div>
+    </div>
+    <div class="btnrow" style="margin-top:12px"><button id="tMon">Monitor input</button><button id="tRun" class="primary">Run input test</button><button id="tStop" disabled>Stop</button></div>
+    <div class="bar" style="margin:12px 0 6px"><i id="tLvl" style="background:var(--acc)"></i></div>
+    <canvas id="tSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
+    <div id="tSnr" class="dim" style="margin-top:8px;font-size:12.5px">&nbsp;</div>
+    <div id="tInStatus" class="dim" style="margin-top:4px">Pick an input and press Monitor or Run input test. Without &ldquo;Play signal&rdquo; you play the signal yourself (another device).</div>
+  </div>
   <div class="panel" data-blk="test-main">
-    <h2 style="margin:0 0 6px">BrAiNVC Test Lab</h2>
-    <p class="dim" style="margin:0">Repeatable local transport benchmarks. The same generated test data is passed through the selected transport and checked byte-for-byte. No camera, microphone or second device is needed. A-Link creates the complete PCM signal in memory, so 100 MB can require several GB of RAM. For that size, use one run and test Optic first.</p>
+    <h2 style="margin:0 0 6px">Transport Tests</h2>
+    <p class="dim" style="margin:0">Repeatable local transport benchmarks. The same generated test data is passed through the selected transport and checked byte-for-byte. No camera, microphone or second device is needed (except for the Input test below). A-Link creates the complete PCM signal in memory (and with a codec also the encoded file), so 100 MB can require several GB of RAM. For that size, use one run and test Optic first.</p>
     <div class="test-grid" style="margin-top:14px">
       <div class="field"><span class="cap">Transport</span>
         <select id="testTransport"><option value="both">Optic + A-Link</option><option value="optic">Optic</option><option value="audio">A-Link (PCM modem)</option></select>
+      </div>
+      <div class="field"><span class="cap">Optic video</span>
+        <select id="testVideo" title="Raw = software loopback. MP4 / WebM: every frame is encoded with the browser video encoder (like Send > Video file) and decoded again before the check."><option value="raw">Raw (no video codec)</option><option value="mp4">MP4 (H.264)</option><option value="webm">WebM (VP9 / VP8)</option></select>
+      </div>
+      <div class="field"><span class="cap">A-Link codec</span>
+        <select id="testCodec" title="PCM = raw signal, no codec. Baud, tones, level and sample rate always come from the A-Link settings; MP3 and WebM/Opus use the codec bitrate from there too."><option value="pcm">PCM (no codec)</option><option value="auto">As in A-Link settings</option><option value="wav">WAV</option><option value="mp3">MP3</option><option value="webm">WebM / Opus</option></select>
       </div>
       <div class="field"><span class="cap">Test file size</span>
         <select id="testSize"><option value="1000000">1 MB · quick</option><option value="10000000" selected>10 MB · normal</option><option value="100000000">100 MB · extended</option></select>
@@ -340,7 +379,7 @@ section{position:relative}
   </div>
   <div class="panel" data-blk="test-res">
     <div class="panel-row" style="justify-content:space-between;align-items:center">
-      <div><b>Results</b><div class="hint" style="margin:2px 0 0">Successful runs stay here until you clear or reload the page.</div></div>
+      <div><b>Test Results</b><div class="hint" style="margin:2px 0 0">Successful runs stay here until you clear or reload the page.</div></div>
       <div class="btnrow"><button id="testCsv" disabled>Export CSV</button><button id="testJson" disabled>Export JSON</button><button id="testClear">Clear</button></div>
     </div>
     <div id="testSummary" class="tiles" style="margin-top:12px">
@@ -354,7 +393,7 @@ section{position:relative}
     </div>
   </div>
   <div class="panel hint" data-blk="test-how" data-lay="w">
-    <b>What is measured?</b> Optic runs the real frame encoder, cell decoder, CRC check and Reed-Solomon assembler in a local software loopback. A-Link generates and demodulates the real FSK PCM signal, then checks the restored bytes. A-Link results are measured before MP3/Opus encoding, so codec comparisons can be added as a separate test later. Transfer time is measured separately from processing time where applicable.
+    <b>What is measured?</b> Optic runs the real frame encoder, cell decoder, CRC check and Reed-Solomon assembler in a local software loopback; with MP4 or WebM every frame also goes through the browser video encoder (same settings as Send &gt; Video file, 30 fps, auto bitrate) and decoder before the check. The encoded stream is decoded directly, the container file is only built to report its size. A-Link generates and demodulates the real FSK PCM signal, then checks the restored bytes. With the codec set to PCM, A-Link is measured before any encoding; with WAV, MP3 or WebM/Opus the signal is encoded, decoded again like the receiver would, and then compared. WebM/Opus is encoded in real time, so keep the test size small there. Transfer time is measured separately from processing time where applicable.
   </div>
 </section>
 
@@ -1665,7 +1704,7 @@ function autoBitrate(dfps) {
   return clamp(Math.round(bps / 1e5) / 10, 1, 32) * 1e6;              // 1 ... 32 Mbit/s, rounded to 0.1
 }
 
-async function pickVideoCodec(w, h, fps, bitrate) {
+async function pickVideoCodec(w, h, fps, bitrate, only) {
   const cands = [
     { codec: "avc1.64002A", avc: { format: "avc" }, kind: "mp4" },       // High, level 4.2
     { codec: "avc1.4D002A", avc: { format: "avc" }, kind: "mp4" },       // Main
@@ -1674,6 +1713,7 @@ async function pickVideoCodec(w, h, fps, bitrate) {
     { codec: "vp8", kind: "webm", webm: "V_VP8" }
   ];
   for (const c of cands) {
+    if (only && c.kind !== only) continue;
     for (const mode of ["variable", null]) {                           // variable bitrate lets static parts cost almost nothing
       const cfg = { codec: c.codec, width: w, height: h, bitrate, framerate: fps, latencyMode: "quality" };
       if (mode) cfg.bitrateMode = mode;
@@ -1935,6 +1975,82 @@ async function amDemodulate(x, rate, progress) {
   const r = asm.assemble();
   return { bytes: r.bytes, fixed: r.fixed, bad, N, L, p, f };
 }
+
+// ---- live (streaming) receiver: feed it samples with push(), call step() often. Same decisions as amDemodulate,
+// plus a small early/late clock tracker, because two devices never share exactly the same sample clock.
+class AmLive {
+  constructor(rate) {
+    this.rate = rate; this.buf = new Float32Array(rate * 6); this.n = 0; this.base = 0; this.st = "search"; this.lastTry = 0;
+    this.lvl = { peak: 0, rms: 0 }; this.avg = 0; this.log = []; this.ok = 0; this.bad = 0; this.fixed = 0; this.done = null; this.err = null; this.k = 0; this.fe = 0; this.N = 0;
+  }
+  push(c) {
+    let pk = 0, sq = 0; for (let i = 0; i < c.length; i++) { const v = c[i]; sq += v * v; if (v > pk) pk = v; else if (-v > pk) pk = -v; }
+    this.lvl = { peak: pk, rms: Math.sqrt(sq / c.length) }; this.avg = this.avg * 0.98 + this.lvl.rms * 0.02;
+    if (this.n + c.length > this.buf.length) {
+      const cut = this.keepFrom() - this.base;
+      if (cut > 0) { this.buf.copyWithin(0, cut, this.n); this.n -= cut; this.base += cut; }
+      if (this.n + c.length > this.buf.length) { const b = new Float32Array(Math.max(this.n + c.length, this.buf.length * 2)); b.set(this.buf.subarray(0, this.n)); this.buf = b; }
+    }
+    this.buf.set(c, this.n); this.n += c.length;
+  }
+  keepFrom() { return this.st === "data" ? Math.floor(this.cur - 4 * this.spsP) : this.st === "search" ? this.base + this.n - Math.round(this.rate * 2.2) : this.base + this.n; }
+  search() {
+    const R = this.rate, now = this.base + this.n;
+    if (now - this.lastTry < R * 0.4 || this.avg < 0.003) return;
+    this.lastTry = now;
+    const len = Math.min(this.n, Math.round(R * 2)); if (len < R * 0.6) return;
+    const w = this.buf.subarray(this.n - len, this.n), sps = R / AM.BOOT.baud, t0 = amFindStart(w, R); if (t0 < 0) return;
+    const hsym = AM.HB * 8, hpos = t0 + AM.PRE.length * sps; if (hpos + 2 * hsym * sps + sps > len) return;   // header not complete yet
+    const e = new Float64Array(16); let H = null;
+    for (let c = 0; c < 2 && !H; c++) { const s = amSlice(w, hpos + c * hsym * sps, sps, AM.BOOT, R, hsym, e); if (s) H = amParseHeader(amToBytes(s, 1, AM.HB)); }
+    if (!H || !H.N || H.N % H.f.S || !H.L || H.N * H.f.nbytes > 3e8) return;
+    const { p, f, N, L } = H, fr = amFreqs(p);
+    if (fr[fr.length - 1] > R * 0.45) { this.err = "Input sample rate " + R + " Hz is too low for tones up to " + fr[fr.length - 1] + " Hz."; this.st = "err"; return; }
+    Object.assign(this, { st: "data", p, f, N, L, fr, spsP: R / p.baud, e: new Float64Array(fr.length), cur: this.base + (this.n - len) + hpos + 2 * hsym * sps,
+      k: 0, fe: 0, bit: 0, frameDone: 0, total: N * f.nbytes, raw: new Uint8Array(N * f.nbytes), asm: new Assembler(f), tm: [0, 0, 0], tc: 0, t0: performance.now() });
+  }
+  mar(rel) {
+    const e = this.e2 || (this.e2 = new Float64Array(this.fr.length)); if (!amEnergies(this.buf, rel, this.spsP, this.fr, this.rate, e)) return 0;
+    let a = 0, b = 0; for (const v of e) { if (v > a) { b = a; a = v; } else if (v > b) b = v; } return (a - b) / (a + b + 1e-9);
+  }
+  step(ms) {
+    if (this.st === "search") return this.search();
+    if (this.st !== "data") return;
+    const t0 = performance.now(), { N, spsP, fr, e, p } = this, tb = this.f.nbytes * 8, d = spsP >= 8 ? Math.max(2, Math.round(spsP * 0.25)) : 0;
+    while (this.frameDone < N) {
+      const rel = this.cur - this.base;
+      if (rel - d < 0 || rel + spsP * 1.25 + 3 > this.n) break;
+      amEnergies(this.buf, rel, spsP, fr, this.rate, e);
+      let m = 0; for (let t = 1; t < fr.length; t++) if (e[t] > e[m]) m = t;
+      if (d && (this.k & 3) === 0) {                       // early / late gate: where is the symbol centre really?
+        this.tm[0] += this.mar(rel - d); this.tm[1] += this.mar(rel); this.tm[2] += this.mar(rel + d);
+        if (++this.tc >= 32) {
+          const [a, b, c] = this.tm, q = a - 2 * b + c;           // margin at -d, 0, +d: the peak of the parabola is the true symbol centre
+          if (q < -1e-6) { const x = clamp(d * (a - c) / (2 * q), -3, 3); this.cur += 0.6 * x; this.fe += 0.2 * x / (128 * spsP); }
+          this.tm = [0, 0, 0]; this.tc = 0;
+        }
+      }
+      const v = amUngray(m);
+      for (let b = p.bps - 1; b >= 0; b--, this.bit++) if (this.bit < this.total * 8 && (v >> b) & 1) this.raw[this.bit >> 3] |= 0x80 >> (this.bit & 7);
+      this.k++; this.cur += spsP * (1 + this.fe);
+      while (this.frameDone < N && this.bit >= (this.frameDone + 1) * tb) this.frame();
+      if ((this.k & 63) === 0 && performance.now() - t0 > ms) break;
+    }
+    if (this.frameDone >= N) {
+      if (!this.asm.allReady()) { this.err = "Not enough valid frames: " + this.bad + " of " + N + " damaged. Lower the baud rate or raise the level."; this.st = "err"; return; }
+      const r = this.asm.assemble(); this.fixed = r.fixed; this.done = r; this.st = "done";
+    }
+  }
+  frame() {
+    const f = this.f, n = this.frameDone++, fb = this.raw.subarray(n * f.nbytes, (n + 1) * f.nbytes); let ok = false;
+    if (frameCrc(fb, f.nbytes) === ((fb[12] << 8) | fb[13])) {
+      const dv = new DataView(fb.buffer, fb.byteOffset, f.nbytes), fn = dv.getUint32(0), fN = dv.getUint32(4), fL = dv.getUint32(8);
+      if (fn < this.N && fN === this.N && fL === this.L) { this.asm.add(fn, this.N, this.L, fb.slice(HDR)); ok = true; }
+    }
+    if (ok) this.ok++; else this.bad++;
+    this.log.push({ n, ok, b: fb.slice(HDR, HDR + 16) }); if (this.log.length > 10) this.log.shift();
+  }
+}
 // ===== AUDIO MODEM END =====
 
 // ---- audio encoders (WAV, MP3 via lamejs, WebM/Opus via MediaRecorder)
@@ -2069,6 +2185,112 @@ $("aReceiveFile").onchange = async e => {
 };
 $("aRxDownload").onclick = () => { if (audioRxBlob) aSave(audioRxBlob, audioRxName); };
 
+// ---- live audio input: microphone (webcam mics are in the device list), or the audio of a shared screen / tab. Raw samples, no processing.
+async function amOpenInput(kind, deviceId, onChunk, onEnd) {
+  const c = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+  if (deviceId) c.deviceId = { exact: deviceId };
+  if (!navigator.mediaDevices) throw new Error("Audio input needs a secure page (https).");
+  const stream = kind === "screen" ? await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: c }) : await navigator.mediaDevices.getUserMedia({ audio: c });
+  const at = stream.getAudioTracks();
+  if (!at.length) { stream.getTracks().forEach(t => t.stop()); throw new Error("No audio was shared. In the share dialog pick a tab and tick \"Share tab audio\" (or system audio)."); }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = ctx.createMediaStreamSource(new MediaStream(at)), an = ctx.createAnalyser(), mute = ctx.createGain();
+  an.fftSize = 4096; an.smoothingTimeConstant = 0.6; src.connect(an); mute.gain.value = 0; mute.connect(ctx.destination);
+  let node;
+  try {
+    const url = URL.createObjectURL(new Blob(["registerProcessor('bvc-cap',class extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice(0));return true}})"], { type: "text/javascript" }));
+    await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+    node = new AudioWorkletNode(ctx, "bvc-cap"); node.port.onmessage = e => onChunk(e.data);
+  } catch (e) { node = ctx.createScriptProcessor(4096, 1, 1); node.onaudioprocess = e => onChunk(new Float32Array(e.inputBuffer.getChannelData(0))); }
+  src.connect(node); node.connect(mute);
+  if (ctx.state === "suspended") await ctx.resume();
+  let closed = false;
+  const close = () => { if (closed) return; closed = true; stream.getTracks().forEach(t => t.stop()); try { node.disconnect(); } catch (e) {} ctx.close().catch(() => {}); };
+  at[0].addEventListener("ended", () => { if (!closed) { close(); if (onEnd) onEnd(); } });
+  return { an, rate: ctx.sampleRate, close };
+}
+async function amListInputs(sel) {
+  try {
+    const d = (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === "audioinput"), cur = sel.value;
+    sel.textContent = ""; sel.add(new Option("Default", ""));
+    d.forEach((x, i) => { if (x.deviceId && x.deviceId !== "default") sel.add(new Option(x.label || "Input " + (i + 1), x.deviceId)); });
+    sel.value = cur;
+  } catch (e) {}
+}
+function amDrawSpec(cv, an, rate, freqs) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, bins = new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(bins);
+  const top = Math.max(...freqs), fmax = Math.min(rate / 2, Math.max(4000, top * 1.4)), nb = Math.max(1, Math.floor(bins.length * fmax / (rate / 2)));
+  g.fillStyle = "#05060a"; g.fillRect(0, 0, W, H); g.fillStyle = "#4cc2ff";
+  for (let x = 0; x < W; x++) { const v = bins[Math.floor(x / W * nb)] / 255; g.fillRect(x, H - v * H, 1, v * H); }
+  g.strokeStyle = "#ffb454"; g.fillStyle = "#8a93a6"; g.font = "11px sans-serif";
+  for (const f of freqs) { const x = f / fmax * W; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  g.fillText("0 Hz", 4, 12); g.fillText(Math.round(fmax) + " Hz", W - 58, 12);
+}
+function amSnr(an, rate, freqs) {                      // how far each tone stands out of the noise floor (dB)
+  const db = new Float32Array(an.frequencyBinCount); an.getFloatFrequencyData(db);
+  const hi = Math.min(db.length, Math.floor(db.length * Math.max(...freqs) * 1.4 / (rate / 2))), srt = Array.from(db.subarray(1, Math.max(8, hi))).sort((a, b) => a - b), noise = srt[srt.length >> 1];
+  return freqs.map(f => { const i = Math.round(f / (rate / 2) * db.length); return Math.max(db[i - 1] || -200, db[i] || -200, db[i + 1] || -200) - noise; });
+}
+const dbText = v => v > 0.0001 ? (20 * Math.log10(v)).toFixed(0) + " dBFS" : "-inf";
+// ---- A-Link live input
+let aLive = null;
+amListInputs($("aLiveDev"));
+function aLiveUi(final) {
+  const d = aLive.dem, tile = (k, v, s, c) => '<div class="tile"><div class="k">' + k + '</div><div class="v ' + (c || "") + '">' + v + '</div><div class="s">' + (s || "") + "</div></div>";
+  let msg, cls = "dim";
+  if (d.st === "search") msg = "Listening ... waiting for the A-Link preamble" + (d.avg < 0.003 ? " (input is silent)" : "");
+  else if (d.st === "data") msg = "Receiving: frame " + d.frameDone + " / " + d.N;
+  else if (d.st === "done") { msg = "Complete: " + d.L.toLocaleString() + " bytes, " + d.fixed + " frame(s) rebuilt by Reed-Solomon."; cls = "ok"; }
+  else { msg = d.err; cls = "bad"; }
+  if (final && d.st === "search") msg = "Stopped. No A-Link signal was found.";
+  else if (final && d.st === "data") msg = "Stopped after " + d.frameDone + " of " + d.N + " frames (not complete).";
+  aSet("aLiveStatus", msg, cls);
+  const g = d.asm ? d.asm.readyGroups() : 0, ppm = d.fe * 1e6;
+  $("aLiveTiles").innerHTML = tile("Level", dbText(d.lvl.peak), d.lvl.peak > 0.98 ? "clipping!" : "peak", d.lvl.peak > 0.98 ? "bad" : "") +
+    tile("Link", d.p ? d.p.baud + " baud" : "&ndash;", d.p ? (1 << d.p.bps) + " tones, " + d.f.cols + "x" + d.f.rows + " K" + d.f.K + " M" + d.f.M : "") +
+    tile("Frames ok", d.ok + (d.N ? ' <span class="dim" style="font-size:13px;font-weight:400">/ ' + d.N + "</span>" : ""), "CRC good", d.ok ? "ok" : "") +
+    tile("CRC bad", d.bad, "RS repairs the rest", d.bad ? "bad" : "") + tile("Groups ready", g + (d.asm && d.asm.G ? ' <span class="dim" style="font-size:13px;font-weight:400">/ ' + d.asm.G + "</span>" : ""), "") +
+    tile("Clock", (ppm >= 0 ? "+" : "") + ppm.toFixed(0) + " ppm", "tracked offset");
+  $("aLiveBar").style.width = (d.N ? d.frameDone / d.N * 100 : 0).toFixed(1) + "%";
+  $("aRaw").textContent = d.log.map(r => "#" + String(r.n).padStart(5, "0") + (r.ok ? "  ok  " : "  BAD ") + Array.from(r.b, x => x.toString(16).padStart(2, "0")).join(" ") + "  |" + Array.from(r.b, x => x > 31 && x < 127 ? String.fromCharCode(x) : ".").join("") + "|").join("\n");
+}
+let aLiveBlob = null, aLiveName = "brainvc-live.bin";
+function aLiveStop() {
+  if (!aLive) return; const L = aLive; aLive = null;
+  clearInterval(L.timer); L.inp.close(); $("aLiveStart").disabled = false; $("aLiveStop").disabled = true;
+  aLive = L; aLiveUi(true); aLive = null;
+  if (L.dem.done) { const info = sniff(L.dem.done.bytes); aLiveBlob = new Blob([L.dem.done.bytes], { type: info.mime }); aLiveName = "brainvc-live." + info.ext; $("aLiveDl").disabled = false; }
+  if (L.keep && L.keepN) {
+    const pcm = new Float32Array(L.keepN); let o = 0; for (const c of L.keep) { pcm.set(c, o); o += c.length; }
+    L.wav = amMakeWav(pcm, L.dem.rate); $("aLiveWav").disabled = false; aLiveWav = L.wav;
+  }
+  $("aLvl").style.width = "0%";
+}
+let aLiveWav = null;
+$("aLiveStart").onclick = async () => {
+  if (aLive) return;
+  $("aLiveDl").disabled = $("aLiveWav").disabled = true; aLiveBlob = aLiveWav = null; aSet("aLiveStatus", "Opening input ...");
+  let dem = null; const L = { keep: $("aLiveKeep").checked ? [] : null, keepN: 0 };
+  try {
+    L.inp = await amOpenInput($("aLiveSrc").value, $("aLiveDev").value, c => {
+      if (dem) dem.push(c);
+      if (L.keep && L.keepN < 48000 * 900) { L.keep.push(c); L.keepN += c.length; }
+    }, () => aLiveStop());
+  } catch (e) { aSet("aLiveStatus", "Could not open the input: " + e.message, "bad"); return; }
+  dem = L.dem = new AmLive(L.inp.rate); aLive = L; amListInputs($("aLiveDev"));
+  $("aLiveStart").disabled = true; $("aLiveStop").disabled = false; let tk = 0;
+  L.timer = setInterval(() => {
+    dem.step(35);
+    const freqs = dem.st === "data" ? dem.fr : amFreqs(AM.BOOT);
+    amDrawSpec($("aSpec"), L.inp.an, L.inp.rate, freqs); $("aLvl").style.width = Math.min(100, dem.lvl.peak * 100).toFixed(0) + "%";
+    if ((tk++ & 3) === 0 || dem.st === "done" || dem.st === "err") aLiveUi(false);
+    if (dem.st === "done" || dem.st === "err") aLiveStop();
+  }, 60);
+};
+$("aLiveStop").onclick = aLiveStop;
+$("aLiveDl").onclick = () => { if (aLiveBlob) aSave(aLiveBlob, aLiveName); };
+$("aLiveWav").onclick = () => { if (aLiveWav) aSave(aLiveWav, "brainvc-recording.wav"); };
+
 // =========================================================== TEST LAB
 // Local loopback benchmarks. Test payloads are deterministic so runs are reproducible.
 const testResults = [];
@@ -2107,20 +2329,76 @@ async function testOptic(data) {
     encodeMs, decodeMs, frames: e.N, crcBad, fixed: decoded.fixed,
     rate: data.length / Math.max(0.001, e.N / 16) };
 }
-async function testAudio(data) {
-  const s = audSet(), rate = s.fmt === "webm" ? 48000 : s.rate;
+async function testOpticVideo(data, kind) {
+  if (typeof VideoEncoder === "undefined" || typeof VideoDecoder === "undefined" || typeof VideoFrame === "undefined") throw new Error("This browser has no WebCodecs (video encoder/decoder).");
+  const f = userFmt, vfps = 30, cell = Math.max(1, Math.floor(1920 / f.cols)), W = f.cols * cell, H = f.rows * cell, bitrate = autoBitrate(vfps);
+  const t0 = performance.now(), e = new Encoder(f, data), pick = await pickVideoCodec(W, H, vfps, bitrate, kind);
+  if (!pick) throw new Error("No " + kind.toUpperCase() + " encoder in this browser.");
+  const small = document.createElement("canvas"); small.width = f.cols; small.height = f.rows; const sctx = small.getContext("2d");
+  const big = document.createElement("canvas"); big.width = W; big.height = H; const bctx = big.getContext("2d", { alpha: false, willReadFrequently: true }); bctx.imageSmoothingEnabled = false;
+  const samples = []; let description = null, dcfg = null, err = null;
+  const venc = new VideoEncoder({ output: (chunk, meta) => {
+    const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+    if (meta && meta.decoderConfig) { if (!dcfg) dcfg = meta.decoderConfig; if (!description && meta.decoderConfig.description) { const ds = meta.decoderConfig.description; description = ds instanceof ArrayBuffer ? new Uint8Array(ds.slice(0)) : new Uint8Array(ds.buffer, ds.byteOffset, ds.byteLength).slice(); } }
+    samples.push({ data: d, ts: chunk.timestamp, key: chunk.type === "key" });
+  }, error: x => { err = x; } });
+  venc.configure(pick.cfg);
+  const prog = (txt, i) => { $("testBar").style.width = (i / e.N * 100).toFixed(1) + "%"; $("testStatus").textContent = txt + i + " / " + e.N; };
+  for (let n = 0; n < e.N; n++) {
+    if (testCancel) { venc.close(); throw new Error("Cancelled"); }
+    if (err) throw err;
+    renderBytes(sctx, e.frame(n)); bctx.drawImage(small, 0, 0, W, H);
+    while (venc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 2));
+    const vf = new VideoFrame(big, { timestamp: Math.round(n * 1e6 / vfps), duration: Math.round(1e6 / vfps) }); venc.encode(vf, { keyFrame: n % vfps === 0 }); vf.close();
+    if ((n & 15) === 15) { prog("Optic " + kind.toUpperCase() + ": encoding frame ", n); await tick(); }
+  }
+  await venc.flush(); venc.close(); if (err) throw err;
+  let fileBytes = null;
+  try { fileBytes = new Blob(pick.kind === "mp4" ? muxMp4({ width: W, height: H, description, samples }) : muxWebm({ width: W, height: H, codecId: pick.webm, samples })).size; } catch (x) {}
+  const encodeMs = performance.now() - t0, d0 = performance.now(), asm = new Assembler(f), lum = new Uint8Array(f.ncells); let crcBad = 0, got = 0, derr = null;
+  const half = cell >> 1, r1 = cell >= 3 ? 1 : 0;
+  const vdec = new VideoDecoder({ output: vf => {
+    bctx.drawImage(vf, 0, 0, W, H); vf.close();
+    const px = bctx.getImageData(0, 0, W, H).data;
+    for (let r = 0, i = 0; r < f.rows; r++) for (let c = 0; c < f.cols; c++, i++) {
+      let sum = 0, k = 0; for (let dy = -r1; dy <= r1; dy++) for (let dx = -r1; dx <= r1; dx++) { sum += px[((r * cell + half + dy) * W + c * cell + half + dx) * 4 + 1]; k++; }
+      lum[i] = (sum / k) | 0;
+    }
+    const x = decodeFrame(f, lum); got++;
+    if (x.frame) asm.add(x.frame.n, x.frame.N, x.frame.L, x.frame.payload); else crcBad++;
+  }, error: x => { derr = x; } });
+  vdec.configure(dcfg || { codec: pick.cfg.codec, codedWidth: W, codedHeight: H, description: description || undefined });
+  for (let i = 0; i < samples.length; i++) {
+    if (testCancel) { vdec.close(); throw new Error("Cancelled"); }
+    if (derr) throw derr;
+    while (vdec.decodeQueueSize > 8) await new Promise(r => setTimeout(r, 2));
+    vdec.decode(new EncodedVideoChunk({ type: samples[i].key ? "key" : "delta", timestamp: samples[i].ts, data: samples[i].data }));
+    if ((i & 15) === 15) { prog("Optic " + kind.toUpperCase() + ": decoding frame ", i); await tick(); }
+  }
+  await vdec.flush(); vdec.close(); if (derr) throw derr;
+  const out = asm.N ? asm.assemble() : null;
+  return { ok: !!out && out.lost === 0 && testSame(data, out.bytes), ms: performance.now() - t0, encodeMs, decodeMs: performance.now() - d0, frames: e.N, crcBad: crcBad + Math.max(0, e.N - got), fixed: out ? out.fixed : 0,
+    rate: data.length / Math.max(0.001, e.N / vfps), vinfo: { codec: pick.kind, kbps: Math.round(bitrate / 1000), fileBytes, error: "" } };
+}
+async function testAudio(data, codec) {
+  const s = audSet(), c = codec === "auto" ? s.fmt : codec, rate = c === "webm" ? 48000 : s.rate;
   const profile = { baud: s.baud, f0: s.f0, df: s.df, bps: s.bps };
+  const prog = txt => pct => { $("testBar").style.width = pct.toFixed(1) + "%"; $("testStatus").textContent = txt + Math.round(pct) + "%"; };
   const t0 = performance.now(), mod0 = performance.now();
-  const tx = amModulate(data, userFmt, profile, rate, s.amp), modMs = performance.now() - mod0;
-  const demod0 = performance.now();
-  const rx = await amDemodulate(tx.pcm, rate, pct => {
-    $("testBar").style.width = pct.toFixed(1) + "%";
-    $("testStatus").textContent = "A-Link demodulating PCM ... " + Math.round(pct) + "%";
-  });
-  const demodMs = performance.now() - demod0;
-  return { ok: testSame(data, rx.bytes), ms: performance.now() - t0, encodeMs: modMs,
-    decodeMs: demodMs, frames: rx.N, crcBad: rx.bad, fixed: rx.fixed,
-    rate: data.length / Math.max(0.001, tx.pcm.length / rate) };
+  const tx = amModulate(data, userFmt, profile, rate, s.amp), modMs = performance.now() - mod0, dur = tx.pcm.length / rate;
+  let blob = null, rx = null, err = "";
+  const dec0 = performance.now();
+  try {
+    if (c === "pcm") rx = await amDemodulate(tx.pcm, rate, prog("A-Link demodulating PCM ... "));
+    else {
+      $("testStatus").textContent = "A-Link encoding " + c.toUpperCase() + (c === "webm" ? " in real time (" + (dur / 60).toFixed(1) + " min) ..." : " ...");
+      blob = c === "wav" ? amMakeWav(tx.pcm, rate) : c === "mp3" ? await amMakeMp3(tx.pcm, rate, s.kbps, prog("A-Link encoding MP3 ... ")) : await amMakeWebm(tx.pcm, s.kbps, prog("A-Link encoding WebM/Opus ... "));
+      rx = await amDecodeBuffer(await blob.arrayBuffer(), prog("A-Link decoding " + c.toUpperCase() + " ... "));
+    }
+  } catch (e) { err = e.message; }
+  const decMs = performance.now() - dec0;
+  return { ok: !!rx && testSame(data, rx.bytes), ms: performance.now() - t0, encodeMs: modMs, decodeMs: decMs, frames: rx ? rx.N : tx.N, crcBad: rx ? rx.bad : 0, fixed: rx ? rx.fixed : 0,
+    rate: data.length / Math.max(0.001, dur), codec: c, kbps: c === "mp3" || c === "webm" ? s.kbps : null, rate_hz: rate, fileBytes: blob ? blob.size : null, err };
 }
 function testRender() {
   const rows = $("testRows");
@@ -2153,12 +2431,17 @@ $("testStart").onclick = async () => {
         if (testCancel) throw new Error("Cancelled");
         $("testStatus").textContent = "Run " + run + "/" + runs + ": testing " + transport + " ...";
         await tick();
-        const r = transport === "Optic" ? await testOptic(data) : await testAudio(data);
-        testResults.push({ transport, size, sizeLabel: (size / 1000000) + " MB",
+        const vk = $("testVideo").value;
+        let r; try { r = transport === "Optic" ? (vk === "raw" ? await testOptic(data) : await testOpticVideo(data, vk)) : await testAudio(data, $("testCodec").value); }
+        catch (x) { if (x.message === "Cancelled" || transport !== "Optic" || vk === "raw") throw x; r = { ok: false, ms: 0, encodeMs: 0, decodeMs: 0, rate: 0, frames: 0, crcBad: 0, fixed: 0, vinfo: { codec: vk, kbps: null, fileBytes: null, error: x.message } }; }
+        const label = transport === "Optic" ? "Optic" + (r.vinfo ? " \u00b7 " + (r.vinfo.codec === "mp4" ? "MP4" : "WebM") : "") : "A-Link" + (r.codec === "pcm" ? "" : " \u00b7 " + r.codec.toUpperCase());
+        testResults.push({ transport: label, size, sizeLabel: (size / 1000000) + " MB",
           run, ms: r.ms, encodeMs: r.encodeMs, decodeMs: r.decodeMs, rate: r.rate,
           frames: r.frames, crcBad: r.crcBad, fixed: r.fixed, ok: r.ok,
           date: new Date().toISOString(), format: { grid: userFmt.cols + "x" + userFmt.rows, K: userFmt.K, M: userFmt.M },
-          audio: transport === "A-Link" ? { baud: audSet().baud, sampleRate: audSet().fmt === "webm" ? 48000 : audSet().rate, bps: audSet().bps } : null });
+          vinfo: r.vinfo || null, audio: transport === "A-Link" ? { baud: audSet().baud, sampleRate: r.rate_hz, bps: audSet().bps, codec: r.codec, kbps: r.kbps, fileBytes: r.fileBytes, error: r.err } : null });
+        const em = r.err || (r.vinfo && r.vinfo.error);
+        if (em) { $("testStatus").textContent = "Run " + run + ": " + label + " failed: " + em; $("testStatus").className = "bad"; await tick(); }
         testRender();
         $("testBar").style.width = ((testResults.length % total) / total * 100).toFixed(1) + "%";
       }
@@ -2172,12 +2455,78 @@ $("testStart").onclick = async () => {
 };
 $("testClear").onclick = () => { testResults.length = 0; testRender(); $("testBar").style.width = "0%"; $("testStatus").textContent = "Results cleared."; $("testStatus").className = "dim"; };
 $("testCsv").onclick = () => {
-  const cols = ["date","transport","size","run","ms","encodeMs","decodeMs","rate","frames","crcBad","fixed","ok","grid","K","M","baud","sampleRate","bps"];
+  const cols = ["date","transport","size","run","ms","encodeMs","decodeMs","rate","frames","crcBad","fixed","ok","grid","K","M","baud","sampleRate","bps","codec","kbps","fileBytes","error"];
   const esc = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const lines = [cols.join(",")].concat(testResults.map(r => [r.date,r.transport,r.size,r.run,r.ms.toFixed(2),r.encodeMs.toFixed(2),r.decodeMs.toFixed(2),r.rate.toFixed(2),r.frames,r.crcBad,r.fixed,r.ok,r.format.grid,r.format.K,r.format.M,r.audio?.baud,r.audio?.sampleRate,r.audio?.bps].map(esc).join(",")));
+  const lines = [cols.join(",")].concat(testResults.map(r => [r.date,r.transport,r.size,r.run,r.ms.toFixed(2),r.encodeMs.toFixed(2),r.decodeMs.toFixed(2),r.rate.toFixed(2),r.frames,r.crcBad,r.fixed,r.ok,r.format.grid,r.format.K,r.format.M,r.audio?.baud,r.audio?.sampleRate,r.audio?.bps,(r.audio||r.vinfo)?.codec,(r.audio||r.vinfo)?.kbps,(r.audio||r.vinfo)?.fileBytes,(r.audio||r.vinfo)?.error].map(esc).join(",")));
   testDownload(new Blob([lines.join("\r\n")], {type:"text/csv"}), "brainvc-test-results.csv");
 };
 $("testJson").onclick = () => testDownload(new Blob([JSON.stringify(testResults, null, 2)], {type:"application/json"}), "brainvc-test-results.json");
+
+// ---- Test Lab: input test (speaker -> air -> microphone, or tab audio). Same live receiver as the A-Link tab.
+let tIn = null;
+amListInputs($("tDev"));
+const tInSet = (t, c) => { $("tInStatus").textContent = t; $("tInStatus").className = c || "dim"; };
+function tInStop() {
+  if (!tIn) return; const T = tIn; tIn = null; clearInterval(T.timer); T.inp.close(); if (T.oc) T.oc.close().catch(() => {});
+  $("tMon").disabled = $("tRun").disabled = false; $("tStop").disabled = true; $("tLvl").style.width = "0%"; return T;
+}
+function tInFinish(T, why) {
+  const d = T.dem, ms = performance.now() - T.t0; tInStop();
+  const ok = !!(d.done && testSame(T.data, d.done.bytes)), s = audSet(), size = T.data.length;
+  testResults.push({ transport: "A-Link \u00b7 " + (T.src === "mic" ? "Mic" : "Screen"), size, sizeLabel: size >= 1000 ? (size / 1000) + " kB" : size + " B", run: 1, ms, encodeMs: 0, decodeMs: 0,
+    rate: size / Math.max(0.001, T.dur), frames: d.N || 0, crcBad: d.bad, fixed: d.fixed, ok, date: new Date().toISOString(),
+    format: { grid: userFmt.cols + "x" + userFmt.rows, K: userFmt.K, M: userFmt.M }, audio: { baud: s.baud, sampleRate: T.inp.rate, bps: s.bps } });
+  testRender();
+  tInSet(ok ? "PASS: " + size + " bytes arrived bit-exact (" + d.bad + " damaged frames, " + d.fixed + " rebuilt)." :
+    d.st === "search" ? "FAIL: no A-Link signal heard. Check volume, input level and that the input can hear the speaker." + (why || "") : "FAIL: " + (d.err || "decoded, but the content differs") + " (" + d.ok + " of " + d.N + " frames good).", ok ? "ok" : "bad");
+}
+async function tInStart(run) {
+  if (tIn) return;
+  const s = audSet(), prof = { baud: s.baud, f0: s.f0, df: s.df, bps: s.bps }, freqs = amFreqs(prof), src = $("tSrc").value;
+  const size = parseInt($("tInSize").value), data = run ? testPayload(size, 0xB16B00B5 ^ size ^ 7) : null; let dem = null;
+  tInSet("Opening input ...");
+  let inp; try { inp = await amOpenInput(src, $("tDev").value, c => { if (dem) dem.push(c); }, () => tInStop()); } catch (e) { tInSet("Could not open the input: " + e.message, "bad"); return; }
+  if (freqs[freqs.length - 1] > inp.rate * 0.45) { inp.close(); tInSet("Input sample rate " + inp.rate + " Hz is too low for tones up to " + freqs[freqs.length - 1] + " Hz.", "bad"); return; }
+  amListInputs($("tDev"));
+  const T = tIn = { inp, src, data, dem: null, t0: performance.now(), dur: 0, tk: 0 };
+  if (run) {
+    dem = T.dem = new AmLive(inp.rate);
+    const rate = s.fmt === "webm" ? 48000 : s.rate, tx = amModulate(data, userFmt, prof, rate, s.amp); T.dur = tx.pcm.length / rate;
+    if ($("tPlay").checked) { const oc = T.oc = new AudioContext({ sampleRate: rate }), b = oc.createBuffer(1, tx.pcm.length, rate); b.copyToChannel(tx.pcm, 0); const bs = oc.createBufferSource(); bs.buffer = b; bs.connect(oc.destination); bs.start(); }
+    tInSet("Playing and recording " + T.dur.toFixed(1) + " s of test signal ...");
+  } else tInSet("Monitoring. Play an A-Link signal; the orange lines are your tones.");
+  $("tMon").disabled = $("tRun").disabled = true; $("tStop").disabled = false;
+  T.timer = setInterval(() => {
+    if (dem) dem.step(35);
+    const fr = dem && dem.st === "data" ? dem.fr : freqs;
+    amDrawSpec($("tSpec"), inp.an, inp.rate, fr);
+    const pk = dem ? dem.lvl.peak : 0;
+    if (dem) $("tLvl").style.width = Math.min(100, pk * 100).toFixed(0) + "%";
+    if ((T.tk++ % 5) === 0) {
+      const sn = amSnr(inp.an, inp.rate, fr); $("tSnr").textContent = "Tone above noise: " + fr.map((f, i) => Math.round(f) + " Hz " + (sn[i] >= 0 ? "+" : "") + sn[i].toFixed(0) + " dB").join(" \u00b7 ") + (dem ? " \u00b7 level " + dbText(pk) + (pk > 0.98 ? " CLIPPING" : "") : "") + " \u00b7 input " + inp.rate + " Hz";
+    }
+    if (dem) { const el = (performance.now() - T.t0) / 1000; if (dem.st === "done" || dem.st === "err") tInFinish(T); else if (el > T.dur + 6) tInFinish(T, ""); }
+  }, 60);
+}
+$("tMon").onclick = () => tInStart(false);
+$("tRun").onclick = () => tInStart(true);
+$("tStop").onclick = () => { tInStop(); tInSet("Stopped."); };
+
+// ===== collapsible boxes: every plain panel becomes a <details>; open / closed is remembered per box
+(function () {
+  const T = { "rx-src": "Source", "rx-player": "Player", "rx-status": "Status", "tx-main": "Send", "tx-video": "Video export", "a-make": "Create audio", "a-recv": "Receive audio",
+    "a-live": "Live input", "a-how": "How it works", "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
+  document.querySelectorAll("div.panel[data-blk]").forEach(p => {
+    const id = p.dataset.blk, d = document.createElement("details"), sm = document.createElement("summary");
+    for (const a of Array.from(p.attributes)) d.setAttribute(a.name, a.value);
+    const h = p.firstElementChild && /^H[23]$/.test(p.firstElementChild.tagName) ? p.firstElementChild : null;
+    if (h) { sm.innerHTML = h.innerHTML; h.remove(); } else sm.textContent = T[id] || id;
+    d.appendChild(sm); while (p.firstChild) d.appendChild(p.firstChild);
+    d.open = !!store.get("open_" + id, true);
+    d.addEventListener("toggle", () => store.set("open_" + id, d.open));
+    p.replaceWith(d);
+  });
+})();
 
 // ===== LAYOUT EDITOR: move and resize the boxes (saved in this browser) =====
 // Inside a tab (Receive / Send / A-Link) the first move "freezes" the whole tab: every box gets a fixed
@@ -2185,8 +2534,8 @@ $("testJson").onclick = () => testDownload(new Blob([JSON.stringify(testResults,
 (function () {
   const NAMES = { fmt: "Format", "rx-src": "Source", "rx-stage": "Video", "rx-tools": "Tools", "rx-view": "Scanner view", "rx-stats": "Stats", "rx-bar": "Progress",
     "rx-player": "Player", "rx-status": "Status", "rx-tip": "Tips", "tx-main": "Send", "tx-code": "Code", "tx-video": "Video export", "tx-tip": "Tip",
-    "a-make": "Create audio", "a-set": "A-Link settings", "a-recv": "Receive audio", "a-how": "How it works",
-    "test-main": "Test Lab", "test-res": "Results", "test-how": "What is measured" };
+    "a-make": "Create audio", "a-set": "A-Link settings", "a-recv": "Receive audio", "a-how": "How it works", "a-live": "Live input",
+    "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   try { localStorage.removeItem("bvc_layout"); } catch (e) {}          // old format (offsets), no longer valid
   let st = store.get("layout2", null);
   if (!st || typeof st !== "object") st = {};
