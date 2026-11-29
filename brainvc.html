@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "6.3";   // <- the only place to change the version number
+const APP_VERSION = "6.4";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -153,12 +153,12 @@ section{position:relative}
     <button id="domLab" class="lab" title="Test Lab: benchmarks and input tests">Lab</button>
   </div>
   <button id="bLayout" title="Move and resize the boxes: drag a box to move it, drag its corner to resize it">🪛</button>
-  <button id="bLayReset" hidden title="Undo everything you moved or resized since you pressed Layout (the full reset is on the About page)">Undo changes</button>
+  <button id="bLayReset" hidden title="Undo everything you moved or resized since you pressed 🪛 (the full reset is on the About page)">Undo changes</button>
 </header>
 <main>
 
 <details class="panel" id="fmtBox" data-blk="fmt" data-lay="w">
-  <summary>Format <span class="fmtnote">&middot; sender and receiver must use the same values (Auto takes them from the sender)</span>
+  <summary>Format <span class="fmtnote">&middot; sender and receiver must use the same values (RX/TX Format takes them from the sender; A-Link sends them in its header)</span>
     <nav class="seg" id="subNav"><button id="tabRx" class="on">Receive</button><button id="tabTx">Send</button></nav></summary>
   <div class="panel-row">
     <div class="field"><span class="cap">Profile</span>
@@ -167,11 +167,11 @@ section{position:relative}
       <select id="selGrid"><option>96x54</option><option>128x72</option><option>160x90</option><option selected>192x108</option></select></div>
     <div class="field"><span class="cap">Data per group (K)</span><input id="numK" type="number" min="1" max="64" value="8"></div>
     <div class="field"><span class="cap">Parity per group (M)</span><input id="numM" type="number" min="1" max="8" value="2"></div>
-    <div class="field"><span class="cap">&nbsp;</span><label class="chk" title="The sender shows an announce frame with grid, K and M before every pass (and in exported videos). When this is on, the receiver sets its Format from it. With AUTO off nothing is announced and both sides need the same values."><input type="checkbox" id="chkAutoFmt" checked><span><b>RX/TX Format</b></span></label></div>
-    <div class="field"><span class="cap">Receiver uses</span><span id="fmtActive" class="dim" style="line-height:32px">&ndash;</span></div>
+    <div class="field"><span class="cap">&nbsp;</span><label class="chk" title="Optical: the sender shows an announce frame with grid, K, M, file name and checksum before every pass (also in exported videos). With this on, the receiver sets its Format from it and checks the finished file. With it off nothing is announced and both sides need the same values. A-Link: settings and SHA-256 checksum are always in the header; here this switch only decides whether the file name and type are sent too."><input type="checkbox" id="chkAutoFmt" checked><span><b>RX/TX Format</b></span></label></div>
+    <div class="field"><span class="cap">Receiver uses</span><span id="fmtActive" class="dim" style="line-height:32px" title="What the receiver decodes with. 🌚 = taken from the sender (RX/TX Format on, announce frame found), 🌑 = your own Format values.">&ndash;</span></div>
     <div class="field"><span class="cap">&nbsp;</span><button id="bResetAll" title="Reset the settings of this tab to their defaults: Format plus everything in this tab (box layout is kept). The reset for all tabs is on the About page.">Reset tab</button></div>
   </div>
-  <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt. Pick a profile as a starting point and edit Grid / K / M if needed; &ldquo;Custom&rdquo; remembers your own values. With AUTO on, the receiver takes the format from the sender (see &ldquo;Receiver uses&rdquo;); your own values are still used for sending, A-Link and the Test Lab.</div>
+  <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt. With RX/TX on, the sender announces its format and the receiver takes the format from it.</div>
 </details>
 
 <!-- ============================ RECEIVE ============================ -->
@@ -274,8 +274,8 @@ section{position:relative}
       </div>
     </div>
     <div class="infoline" id="txInfo">Choose a file to send.</div>
-    <div class="hint sonly">The beacon (logo, then 3-2-1) gives you time to start and align the receiver; before every pass an announce frame tells it the format. Choose a speed that divides your screen refresh rate (10, 12, 15, 20, 30 for 60 Hz). In fullscreen the code fills the screen, so a shared fullscreen tab needs no corner adjustment.</div>
-    <div class="hint vonly" hidden>Creates an MP4 (H.264) or WebM in your browser (WebCodecs): 1920&times;1080, faster than real time, with an announce frame before every pass. Ready for YouTube or later decoding. Speed can be up to the video frame rate (30). Needs Chrome, Edge, Opera, Firefox 130+ or Safari 16.4+; without H.264 you get a WebM.</div>
+    <div class="hint sonly">The beacon (logo, then 3-2-1) gives you time to start and align the receiver; before every pass an announce frame (with RX/TX Format on) tells it the format, file name and checksum. Choose a speed that divides your screen refresh rate (10, 12, 15, 20, 30 for 60 Hz). In fullscreen the code fills the screen, so a shared fullscreen tab needs no corner adjustment.</div>
+    <div class="hint vonly" hidden>Creates an MP4 (H.264) or WebM in your browser (WebCodecs): 1920&times;1080, faster than real time, with an announce frame before every pass (if RX/TX Format is on). Ready for YouTube or later decoding. Speed can be up to the video frame rate (30). Needs Chrome, Edge, Opera, Firefox 130+ or Safari 16.4+; without H.264 you get a WebM.</div>
   </div>
   <div id="tcWrap" class="sonly" data-blk="tx-code" data-lay="w"><canvas id="tc" width="128" height="72"></canvas></div>
   <div class="panel vonly" hidden data-blk="tx-video">
@@ -304,7 +304,7 @@ section{position:relative}
     <div class="cap" style="margin-bottom:4px">Raw frames (first 16 payload bytes, last 10 frames)</div>
     <pre id="aRaw" style="margin:0 0 10px;padding:8px 10px;background:#05060a;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;min-height:60px;overflow-x:auto;color:var(--txt)"></pre>
     <div class="btnrow"><button id="aLiveDl" class="primary" disabled>Download restored file</button><button id="aLiveWav" disabled>Save recording (WAV)</button></div>
-    <div class="hint">Echo cancellation, noise suppression and auto gain are off for this input. For air use low rates (about 600&ndash;1200 baud, 2 tones, 1&ndash;3 kHz) and keep the level out of the red. For screen audio tick &ldquo;Share tab audio&rdquo; in the browser dialog. If it never locks, tick <b>Keep recording</b>, save the WAV and load it under Receive audio to see whether the capture itself is clean.</div>
+    <div class="hint">Echo cancellation, noise suppression and auto gain are off for this input. For air use low rates (about 600&ndash;1200 baud, 2 tones, 1&ndash;3 kHz) and keep the level out of the red. For screen audio tick &ldquo;Share tab audio&rdquo; in the browser dialog. If it never locks, tick <b>Keep recording</b>, save the WAV and load it in the Receive box below to see whether the capture itself is clean.</div>
   </div>
   <div class="panel" data-blk="a-recv">
     <h3 style="margin:0 0 8px">Receive</h3>
@@ -319,7 +319,7 @@ section{position:relative}
   <details class="panel" id="aSetBox" open data-blk="a-set" data-lay="w">
     <summary>Settings <span>&middot; only the sender needs them</span></summary>
     <div class="panel-row">
-      <div class="field"><span class="cap">Profile</span><select id="aProf"><option value="wavmax">WAV max (lossless)</option><option value="mp3fast">MP3/fast</option><option value="mp3slow">MP3/slow</option><option value="webmfast">WebM/fast</option><option value="webmslow">WebM/slow)</option><option value="custom">Custom</option></select></div>
+      <div class="field"><span class="cap">Profile</span><select id="aProf"><option value="wavmax">WAV max (lossless)</option><option value="mp3fast">MP3/fast</option><option value="mp3slow">MP3/slow</option><option value="webmfast">WebM/fast</option><option value="webmslow">WebM/slow</option><option value="custom">Custom</option></select></div>
       <div class="field"><span class="cap">Baud (symbols/s)</span><input id="aBaud" type="number" min="50" max="48000" value="1200"></div>
       <div class="field"><span class="cap">Lowest tone (Hz)</span><input id="aF0" type="number" min="50" max="40000" value="600"></div>
       <div class="field"><span class="cap">Tone spacing (Hz)</span><input id="aDf" type="number" min="50" max="40000" value="1800"></div>
@@ -330,7 +330,7 @@ section{position:relative}
       <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="aVerify" checked><span>Verify after creating</span></label></div>
     </div>
     <div class="hint" id="aInfo"></div>
-    <div class="hint">Lossy codecs lose high tones: Opus below 64 kbit/s keeps about 3 kHz, MP3 needs about 96 kbit/s for 4800 baud. Frame size, K and M come from the Format panel above (smaller frames lose less when a codec damages one). &quot;Verify&quot; decodes the finished MP3/WebM again to show whether the settings survive.</div>
+    <div class="hint">Lossy codecs lose high tones: Opus below 64 kbit/s keeps about 3 kHz, MP3 needs about 96 kbit/s for 4800 baud. Frame size, K and M come from the Format box above (smaller frames lose less when a codec damages one). The RX/TX Format switch there decides whether the file name is sent too; the SHA-256 checksum is always sent. &ldquo;Verify after creating&rdquo; decodes the finished MP3/WebM again to show whether the settings survive.</div>
   </details>
   <div class="panel" data-blk="a-make">
     <p class="dim" style="margin:0 0 12px">Experimental acoustic data link: a file becomes FSK tones in a WAV, MP3 or WebM/Opus file. The receiver reads all settings from the file itself.</p>
@@ -344,7 +344,7 @@ section{position:relative}
     <div class="btnrow" style="margin-top:10px"><button id="aDownload" class="primary" disabled>Download audio</button></div>
   </div>
   <div class="panel hint" data-blk="a-how">
-    <b>How it works:</b> a fixed 1200 baud preamble (sync word plus all settings) leads into the data tones, so the receiver finds the start and the settings itself, even when a codec delays the signal. Frames use the same CRC16 and Reed-Solomon recovery as the optical link. WebM/Opus is recorded in real time, WAV and MP3 are faster. MP3 loads lamejs from a CDN once.
+    <b>How it works:</b> a fixed 1200 baud preamble (sync word, all settings, file name and SHA-256 checksum) leads into the data tones, so the receiver finds the start and the settings itself, even when a codec delays the signal. Frames use the same CRC16 and Reed-Solomon recovery as the optical link. WebM/Opus is recorded in real time, WAV and MP3 are faster. MP3 loads lamejs from a CDN once.
   </div>
 </section>
 
@@ -393,7 +393,7 @@ section{position:relative}
   </div>
   <div class="panel" data-blk="test-in">
     <h3 style="margin:0 0 6px">Input Tests <span class="dim" style="font-weight:400;font-size:12.5px">&middot; A-Link through a real input</span></h3>
-    <p class="dim" style="margin:0 0 12px">Checks the whole path speaker &rarr; air &rarr; microphone (or tab audio). <b>Monitor</b> shows level, spectrum and how far each tone stands out of the noise. <b>Run input test</b> plays a test signal made from your A-Link settings, records it live, decodes it and compares it byte for byte; the result is added to Test Results above.</p>
+    <p class="dim" style="margin:0 0 12px">Checks the whole path speaker &rarr; air &rarr; microphone (or tab audio). <b>Monitor input</b> shows level, spectrum and how far each tone stands out of the noise. <b>Run input test</b> plays a test signal made from your A-Link settings, records it live, decodes it and compares it byte for byte; the result is added to Test Results above.</p>
     <div class="test-grid">
       <div class="field"><span class="cap">Input</span><select id="tSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
       <div class="field"><span class="cap">Device</span><select id="tDev"><option value="">Default</option></select></div>
@@ -404,7 +404,7 @@ section{position:relative}
     <div class="bar" style="margin:12px 0 6px"><i id="tLvl" style="background:var(--acc)"></i></div>
     <canvas id="tSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
     <div id="tSnr" class="dim" style="margin-top:8px;font-size:12.5px">&nbsp;</div>
-    <div id="tInStatus" class="dim" style="margin-top:4px">Pick an input and press Monitor or Run input test. Without &ldquo;Play signal&rdquo; you play the signal yourself (another device).</div>
+    <div id="tInStatus" class="dim" style="margin-top:4px">Pick an input and press Monitor input or Run input test. Without &ldquo;Play signal from this page&rdquo; you play the signal yourself (another device).</div>
   </div>
   <div class="panel hint" data-blk="test-how" data-lay="w">
     <b>What is measured?</b> <b>Optic:</b> the real frame encoder, cell decoder, CRC and Reed-Solomon in software; with MP4 / WebM every frame also passes the browser video encoder and decoder (30 fps, auto bitrate; the container is only built to report its size). <b>A-Link:</b> the real FSK signal is created and demodulated &ndash; with PCM before any encoding, with WAV / MP3 / WebM/Opus after encoding and decoding again. WebM/Opus is encoded in real time, so keep sizes small. <b>Input Tests</b> use a real microphone or tab-audio input instead of a loopback.
@@ -444,9 +444,9 @@ section{position:relative}
 
   <div class="panel">
     <h2>Settings</h2>
-    <p class="dim" style="margin-bottom:12px">Everything you set is remembered in this browser. <b>Reset settings</b> brings back the defaults of all tabs (the Format box has its own <b>Reset tab</b> for just the tab you are on). Defaults: grid 192&times;108, K = 8, M = 2, 16 data frames/s, 5 s beacon, 60 fps video, A-Link profile WAV max. Your box layout is not touched.</p>
+    <p class="dim" style="margin-bottom:12px">Everything you set is remembered in this browser. <b>Reset settings</b> brings back the defaults of all tabs (the Format box has its own <b>Reset tab</b> for just the tab you are on). Defaults: grid 192&times;108, K = 8, M = 2, 15 data frames/s, 3 s beacon, 30 fps video, 5 s live pre-buffer, A-Link profile WAV max. Your box layout is not touched.</p>
     <button id="bResetAll2" class="danger">Reset settings</button>
-    <p class="dim" style="margin:16px 0 12px">The box layout (see the Layout button) is reset separately and keeps all your settings. While editing, <b>Undo changes</b> only takes back that edit session.</p>
+    <p class="dim" style="margin:16px 0 12px">The box layout (the 🪛 button in the header) is reset separately and keeps all your settings. While editing, <b>Undo changes</b> only takes back that edit session.</p>
     <button id="bResetLayout2" class="danger">Reset layout</button>
   </div>
 </section>
@@ -832,28 +832,97 @@ function beaconMatch(fmt, lum, thr, tpl) {
   return best;
 }
 
+// ------------------------------------------------------------ file name + checksum
+// Sent in the announce frame (optical) and the A-Link header (audio), so the receiver knows what the file is and can verify it.
+// SHA-256 is synchronous here (crypto.subtle is async and needs a secure page); only the first 8 bytes of the digest are sent.
+const _primes = c => { const o = []; for (let n = 2; o.length < c; n++) if (o.every(q => n % q)) o.push(n); return o; };
+const SHA_K = Uint32Array.from(_primes(64), q => Math.floor((Math.cbrt(q) % 1) * 4294967296));
+const SHA_H = Uint32Array.from(_primes(8), q => Math.floor((Math.sqrt(q) % 1) * 4294967296));
+function sha256(data) {
+  const h = Uint32Array.from(SHA_H), w = new Uint32Array(64), n = data.length, full = Math.floor(n / 64);
+  const block = (src, o) => {
+    for (let i = 0; i < 16; i++, o += 4) w[i] = (src[o] << 24) | (src[o + 1] << 16) | (src[o + 2] << 8) | src[o + 3];
+    for (let i = 16; i < 64; i++) {
+      const a = w[i - 15], b = w[i - 2];
+      w[i] = (w[i - 16] + (((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3)) + w[i - 7] + (((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10))) | 0;
+    }
+    let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], k = h[7];
+    for (let i = 0; i < 64; i++) {
+      const t1 = (k + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + SHA_K[i] + w[i]) | 0;
+      const t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      k = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += k;
+  };
+  for (let i = 0; i < full; i++) block(data, i * 64);
+  const rem = n - full * 64, tail = new Uint8Array(rem < 56 ? 64 : 128), L = tail.length;
+  tail.set(data.subarray(full * 64)); tail[rem] = 0x80;
+  const bits = n * 8, hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
+  tail[L - 8] = hi >>> 24; tail[L - 7] = hi >>> 16; tail[L - 6] = hi >>> 8; tail[L - 5] = hi; tail[L - 4] = lo >>> 24; tail[L - 3] = lo >>> 16; tail[L - 2] = lo >>> 8; tail[L - 1] = lo;
+  block(tail, 0); if (L === 128) block(tail, 64);
+  const out = new Uint8Array(32);
+  for (let i = 0; i < 8; i++) { out[i * 4] = h[i] >>> 24; out[i * 4 + 1] = h[i] >>> 16; out[i * 4 + 2] = h[i] >>> 8; out[i * 4 + 3] = h[i]; }
+  return out;
+}
+const META_NAME = 27, META_BYTES = 38;                  // flag+length(1) hash(8) name(27) crc16(2)  (22 + 38 = the 60 bytes of the announce frame)
+const hex8 = h => Array.from(h.subarray(0, 8), x => x.toString(16).padStart(2, "0")).join("");
+// the name as sent: at most 27 UTF-8 bytes; a longer name loses the end of its base name, the extension stays ("long-na~.mp3")
+function metaFit(name) {
+  const enc = t => new TextEncoder().encode(t).length;
+  name = String(name || "").replace(/[\u0000-\u001f\u007f\\/]/g, "_");
+  if (enc(name) <= META_NAME) return name;
+  const dot = name.lastIndexOf("."), ext = dot > 0 && name.length - dot <= 9 ? name.slice(dot) : "", base = Array.from(ext ? name.slice(0, dot) : name);
+  while (base.length > 1 && enc(base.join("") + "~" + ext) > META_NAME) base.pop();
+  let t = base.join("") + "~" + ext;
+  if (enc(t) > META_NAME) { const a = Array.from(name); while (a.length > 1 && enc(a.join("") + "~") > META_NAME) a.pop(); t = a.join("") + "~"; }
+  return t;
+}
+function metaPack(m) {                                  // m = { name, hash } or null (all zero = no file info)
+  const b = new Uint8Array(META_BYTES); if (!m) return b;
+  const nm = new TextEncoder().encode(metaFit(m.name));
+  b[0] = 0x80 | nm.length; b.set(m.hash.subarray(0, 8), 1); b.set(nm, 9);
+  const c = annCrc(b, 36); b[36] = c >> 8; b[37] = c & 255;
+  return b;
+}
+function metaParse(b) {                                 // -> { name, hash } or null
+  if (!(b[0] & 0x80)) return null;
+  const n = b[0] & 0x7F; if (n > META_NAME || annCrc(b, 36) !== ((b[36] << 8) | b[37])) return null;
+  let name; try { name = new TextDecoder("utf-8", { fatal: true }).decode(b.subarray(9, 9 + n)); } catch (e) { return null; }
+  return { name, hash: b.slice(1, 9) };
+}
+// a name from the air is not trusted: no path parts, no control characters
+function safeName(t) { return String(t || "").replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, "_").replace(/^[.\s]+|[\s.]+$/g, "").slice(0, 120); }
+// compares the received bytes with the announced checksum. len = the announced size (or undefined)
+function verifyMeta(bytes, meta, len) {
+  if (!meta) return { name: "", ok: null, text: "" };
+  if (len !== undefined && len !== bytes.length) return { name: "", ok: null, text: " The announced file" + (meta.name ? " (\"" + meta.name + "\")" : "") + " has a different size, so no checksum test." };
+  const d = sha256(bytes), ok = hex8(d) === hex8(meta.hash), nm = meta.name ? " \"" + meta.name + "\"" : "";
+  return { name: safeName(meta.name), ok, text: ok ? " File" + nm + ": SHA-256 matches (" + hex8(meta.hash) + ")." : " WARNING" + nm + ": SHA-256 does NOT match (announced " + hex8(meta.hash) + ", received " + hex8(d) + ")." };
+}
+
 // ------------------------------------------------------------ announce frame
 // A frame with a fixed layout that does not depend on the grid: 32 x 18 big cells inside a dark ring. Each big
 // cell is (cols/32) x (rows/18) normal cells, so every grid (96x54 ... 192x108) can show it and every receiver
-// grid can read it. It tells the receiver grid, K, M, file size, frame count and data rate, so nothing has to be
-// typed in. Old receivers simply ignore it (it is not a data frame).
+// grid can read it. It tells the receiver grid, K, M, file size, frame count, data rate, file name and checksum, so
+// nothing has to be typed in and the finished file can be verified. Old receivers simply ignore it (it is not a data frame).
 const ANN_C = 32, ANN_R = 18, ANN_BYTES = ((ANN_C - 2) * (ANN_R - 2)) >> 3;       // 60 bytes inside the ring
 function annCrc(b, n) { let c = 0xFFFF; for (let i = 0; i < n; i++) c = ((c << 8) & 0xFFFF) ^ CRC_TAB[((c >> 8) ^ b[i]) & 255]; return c; }
+const ANN_FILL = (() => { const f = new Uint8Array(ANN_BYTES); let x = 0xB5A1C0DE; for (let i = 22; i < ANN_BYTES; i++) { x = (x ^ (x << 13)) >>> 0; x = (x ^ (x >>> 17)) >>> 0; x = (x ^ (x << 5)) >>> 0; f[i] = x & 255; } return f; })();
 function annPack(a) {
   const b = new Uint8Array(ANN_BYTES), put32 = (o, v) => { b[o] = (v >>> 24) & 255; b[o + 1] = (v >>> 16) & 255; b[o + 2] = (v >>> 8) & 255; b[o + 3] = v & 255; };
   b[0] = 0x42; b[1] = 0x56; b[2] = 1;                                              // "BV", version 1
   b[4] = a.cols >> 8; b[5] = a.cols & 255; b[6] = a.rows >> 8; b[7] = a.rows & 255; b[8] = a.K; b[9] = a.M;
   put32(10, a.N); put32(14, a.L); b[18] = Math.min(255, Math.max(0, Math.round(a.dfps || 0)));
   const c = annCrc(b, 20); b[20] = c >> 8; b[21] = c & 255;
-  let x = 0xB5A1C0DE;                                                              // fixed filler: keeps the picture balanced for the threshold
-  for (let i = 22; i < ANN_BYTES; i++) { x = (x ^ (x << 13)) >>> 0; x = (x ^ (x >>> 17)) >>> 0; x = (x ^ (x << 5)) >>> 0; b[i] = x & 255; }
+  b.set(ANN_FILL.subarray(22), 22);                                                // fixed filler: keeps the picture balanced for the threshold
+  if (a.meta) { const m = metaPack(a.meta); for (let i = 0; i < META_BYTES; i++) b[22 + i] ^= m[i]; }   // file name + checksum, XOR the filler so the picture stays balanced
   return b;
 }
 // the announce frame as bytes of the sender's grid, or null if the grid is not a multiple of 32 x 18
-function annFrame(fmt, N, L, dfps) {
+function annFrame(fmt, N, L, dfps, meta) {
   const bx = fmt.cols / ANN_C, by = fmt.rows / ANN_R;
   if (!Number.isInteger(bx) || !Number.isInteger(by)) return null;
-  const pay = annPack({ cols: fmt.cols, rows: fmt.rows, K: fmt.K, M: fmt.M, N, L, dfps }), bits = new Uint8Array(fmt.ncells);
+  const pay = annPack({ cols: fmt.cols, rows: fmt.rows, K: fmt.K, M: fmt.M, N, L, dfps, meta }), bits = new Uint8Array(fmt.ncells);
   for (let r = 0; r < ANN_R; r++) for (let c = 0; c < ANN_C; c++) {
     let v = 1;
     if (r > 0 && r < ANN_R - 1 && c > 0 && c < ANN_C - 1) { const j = (r - 1) * (ANN_C - 2) + (c - 1); v = (pay[j >> 3] >> (7 - (j & 7))) & 1; }
@@ -891,7 +960,8 @@ function annDecode(fmt, lum) {
     if (cols % ANN_C || rows % ANN_R || cols / ANN_C !== rows / ANN_R || K < 1 || K > 64 || M < 1 || M > 8) continue;
     const S = K + M, g = makeFormat(cols, rows, K, M);
     if (!N || N % S || L > (N / S) * K * g.pay) continue;
-    return { cols, rows, K, M, N, L, dfps: pay[18], flip: f };
+    const mb = new Uint8Array(META_BYTES); for (let i = 0; i < META_BYTES; i++) mb[i] = pay[22 + i] ^ ANN_FILL[22 + i];
+    return { cols, rows, K, M, N, L, dfps: pay[18], flip: f, meta: metaParse(mb) };
   }
   return null;
 }
@@ -1034,9 +1104,9 @@ for (const [id, p] of Object.entries(FORMAT_PROFILES)) {
 let fmt, userFmt;   // fmt = what the receiver decodes with (may come from the sender), userFmt = your own Grid / K / M (sender, Test Lab, A-Link)
 function showActiveFmt(auto) {
   const f = fmt;
-  $("fmtActive").textContent = f.cols + "x" + f.rows + " \u00b7 K " + f.K + " \u00b7 M " + f.M + (auto ? " 👽" : " 🧪");
+  $("fmtActive").textContent = f.cols + "x" + f.rows + " \u00b7 K " + f.K + " \u00b7 M " + f.M + (auto ? " 🌚" : " 🌑");
 }
-// auto === true: `ann` is the sender's announce frame. Only the receiver switches, the manual fields stay as they are.
+// auto === true: `ann` is the sender's announce frame (RX/TX Format on). Only the receiver switches, the manual fields stay as they are.
 function applyFormat(auto, selectedProfile, ann) {
   if (auto === true && ann) {
     fmt = makeFormat(ann.cols, ann.rows, ann.K, ann.M);
@@ -1092,7 +1162,7 @@ $("lnkVer").onclick = e => { e.preventDefault(); showTab("about"); };
 $("domLab").onclick = () => showTab("test");
 $("lnkAbout").onclick = e => { e.preventDefault(); showTab("about"); };
 
-// back to the defaults (grid 192x108, K 8, M 2, 16 frames/s, 5 s beacon, 10 s pre-buffer ...)
+// back to the defaults (grid 192x108, K 8, M 2, 15 frames/s, 3 s beacon, 30 fps video, 5 s pre-buffer ...): the store is cleared, so the values of the HTML apply
 function resetAll() {
   if (!confirm("Reset all settings to their defaults?\n\nGrid, K/M, frame rate, beacon, pre-buffer, file mode and saved corners.\nYour box layout is kept. The page reloads.")) return;
   try { Object.keys(localStorage).filter(k => k.startsWith("bvc_") && k !== "bvc_layout2").forEach(k => localStorage.removeItem(k)); } catch (e) {}
@@ -1302,7 +1372,7 @@ function processFrame() {
   const now = performance.now();
   if (now - lastPv > 120) { lastPv = now; drawPreview(res.contrast >= 40); }
   let isAnn = false;
-  if (!res.frame && res.contrast >= 40 && now - lastAnn > (ex.on ? 0 : 100)) {          // announce frame? (sender tells grid, K, M ...)
+  if (!res.frame && res.contrast >= 40 && now - lastAnn > (ex.on ? 0 : 100)) {          // announce frame? (sender tells grid, K, M, file name, checksum ...)
     lastAnn = now; const a = annDecode(fmt, lumBuf);
     if (a) { isAnn = true; onAnnounce(a); }
   }
@@ -1415,18 +1485,18 @@ setInterval(() => {                                                             
 }, 500);
 
 const sizeText = n => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " kB" : (n / 1048576).toFixed(2) + " MB";
-// the sender's announce frame was read: show it and (if wanted) take over its format
+// the sender's announce frame was read: show it and (with RX/TX Format on) take over its format; name + checksum are kept for the check at the end
 function onAnnounce(a) {
   fp.annSeq++; fp.ann = a; fp.annT = performance.now();
   const same = a.cols === fmt.cols && a.rows === fmt.rows && a.K === fmt.K && a.M === fmt.M, grid = a.cols + "x" + a.rows;
-  let t = "Announce: " + grid + ", K " + a.K + ", M " + a.M + ", " + sizeText(a.L) + ", " + a.N + " frames", cls = "ok";
+  let t = "Announce: " + (a.meta ? a.meta.name + ", " : "") + grid + ", K " + a.K + ", M " + a.M + ", " + sizeText(a.L) + ", " + a.N + " frames", cls = "ok";
   if (!same) {
     if (![...$("selGrid").options].some(o => o.value === grid)) { t += " - this grid is not available here"; cls = "bad"; setStatus("The sender uses " + grid + ", which this page does not offer.", "bad"); }
     else if ($("chkAutoFmt").checked) {
       applyFormat(true, null, a);
       t += " - receiver format set automatically (your Custom values are kept)";
       setStatus("Format taken from the sender (" + grid + ", K " + a.K + ", M " + a.M + "). Waiting for data ...");
-    } else { t += " - differs from your Format settings, switch on Auto in the Format box"; cls = "bad"; setStatus("The sender uses " + grid + ", K " + a.K + ", M " + a.M + ". Switch on Auto in the Format box or set the same values.", "bad"); }
+    } else { t += " - differs from your Format settings, switch on RX/TX Format in the Format box"; cls = "bad"; setStatus("The sender uses " + grid + ", K " + a.K + ", M " + a.M + ". Switch on RX/TX Format in the Format box or set the same values.", "bad"); }
   }
   if (a.flip === 1) { t += " - mirrored, press Mirror"; cls = "dim"; }
   else if (a.flip === 2) { t += " - upside down and mirrored, press Mirror, then Rotate twice"; cls = "dim"; }
@@ -1562,18 +1632,18 @@ function checkComplete() {
   completed = true;
   if (srcType === "file") vid.pause();
   const r = asm.assemble();
-  const info = sniff(r.bytes);
-  result = { bytes: r.bytes, info, fixed: r.fixed };
-  setStatus("Complete: " + r.bytes.length + " bytes (" + info.ext + "), " + r.fixed + " frames rebuilt by error correction.", "ok");
+  const info = sniff(r.bytes), v = verifyMeta(r.bytes, fp.ann && fp.ann.meta, fp.ann ? fp.ann.L : undefined);
+  result = { bytes: r.bytes, info, fixed: r.fixed, name: v.name };
+  setStatus("Complete: " + r.bytes.length + " bytes (" + info.ext + "), " + r.fixed + " frames rebuilt by error correction." + v.text, v.ok === false ? "bad" : "ok");
   if (info.audio && !live.audio) {
     resultUrl = URL.createObjectURL(new Blob([r.bytes], { type: info.mime }));
     aud.src = resultUrl;
     if (mode() === "live") aud.play().catch(() => {});
   }
-  if (mode() === "save") download(r.bytes, "received." + info.ext, info.mime);
+  if (mode() === "save") download(r.bytes, v.name || "received." + info.ext, info.mime);
   updateButtons();
 }
-$("bDl").onclick = () => { if (result) download(result.bytes, "received." + result.info.ext, result.info.mime); };
+$("bDl").onclick = () => { if (result) download(result.bytes, result.name || "received." + result.info.ext, result.info.mime); };
 $("bPartial").onclick = () => {
   if (!asm || !asm.N) return;
   const r = asm.assemble(), info = sniff(r.bytes);
@@ -1631,6 +1701,8 @@ $("numPre").onchange = () => { store.set("pre", $("numPre").value); };
 
 // =========================================================== SEND
 const tc = $("tc"), tctx = tc.getContext("2d");
+let sendMeta = null;                                   // { name, hash } of the chosen file, announced to the receiver
+const escHtml = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let enc = null, sendData = null, sendRun = false, t0 = 0, lastIdx = -1, beaconMs = 0, introMs = 0, lastIntro = "", beaconCache = {};
 function updateTxButtons() {
   if (typeof updateVideoUi === "function") updateVideoUi();
@@ -1641,6 +1713,7 @@ function updateTxButtons() {
 $("sfile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   sendData = new Uint8Array(await f.arrayBuffer());
+  sendMeta = { name: f.name, hash: sha256(sendData) };
   rebuildEnc();
 };
 // (re)build the encoder from the chosen file with the current format; also called when Grid / K / M change
@@ -1658,7 +1731,7 @@ function updateTxInfo(n, pass) {
   if (!enc) return;
   const fps = clamp(parseFloat($("numFps").value) || 10, 1, 30);
   const kb = fps * userFmt.pay * userFmt.K / userFmt.S / 1024;
-  $("txInfo").innerHTML = "file: <b>" + enc.L + "</b> bytes &middot; <b>" + enc.N + "</b> frames in " + enc.G + " groups of " + userFmt.S + " &middot; pass <b>" + (pass + 1) + "</b>, frame " + (n + 1) +
+  $("txInfo").innerHTML = "file: " + (sendMeta ? "<b>" + escHtml(sendMeta.name) + "</b> &middot; SHA-256 " + hex8(sendMeta.hash) + "&hellip; &middot; " : "") + "<b>" + enc.L + "</b> bytes &middot; <b>" + enc.N + "</b> frames in " + enc.G + " groups of " + userFmt.S + " &middot; pass <b>" + (pass + 1) + "</b>, frame " + (n + 1) +
     "<br>speed: " + fps + " frames/s &asymp; <b>" + kb.toFixed(1) + " kB/s</b> &middot; one pass takes " + (enc.N / fps).toFixed(1) + " s";
 }
 function beaconFrame(text) {
@@ -1676,8 +1749,8 @@ function renderBytes(ctx, f) {
 }
 function paintBytes(f) { renderBytes(tctx, f); }
 const ANN_MS = 600;                                   // the announce frame is shown this long before every pass
-// with AUTO off nothing is announced: the announce slot just shows the plain logo beacon
-function txAnnounce() { return ($("chkAutoFmt").checked && annFrame(userFmt, enc.N, enc.L, clamp(parseFloat($("numFps").value) || 10, 1, 30))) || beaconFrame("BrAiNVC"); }
+// with RX/TX off nothing is announced: the announce slot just shows the plain logo beacon
+function txAnnounce() { return ($("chkAutoFmt").checked && annFrame(userFmt, enc.N, enc.L, clamp(parseFloat($("numFps").value) || 10, 1, 30), sendMeta)) || beaconFrame("BrAiNVC"); }
 function sendLoop(now) {
   if (!sendRun) return;
   const t = now - t0;
@@ -1802,7 +1875,7 @@ async function createVideo() {
 
     const beaconFrames = beaconS > 0 ? Math.round(beaconS * vfps) + 3 * vfps : 0;
     const dataFrames = Math.round(enc.N * passes * vfps / dfps);
-    const annHold = Math.max(3, Math.round(0.6 * vfps)), annF = ($("chkAutoFmt").checked && annFrame(userFmt, enc.N, enc.L, dfps)) || beaconFrame("BrAiNVC");
+    const annHold = Math.max(3, Math.round(0.6 * vfps)), annF = ($("chkAutoFmt").checked && annFrame(userFmt, enc.N, enc.L, dfps, sendMeta)) || beaconFrame("BrAiNVC");
     const total = beaconFrames + dataFrames + passes * annHold;
     const t0 = performance.now();
     let vk = 0, lastUi = 0;
@@ -1892,9 +1965,9 @@ for (const [id, key] of [["selVFps", "vfps"], ["numVPass", "vpass"], ["selVBr", 
 // =========================================================== AUDIO LINK (2/4-FSK, WAV / MP3 / WebM-Opus)
 // Shares the optical Encoder, frame format, CRC16 and Reed-Solomon assembler.
 // ===== AUDIO MODEM START =====
-// 2/4-FSK, phase continuous. Stream = lead silence | preamble (alternating + sync word) | header x2 | frames.
+// 2/4-FSK, phase continuous. Stream = lead silence | preamble (alternating + sync word) | header x2 (settings, file name, SHA-256) | frames.
 // Preamble and header always use the fixed BOOT profile, so the receiver reads all other settings from the file.
-const AM = { G: 0.8, BOOT: { baud: 1200, f0: 1200, df: 1200, bps: 1 }, ALT: 24, LEAD: 1, TAIL: 0.25, HB: 26, TAU: 2 * Math.PI };
+const AM = { G: 0.8, BOOT: { baud: 1200, f0: 1200, df: 1200, bps: 1 }, ALT: 24, LEAD: 1, TAIL: 0.25, HB: 26 + META_BYTES, TAU: 2 * Math.PI };
 AM.SYNC = (() => { const a = []; let x = 0xACE1; for (let i = 0; i < 32; i++) { x = (x >> 1) ^ ((x & 1) ? 0xB400 : 0); a.push(x & 1); } return a; })();
 AM.PRE = Array.from({ length: AM.ALT }, (_, i) => i & 1).concat(AM.SYNC);
 const amGray = v => v ^ (v >> 1);
@@ -1906,19 +1979,20 @@ function amSymbols(bytes, bps) {
   for (let s = 0; s < out.length; s++) { let v = 0; for (let k = 0; k < bps; k++) { const i = s * bps + k; v = (v << 1) | (i < nb ? (bytes[i >> 3] >> (7 - (i & 7))) & 1 : 0); } out[s] = v; }
   return out;
 }
-function amHeader(p, f, N, L) {
+function amHeader(p, f, N, L, meta) {
   const h = new Uint8Array(AM.HB), v = new DataView(h.buffer);
-  h.set([66, 86, 50]); v.setUint16(3, p.baud); v.setUint16(5, p.f0); v.setUint16(7, p.df); h[9] = p.bps;
+  h.set([66, 86, 51]); v.setUint16(3, p.baud); v.setUint16(5, p.f0); v.setUint16(7, p.df); h[9] = p.bps;
   v.setUint16(10, f.cols); v.setUint16(12, f.rows); h[14] = f.K; h[15] = f.M; v.setUint32(16, N); v.setUint32(20, L); v.setUint16(24, amCrc(h, 24));
+  if (meta) h.set(metaPack(meta), 26);                  // file name + SHA-256 (own CRC inside)
   return h;
 }
 function amParseHeader(h) {
-  if (h[0] !== 66 || h[1] !== 86 || h[2] !== 50) return null;
+  if (h[0] !== 66 || h[1] !== 86 || h[2] !== 51) return null;
   const v = new DataView(h.buffer, h.byteOffset, AM.HB);
   if (amCrc(h, 24) !== v.getUint16(24)) return null;
   const p = { baud: v.getUint16(3), f0: v.getUint16(5), df: v.getUint16(7), bps: h[9] };
   if (!p.baud || !p.df || p.bps < 1 || p.bps > 4) return null;
-  return { p, f: makeFormat(v.getUint16(10), v.getUint16(12), h[14], h[15]), N: v.getUint32(16), L: v.getUint32(20) };
+  return { p, f: makeFormat(v.getUint16(10), v.getUint16(12), h[14], h[15]), N: v.getUint32(16), L: v.getUint32(20), meta: metaParse(h.subarray(26, 26 + META_BYTES)) };
 }
 // segs = [{ syms, p }] -> Float32Array. Highest tone must stay below 0.45 x rate.
 function amSynth(segs, rate, amp) {
@@ -1936,10 +2010,10 @@ function amSynth(segs, rate, amp) {
   }
   return pcm;
 }
-function amModulate(data, f, p, rate, amp) {
+function amModulate(data, f, p, rate, amp, meta) {
   if (amFreqs(p)[(1 << p.bps) - 1] > rate * 0.45) throw new Error("Highest tone " + amFreqs(p)[(1 << p.bps) - 1] + " Hz is too high for " + rate + " Hz sample rate.");
   if (rate / p.baud < 2) throw new Error("Baud rate is too high for this sample rate (need at least 2 samples per symbol).");
-  const enc = new Encoder(f, data), head = amHeader(p, f, enc.N, enc.L);
+  const enc = new Encoder(f, data), head = amHeader(p, f, enc.N, enc.L, meta);
   const body = new Uint8Array(enc.N * f.nbytes);
   for (let n = 0; n < enc.N; n++) body.set(enc.frame(n), n * f.nbytes);
   const hh = new Uint8Array(head.length * 2); hh.set(head); hh.set(head, head.length);
@@ -1981,7 +2055,7 @@ function amSlice(x, pos, sps, p, rate, count, e) {         // hard decisions -> 
   return out;
 }
 const amToBytes = (syms, bps, nbytes) => { const o = new Uint8Array(nbytes); for (let s = 0; s < syms.length; s++) for (let k = 0; k < bps; k++) { const i = s * bps + k; if (i < nbytes * 8 && (syms[s] >> (bps - 1 - k)) & 1) o[i >> 3] |= 0x80 >> (i & 7); } return o; };
-// x = mono samples. progress(pct) is optional. Returns { bytes, fixed, bad, N, L, p, f }
+// x = mono samples. progress(pct) is optional. Returns { bytes, fixed, bad, N, L, p, f, meta }
 async function amDemodulate(x, rate, progress) {
   const sps = rate / AM.BOOT.baud, t0 = amFindStart(x, rate);
   if (t0 < 0) throw new Error("No A-Link signal found (sync not detected). Use a file created by this page.");
@@ -2011,7 +2085,7 @@ async function amDemodulate(x, rate, progress) {
   }
   if (!asm.allReady()) throw new Error("Not enough valid frames: " + bad + " of " + N + " damaged (too many for error correction). Lower the baud rate or raise the codec bitrate.");
   const r = asm.assemble();
-  return { bytes: r.bytes, fixed: r.fixed, bad, N, L, p, f };
+  return { bytes: r.bytes, fixed: r.fixed, bad, N, L, p, f, meta: H.meta };
 }
 
 // ---- live (streaming) receiver: feed it samples with push(), call step() often. Same decisions as amDemodulate,
@@ -2046,7 +2120,7 @@ class AmLive {
     if (!H || !H.N || H.N % H.f.S || !H.L || H.N * H.f.nbytes > 3e8) return;
     const { p, f, N, L } = H, fr = amFreqs(p);
     if (fr[fr.length - 1] > R * 0.45) { this.err = "Input sample rate " + R + " Hz is too low for tones up to " + fr[fr.length - 1] + " Hz."; this.st = "err"; return; }
-    Object.assign(this, { st: "data", p, f, N, L, fr, spsP: R / p.baud, e: new Float64Array(fr.length), cur: this.base + (this.n - len) + hpos + 2 * hsym * sps,
+    Object.assign(this, { st: "data", p, f, N, L, meta: H.meta, fr, spsP: R / p.baud, e: new Float64Array(fr.length), cur: this.base + (this.n - len) + hpos + 2 * hsym * sps,
       k: 0, fe: 0, bit: 0, frameDone: 0, total: N * f.nbytes, raw: new Uint8Array(N * f.nbytes), asm: new Assembler(f), tm: [0, 0, 0], tc: 0, t0: performance.now() });
   }
   mar(rel) {
@@ -2078,7 +2152,7 @@ class AmLive {
     }
     if (this.frameDone >= N) {
       if (!this.asm.allReady()) { this.err = "Not enough valid frames: " + this.bad + " of " + N + " damaged. Lower the baud rate or raise the level."; this.st = "err"; return; }
-      const r = this.asm.assemble(); this.fixed = r.fixed; this.done = r; this.st = "done";
+      const r = this.asm.assemble(); this.fixed = r.fixed; this.done = r; this.chk = verifyMeta(r.bytes, this.meta, this.L); this.st = "done";
     }
   }
   frame() {
@@ -2193,7 +2267,7 @@ $("aMake").onclick = async () => {
   $("aMake").disabled = true; $("aDownload").disabled = true; audioTxBlob = null; bar(0);
   try {
     aSet("aSendStatus", "Modulating ..."); await tick();
-    const data = new Uint8Array(await file.arrayBuffer()), t = amModulate(data, f, p, rate, s.amp);
+    const data = new Uint8Array(await file.arrayBuffer()), t = amModulate(data, f, p, rate, s.amp, { name: $("chkAutoFmt").checked ? file.name : "", hash: sha256(data) });   // RX/TX Format on: name + type are sent too; the checksum always
     aSet("aSendStatus", s.fmt === "webm" ? "Encoding WebM/Opus in real time (about " + (t.pcm.length / rate / 60).toFixed(1) + " min) ..." : "Encoding " + s.fmt.toUpperCase() + " ...");
     audioTxBlob = s.fmt === "wav" ? amMakeWav(t.pcm, rate) : s.fmt === "mp3" ? await amMakeMp3(t.pcm, rate, s.kbps, bar) : await amMakeWebm(t.pcm, s.kbps, bar);
     audioTxName = file.name.replace(/\.[^.]*$/, "") + "-brainvc." + (s.fmt === "webm" ? "webm" : s.fmt);
@@ -2218,9 +2292,9 @@ $("aReceiveFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return; audioRxBlob = null; $("aRxDownload").disabled = true; $("aRxBar").style.width = "0%"; aSet("aRxStatus", "Decoding audio ...");
   try {
     const r = await amDecodeBuffer(await f.arrayBuffer(), pct => { $("aRxBar").style.width = pct.toFixed(1) + "%"; aSet("aRxStatus", "Demodulating ... " + Math.round(pct) + " %"); });
-    const info = sniff(r.bytes); audioRxBlob = new Blob([r.bytes], { type: info.mime }); audioRxName = "brainvc-restored." + info.ext;
+    const info = sniff(r.bytes), v = verifyMeta(r.bytes, r.meta, r.L); audioRxBlob = new Blob([r.bytes], { type: info.mime }); audioRxName = v.name || "brainvc-restored." + info.ext;
     $("aRxDownload").disabled = false; $("aRxBar").style.width = "100%";
-    aSet("aRxStatus", "Done: " + r.L.toLocaleString() + " bytes (" + info.ext + "), " + r.p.baud + " baud, " + (1 << r.p.bps) + " tones. " + r.bad + " damaged frame(s), " + r.fixed + " rebuilt by Reed-Solomon.", "ok");
+    aSet("aRxStatus", "Done: " + r.L.toLocaleString() + " bytes (" + info.ext + "), " + r.p.baud + " baud, " + (1 << r.p.bps) + " tones. " + r.bad + " damaged frame(s), " + r.fixed + " rebuilt by Reed-Solomon." + v.text, v.ok === false ? "bad" : "ok");
   } catch (err) { aSet("aRxStatus", err.message, "bad"); }
 };
 $("aRxDownload").onclick = () => { if (audioRxBlob) aSave(audioRxBlob, audioRxName); };
@@ -2279,8 +2353,8 @@ function aLiveUi(final) {
   const d = aLive.dem, tile = (k, v, s, c) => '<div class="tile"><div class="k">' + k + '</div><div class="v ' + (c || "") + '">' + v + '</div><div class="s">' + (s || "") + "</div></div>";
   let msg, cls = "dim";
   if (d.st === "search") msg = "Listening ... waiting for the A-Link preamble" + (d.winPeak < 0.01 ? " (input is silent)" : " (" + d.tries + " searches, no preamble yet)");
-  else if (d.st === "data") msg = "Receiving: frame " + d.frameDone + " / " + d.N;
-  else if (d.st === "done") { msg = "Complete: " + d.L.toLocaleString() + " bytes, " + d.fixed + " frame(s) rebuilt by Reed-Solomon."; cls = "ok"; }
+  else if (d.st === "data") msg = "Receiving" + (d.meta && d.meta.name ? " " + d.meta.name : "") + ": frame " + d.frameDone + " / " + d.N;
+  else if (d.st === "done") { msg = "Complete: " + d.L.toLocaleString() + " bytes, " + d.fixed + " frame(s) rebuilt by Reed-Solomon." + (d.chk ? d.chk.text : ""); cls = d.chk && d.chk.ok === false ? "bad" : "ok"; }
   else { msg = d.err; cls = "bad"; }
   if (final && d.st === "search") msg = "Stopped. No A-Link signal was found.";
   else if (final && d.st === "data") msg = "Stopped after " + d.frameDone + " of " + d.N + " frames (not complete).";
@@ -2299,7 +2373,7 @@ function aLiveStop() {
   if (!aLive) return; const L = aLive; aLive = null;
   clearInterval(L.timer); L.inp.close(); $("aLiveStart").disabled = false; $("aLiveStop").disabled = true;
   aLive = L; aLiveUi(true); aLive = null;
-  if (L.dem.done) { const info = sniff(L.dem.done.bytes); aLiveBlob = new Blob([L.dem.done.bytes], { type: info.mime }); aLiveName = "brainvc-live." + info.ext; $("aLiveDl").disabled = false; }
+  if (L.dem.done) { const info = sniff(L.dem.done.bytes); aLiveBlob = new Blob([L.dem.done.bytes], { type: info.mime }); aLiveName = (L.dem.chk && L.dem.chk.name) || "brainvc-live." + info.ext; $("aLiveDl").disabled = false; }
   if (L.keep && L.keepN) {
     const pcm = new Float32Array(L.keepN); let o = 0; for (const c of L.keep) { pcm.set(c, o); o += c.length; }
     L.wav = amMakeWav(pcm, L.dem.rate); $("aLiveWav").disabled = false; aLiveWav = L.wav;
