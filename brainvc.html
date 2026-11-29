@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "6.1";   // <- the only place to change the version number
+const APP_VERSION = "6.2";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -143,7 +143,7 @@ section{position:relative}
     <button id="tabAbout">About</button>
   </nav>
   <button id="bLayout" title="Move and resize the boxes: drag a box to move it, drag its corner to resize it">Layout</button>
-  <button id="bLayReset" hidden title="Put every box back to its original place and size">Reset layout</button>
+  <button id="bLayReset" hidden title="Undo everything you moved or resized since you pressed Layout (the full reset is on the About page)">Undo changes</button>
 </header>
 <main>
 
@@ -158,9 +158,9 @@ section{position:relative}
     <div class="field"><span class="cap">Parity per group (M)</span><input id="numM" type="number" min="1" max="8" value="2"></div>
     <div class="field"><span class="cap">&nbsp;</span><label class="chk" title="The sender shows an announce frame with grid, K and M before every pass (and in exported videos). When this is on, the receiver sets its Format from it. With AUTO off nothing is announced and both sides need the same values."><input type="checkbox" id="chkAutoFmt" checked><span><b>RX/TX Format</b></span></label></div>
     <div class="field"><span class="cap">Receiver uses</span><span id="fmtActive" class="dim" style="line-height:32px">&ndash;</span></div>
-    <div class="field"><span class="cap">&nbsp;</span><button id="bResetAll" title="Reset every setting of this page to its default (your box layout is kept)">Reset</button></div>
+    <div class="field"><span class="cap">&nbsp;</span><button id="bResetAll" title="Reset the settings of this tab to their defaults: Format plus everything in this tab (box layout is kept). The reset for all tabs is on the About page.">Reset tab</button></div>
   </div>
-  <div class="hint">Frame format: header, CRC16, Reed-Solomon over groups of K+M frames. Up to M lost frames per group are rebuilt. Select a profile as a starting point, then change Grid / K / M manually if needed. With AUTO on, a format read from the sender is only used by the receiver (see &ldquo;Receiver uses&rdquo;); your own Profile / Grid / K / M values stay untouched and are still used for sending and the Test Lab.</div>
+  <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt. Pick a profile as a starting point and edit Grid / K / M if needed; &ldquo;Custom&rdquo; remembers your own values. With AUTO on, the receiver takes the format from the sender (see &ldquo;Receiver uses&rdquo;); your own values are still used for sending, A-Link and the Test Lab.</div>
 </details>
 
 <!-- ============================ RECEIVE ============================ -->
@@ -263,8 +263,8 @@ section{position:relative}
       </div>
     </div>
     <div class="infoline" id="txInfo">Choose a file to send.</div>
-    <div class="hint sonly">The beacon (logo, then 3-2-1) runs first, so you have time to start the receiver and align it. In between, and before every pass, an announce frame tells the receiver the format. Pick a speed that divides your screen refresh rate (10, 12, 15, 20, 30 for 60 Hz). In fullscreen the code fills the entire screen, so a shared fullscreen tab needs no corner adjustment on the receiving side.</div>
-    <div class="hint vonly" hidden>Creates an MP4 (H.264) or WebM (with an announce frame before every pass, so the receiver finds the format on its own), ready for YouTube or for decoding later, encoded in your browser (WebCodecs) at 1920&times;1080 with a keyframe every second, faster than real time. Speed can be as high as the video frame rate (up to 30). Works in Chrome, Edge, Opera, Firefox 130+ and Safari 16.4+; without H.264 support a WebM is created.</div>
+    <div class="hint sonly">The beacon (logo, then 3-2-1) gives you time to start and align the receiver; before every pass an announce frame tells it the format. Choose a speed that divides your screen refresh rate (10, 12, 15, 20, 30 for 60 Hz). In fullscreen the code fills the screen, so a shared fullscreen tab needs no corner adjustment.</div>
+    <div class="hint vonly" hidden>Creates an MP4 (H.264) or WebM in your browser (WebCodecs): 1920&times;1080, faster than real time, with an announce frame before every pass. Ready for YouTube or later decoding. Speed can be up to the video frame rate (30). Needs Chrome, Edge, Opera, Firefox 130+ or Safari 16.4+; without H.264 you get a WebM.</div>
   </div>
   <div id="tcWrap" class="sonly" data-blk="tx-code" data-lay="w"><canvas id="tc" width="128" height="72"></canvas></div>
   <div class="panel vonly" hidden data-blk="tx-video">
@@ -277,24 +277,6 @@ section{position:relative}
 
 <!-- ============================== AUDIO ============================== -->
 <section id="audio" hidden>
-  <div class="panel" data-blk="a-live">
-    <h3 style="margin:0 0 8px">Live input <span class="dim" style="font-weight:400;font-size:12.5px">&middot; decodes while it arrives, no sound is played</span></h3>
-    <div class="panel-row">
-      <div class="field"><span class="cap">Input</span><select id="aLiveSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
-      <div class="field"><span class="cap">Device (webcam mics too)</span><select id="aLiveDev"><option value="">Default</option></select></div>
-      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="aLiveKeep"><span>Keep recording (WAV)</span></label></div>
-      <div class="field"><span class="cap">&nbsp;</span><div class="btnrow"><button id="aLiveStart" class="primary">Start listening</button><button id="aLiveStop" disabled>Stop</button></div></div>
-    </div>
-    <div class="bar" style="margin:12px 0 6px"><i id="aLvl" style="background:var(--acc)"></i></div>
-    <canvas id="aSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
-    <div id="aLiveStatus" class="dim" style="margin-top:8px">Start listening, then play an A-Link audio (or create it on another device). Start the receiver first: the preamble at the beginning is needed.</div>
-    <div id="aLiveTiles" class="tiles" style="margin-top:10px"></div>
-    <div class="bar"><i id="aLiveBar"></i></div>
-    <div class="cap" style="margin-bottom:4px">Raw frames (first 16 payload bytes, last 10 frames)</div>
-    <pre id="aRaw" style="margin:0 0 10px;padding:8px 10px;background:#05060a;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;min-height:60px;overflow-x:auto;color:var(--txt)"></pre>
-    <div class="btnrow"><button id="aLiveDl" class="primary" disabled>Download restored file</button><button id="aLiveWav" disabled>Save recording (WAV)</button></div>
-    <div class="hint">Echo cancellation, noise suppression and auto gain are switched off for this input. Use a low baud rate for air (e.g. 600&ndash;1200 baud, 2 tones, tones between 1 and 3 kHz), keep the level out of the red, and for screen audio tick &ldquo;Share tab audio&rdquo; in the browser dialog. The receiver tracks small clock differences between the two devices.</div>
-  </div>
   <details class="panel" id="aSetBox" open data-blk="a-set" data-lay="w">
     <summary>Settings <span>&middot; only the sender needs them</span></summary>
     <div class="panel-row">
@@ -309,7 +291,7 @@ section{position:relative}
       <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="aVerify" checked><span>Verify after creating</span></label></div>
     </div>
     <div class="hint" id="aInfo"></div>
-    <div class="hint">Lossy codecs lose high tones: Opus below 64 kbit/s keeps roughly 3 kHz, MP3 needs about 96 kbit/s for 4800 baud. Frame size, K and M come from the Format panel above; smaller frames lose less when a codec damages one. &quot;Verify&quot; decodes the finished MP3/WebM again, so you know at once whether the settings survive.</div>
+    <div class="hint">Lossy codecs lose high tones: Opus below 64 kbit/s keeps about 3 kHz, MP3 needs about 96 kbit/s for 4800 baud. Frame size, K and M come from the Format panel above (smaller frames lose less when a codec damages one). &quot;Verify&quot; decodes the finished MP3/WebM again to show whether the settings survive.</div>
   </details>
   <div class="panel" data-blk="a-make">
     <p class="dim" style="margin:0 0 12px">Experimental acoustic data link: a file becomes FSK tones in a WAV, MP3 or WebM/Opus file. The receiver reads all settings from the file itself.</p>
@@ -329,31 +311,34 @@ section{position:relative}
     <div id="aRxStatus" class="dim">Select an audio file created by A-Link.</div>
     <div class="btnrow" style="margin-top:10px"><button id="aRxDownload" class="primary" disabled>Download restored file</button></div>
   </div>
+  <div class="panel" data-blk="a-live">
+    <h3 style="margin:0 0 8px">Live input <span class="dim" style="font-weight:400;font-size:12.5px">&middot; decodes while it arrives, no sound is played</span></h3>
+    <div class="panel-row">
+      <div class="field"><span class="cap">Input</span><select id="aLiveSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
+      <div class="field"><span class="cap">Device (webcam mics too)</span><select id="aLiveDev"><option value="">Default</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="aLiveKeep"><span>Keep recording (WAV)</span></label></div>
+      <div class="field"><span class="cap">&nbsp;</span><div class="btnrow"><button id="aLiveStart" class="primary">Start listening</button><button id="aLiveStop" disabled>Stop</button></div></div>
+    </div>
+    <div class="bar" style="margin:12px 0 6px"><i id="aLvl" style="background:var(--acc)"></i></div>
+    <canvas id="aSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
+    <div id="aLiveStatus" class="dim" style="margin-top:8px">Start listening, then play an A-Link audio (or create it on another device). Start the receiver first: the preamble at the beginning is needed.</div>
+    <div id="aLiveTiles" class="tiles" style="margin-top:10px"></div>
+    <div class="bar"><i id="aLiveBar"></i></div>
+    <div class="cap" style="margin-bottom:4px">Raw frames (first 16 payload bytes, last 10 frames)</div>
+    <pre id="aRaw" style="margin:0 0 10px;padding:8px 10px;background:#05060a;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;min-height:60px;overflow-x:auto;color:var(--txt)"></pre>
+    <div class="btnrow"><button id="aLiveDl" class="primary" disabled>Download restored file</button><button id="aLiveWav" disabled>Save recording (WAV)</button></div>
+    <div class="hint">Echo cancellation, noise suppression and auto gain are off for this input. For air use low rates (about 600&ndash;1200 baud, 2 tones, 1&ndash;3 kHz) and keep the level out of the red. For screen audio tick &ldquo;Share tab audio&rdquo; in the browser dialog.</div>
+  </div>
   <div class="panel hint" data-blk="a-how">
-    <b>How it works:</b> a fixed 1200 baud preamble (sync word plus all settings) leads into the data tones, so the receiver finds the start and the settings on its own, even after the codec delays the signal. Frames use the same CRC16 and Reed-Solomon recovery as the optical link. WebM/Opus is recorded in real time by the browser (as long as the playing time); WAV and MP3 are created faster than real time. MP3 encoding loads the lamejs library from a CDN once.
+    <b>How it works:</b> a fixed 1200 baud preamble (sync word plus all settings) leads into the data tones, so the receiver finds the start and the settings itself, even when a codec delays the signal. Frames use the same CRC16 and Reed-Solomon recovery as the optical link. WebM/Opus is recorded in real time, WAV and MP3 are faster. MP3 loads lamejs from a CDN once.
   </div>
 </section>
 
 <!-- ============================== TEST LAB ============================== -->
 <section id="test" hidden>
-  <div class="panel" data-blk="test-in">
-    <h3 style="margin:0 0 6px">Input Tests <span class="dim" style="font-weight:400;font-size:12.5px">&middot; A-Link through a real input</span></h3>
-    <p class="dim" style="margin:0 0 12px">Checks the whole path speaker &rarr; air &rarr; microphone (or tab audio). <b>Monitor</b> shows level, spectrum and how far each tone stands out of the noise. <b>Run input test</b> plays a test signal made from your A-Link settings, records it live, decodes it and compares it byte for byte. The result goes into the table below.</p>
-    <div class="test-grid">
-      <div class="field"><span class="cap">Input</span><select id="tSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
-      <div class="field"><span class="cap">Device</span><select id="tDev"><option value="">Default</option></select></div>
-      <div class="field"><span class="cap">Test data</span><select id="tInSize"><option value="256">256 B</option><option value="1024" selected>1 KB</option><option value="4096">4 KB</option><option value="16384">16 KB</option></select></div>
-      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="tPlay" checked><span>Play signal from this page</span></label></div>
-    </div>
-    <div class="btnrow" style="margin-top:12px"><button id="tMon">Monitor input</button><button id="tRun" class="primary">Run input test</button><button id="tStop" disabled>Stop</button></div>
-    <div class="bar" style="margin:12px 0 6px"><i id="tLvl" style="background:var(--acc)"></i></div>
-    <canvas id="tSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
-    <div id="tSnr" class="dim" style="margin-top:8px;font-size:12.5px">&nbsp;</div>
-    <div id="tInStatus" class="dim" style="margin-top:4px">Pick an input and press Monitor or Run input test. Without &ldquo;Play signal&rdquo; you play the signal yourself (another device).</div>
-  </div>
   <div class="panel" data-blk="test-main">
     <h2 style="margin:0 0 6px">Transport Tests</h2>
-    <p class="dim" style="margin:0">Repeatable local transport benchmarks. The same generated test data is passed through the selected transport and checked byte-for-byte. No camera, microphone or second device is needed (except for the Input test below). A-Link creates the complete PCM signal in memory (and with a codec also the encoded file), so 100 MB can require several GB of RAM. For that size, use one run and test Optic first.</p>
+    <p class="dim" style="margin:0">Repeatable local benchmarks: the same generated test data goes through the chosen transport and is checked byte for byte. No camera or microphone needed. A-Link builds the whole signal in memory (plus the encoded file with a codec), so 100 MB can need several GB of RAM &ndash; use one run and test Optic first.</p>
     <div class="test-grid" style="margin-top:14px">
       <div class="field"><span class="cap">Transport</span>
         <select id="testTransport"><option value="both">Optic + A-Link</option><option value="optic">Optic</option><option value="audio">A-Link (PCM modem)</option></select>
@@ -379,7 +364,7 @@ section{position:relative}
   </div>
   <div class="panel" data-blk="test-res">
     <div class="panel-row" style="justify-content:space-between;align-items:center">
-      <div><b>Test Results</b><div class="hint" style="margin:2px 0 0">Successful runs stay here until you clear or reload the page.</div></div>
+      <div><b>Test Results</b><div class="hint" style="margin:2px 0 0">Runs stay here until you clear them or reload the page.</div></div>
       <div class="btnrow"><button id="testCsv" disabled>Export CSV</button><button id="testJson" disabled>Export JSON</button><button id="testClear">Clear</button></div>
     </div>
     <div id="testSummary" class="tiles" style="margin-top:12px">
@@ -392,8 +377,23 @@ section{position:relative}
       <tbody id="testRows"><tr><td colspan="9" class="dim">No tests yet.</td></tr></tbody></table>
     </div>
   </div>
+  <div class="panel" data-blk="test-in">
+    <h3 style="margin:0 0 6px">Input Tests <span class="dim" style="font-weight:400;font-size:12.5px">&middot; A-Link through a real input</span></h3>
+    <p class="dim" style="margin:0 0 12px">Checks the whole path speaker &rarr; air &rarr; microphone (or tab audio). <b>Monitor</b> shows level, spectrum and how far each tone stands out of the noise. <b>Run input test</b> plays a test signal made from your A-Link settings, records it live, decodes it and compares it byte for byte; the result is added to Test Results above.</p>
+    <div class="test-grid">
+      <div class="field"><span class="cap">Input</span><select id="tSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
+      <div class="field"><span class="cap">Device</span><select id="tDev"><option value="">Default</option></select></div>
+      <div class="field"><span class="cap">Test data</span><select id="tInSize"><option value="256">256 B</option><option value="1024" selected>1 KB</option><option value="4096">4 KB</option><option value="16384">16 KB</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="tPlay" checked><span>Play signal from this page</span></label></div>
+    </div>
+    <div class="btnrow" style="margin-top:12px"><button id="tMon">Monitor input</button><button id="tRun" class="primary">Run input test</button><button id="tStop" disabled>Stop</button></div>
+    <div class="bar" style="margin:12px 0 6px"><i id="tLvl" style="background:var(--acc)"></i></div>
+    <canvas id="tSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
+    <div id="tSnr" class="dim" style="margin-top:8px;font-size:12.5px">&nbsp;</div>
+    <div id="tInStatus" class="dim" style="margin-top:4px">Pick an input and press Monitor or Run input test. Without &ldquo;Play signal&rdquo; you play the signal yourself (another device).</div>
+  </div>
   <div class="panel hint" data-blk="test-how" data-lay="w">
-    <b>What is measured?</b> Optic runs the real frame encoder, cell decoder, CRC check and Reed-Solomon assembler in a local software loopback; with MP4 or WebM every frame also goes through the browser video encoder (same settings as Send &gt; Video file, 30 fps, auto bitrate) and decoder before the check. The encoded stream is decoded directly, the container file is only built to report its size. A-Link generates and demodulates the real FSK PCM signal, then checks the restored bytes. With the codec set to PCM, A-Link is measured before any encoding; with WAV, MP3 or WebM/Opus the signal is encoded, decoded again like the receiver would, and then compared. WebM/Opus is encoded in real time, so keep the test size small there. Transfer time is measured separately from processing time where applicable.
+    <b>What is measured?</b> <b>Optic:</b> the real frame encoder, cell decoder, CRC and Reed-Solomon in software; with MP4 / WebM every frame also passes the browser video encoder and decoder (30 fps, auto bitrate; the container is only built to report its size). <b>A-Link:</b> the real FSK signal is created and demodulated &ndash; with PCM before any encoding, with WAV / MP3 / WebM/Opus after encoding and decoding again. WebM/Opus is encoded in real time, so keep sizes small. <b>Input Tests</b> use a real microphone or tab-audio input instead of a loopback.
   </div>
 </section>
 
@@ -401,9 +401,7 @@ section{position:relative}
 <section id="about" class="about" hidden>
   <div class="panel">
     <h2>BrAiNVC <span data-ver></span> &middot; optical + experimental acoustic (A-Link) data link</h2>
-    <p>Encoder and scanner for an optical data link: a file becomes a stream of pixel frames (header, CRC16, Reed-Solomon error correction),
-    which can be shown on a screen, put into a video, and read back from a screen, a video file or a camera.
-    Note: v5 is not backward compatible &ndash; videos made with v4 or older versions cannot be read, and v5 videos cannot be read by them.</p>
+    <p>Encoder and scanner for an optical data link: a file becomes a stream of pixel frames (header, CRC16, Reed-Solomon error correction) that can be shown on a screen, put into a video and read back from a screen, a video file or a camera. A-Link does the same with sound (WAV, MP3, WebM/Opus or live from a microphone). Videos from v4 and older cannot be read here; the older versions are in the <code>old/</code> folder on GitHub.</p>
     <div class="btnrow">
       <a class="linkbtn" href="https://github.com/BrAiNeeBug/brainvc" target="_blank" rel="noopener noreferrer">GitHub: BrAiNeeBug/brainvc</a>
       <a class="linkbtn" href="https://braineebug.github.io/brainvc/brainvc.html" target="_blank" rel="noopener noreferrer">Web version</a>
@@ -433,10 +431,9 @@ section{position:relative}
 
   <div class="panel">
     <h2>Settings</h2>
-    <p class="dim" style="margin-bottom:12px">Everything you set on this page is remembered in this browser. Reset brings back the defaults:
-    grid 192&times;108, K = 8, M = 2, 16 data frames/s, 5 s beacon, 60 fps video, 1 file repeat, Auto bitrate (plus: 10 s pre-buffer, Play file reading at 1&times;; A-Link settings: WAV max profile). Your box layout is not touched by this.</p>
+    <p class="dim" style="margin-bottom:12px">Everything you set is remembered in this browser. <b>Reset settings</b> brings back the defaults of all tabs (the Format box has its own <b>Reset tab</b> for just the tab you are on). Defaults: grid 192&times;108, K = 8, M = 2, 16 data frames/s, 5 s beacon, 60 fps video, A-Link profile WAV max. Your box layout is not touched.</p>
     <button id="bResetAll2" class="danger">Reset settings</button>
-    <p class="dim" style="margin:16px 0 12px">The layout (position and size of the boxes, see the Layout button) is reset separately and keeps all your settings.</p>
+    <p class="dim" style="margin:16px 0 12px">The box layout (see the Layout button) is reset separately and keeps all your settings. While editing, <b>Undo changes</b> only takes back that edit session.</p>
     <button id="bResetLayout2" class="danger">Reset layout</button>
   </div>
 </section>
@@ -1052,14 +1049,19 @@ function applyFormat(auto, selectedProfile, ann) {
 const pv = $("pv"), pvCtx = pv.getContext("2d");
 {
   const f = store.get("fmt", null);
-  if (f) { $("selGrid").value = f.grid; $("numK").value = f.K; $("numM").value = f.M; if (f.profile && FORMAT_PROFILES[f.profile]) $("fmtProfile").value = f.profile; }
+  if (f) { $("selGrid").value = f.grid; $("numK").value = f.K; $("numM").value = f.M; if (f.profile && FORMAT_PROFILES[f.profile]) $("fmtProfile").value = f.profile;
+    if (!f.profile && !store.get("fmtcustom", null)) store.set("fmtcustom", { grid: f.grid, K: f.K, M: f.M }); }
+  else $("fmtProfile").value = "Default";
 }
+// the Custom profile keeps its own Grid / K / M: manual edits are saved there and come back when Custom is selected again (default = Default profile)
+const getCustomFmt = () => store.get("fmtcustom", null) || { grid: FORMAT_PROFILES.Default.grid, K: FORMAT_PROFILES.Default.K, M: FORMAT_PROFILES.Default.M };
 
 // ---- tabs
 function showTab(name) {
   for (const [sec, btn] of [["rx", "tabRx"], ["tx", "tabTx"], ["audio", "tabAudio"], ["test", "tabTest"], ["about", "tabAbout"]]) {
     $(sec).hidden = sec !== name; $(btn).classList.toggle("on", sec === name);
   }
+  const fb = $("fmtBox"); (fb.closest(".lay") || fb).style.display = name === "about" ? "none" : "";   // no Format box on the About tab
   window.scrollTo(0, 0);
 }
 $("tabRx").onclick = () => showTab("rx");
@@ -1075,7 +1077,19 @@ function resetAll() {
   try { Object.keys(localStorage).filter(k => k.startsWith("bvc_") && k !== "bvc_layout2").forEach(k => localStorage.removeItem(k)); } catch (e) {}
   location.reload();
 }
-$("bResetAll").onclick = resetAll;
+// Format-box reset: Format values plus the settings of the tab you are on. The reset of everything is on the About page.
+const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass"], audio: ["aud"], test: [], about: [] };
+function resetTab() {
+  const tab = ["rx", "tx", "audio", "test", "about"].find(id => !$(id).hidden) || "rx", keys = ["fmt", "fmtcustom", "autofmt"].concat(TAB_KEYS[tab]);
+  const name = { rx: "Receive", tx: "Send", audio: "A-Link", test: "Test Lab", about: "About" }[tab];
+  if (!confirm("Reset the settings of this tab (" + name + ") to their defaults?\n\nFormat" + (TAB_KEYS[tab].length ? " and the " + name + " settings" : "") + ". Your box layout and the other tabs are kept. The page reloads.")) return;
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith("bvc_") && keys.some(x => x.endsWith("_") ? k.startsWith("bvc_" + x) : k === "bvc_" + x)).forEach(k => localStorage.removeItem(k));
+    sessionStorage.setItem("bvc_tab", tab);
+  } catch (e) {}
+  location.reload();
+}
+$("bResetAll").onclick = resetTab;
 $("bResetAll2").onclick = resetAll;
 
 // =========================================================== RECEIVE
@@ -1571,21 +1585,20 @@ setInterval(() => {
 }, 1000);
 
 $("fmtProfile").onchange = () => {
-  const p = FORMAT_PROFILES[$("fmtProfile").value];
-  if (!p) return;
+  const p = FORMAT_PROFILES[$("fmtProfile").value] || getCustomFmt();
   $("selGrid").value = p.grid;
   $("numK").value = p.K;
   $("numM").value = p.M;
   applyFormat(false, $("fmtProfile").value);
 };
-$("selGrid").onchange = $("numK").onchange = $("numM").onchange = () => applyFormat();
+$("selGrid").onchange = $("numK").onchange = $("numM").onchange = () => { applyFormat(); store.set("fmtcustom", { grid: $("selGrid").value, K: userFmt.K, M: userFmt.M }); };
 $("chkAutoFmt").checked = !!store.get("autofmt", true);
 $("chkAutoFmt").onchange = () => {
   store.set("autofmt", $("chkAutoFmt").checked);
   if (!$("chkAutoFmt").checked && (fmt.cols !== userFmt.cols || fmt.rows !== userFmt.rows || fmt.K !== userFmt.K || fmt.M !== userFmt.M)) applyFormat(false, $("fmtProfile").value);
 };
 // the Format box and the A-Link settings box remember whether they were open or closed
-for (const [id, key, def] of [["fmtBox", "fmtopen", false], ["aSetBox", "asetopen", true]]) {
+for (const [id, key, def] of [["fmtBox", "fmtopen", true], ["aSetBox", "asetopen", true]]) {
   const box = $(id); box.open = !!store.get(key, def);
   box.addEventListener("toggle", () => store.set(key, box.open));
 }
@@ -2655,13 +2668,21 @@ $("tStop").onclick = () => { tInStop(); tInSet("Stopped."); };
   $("bLayout").onclick = () => {
     const on = document.body.classList.toggle("lay-edit");
     $("bLayout").classList.toggle("on", on); $("bLayout").textContent = on ? "Done" : "Layout"; $("bLayReset").hidden = !on;
-    if (on) { freezeVisible(); return; }
+    if (on) { snap = JSON.stringify(st); freezeVisible(); return; }
     // leaving edit mode: tabs that were only looked at (nothing moved) go back to the normal flowing layout
     for (const id of fresh) if (!touched.has(id)) {
       delete st.s[id]; const sec = $(id); sec.querySelectorAll(".lay").forEach(apply); fitSec(sec);
     }
     fresh.clear(); touched.clear(); save();
   };
+  let snap = null;                                                       // layout as it was when edit mode started
+  function undoChanges() {                                               // soft reset: only what changed in this edit session
+    if (snap === null) return;
+    st = JSON.parse(snap); st.t = st.t || {}; st.s = st.s || {}; save();
+    wraps.forEach(w => { apply(w); w.style.zIndex = ""; });
+    document.querySelectorAll("section").forEach(fitSec);
+    fresh.clear(); touched.clear(); freezeVisible();
+  }
   function resetLayout() {
     st = { t: {}, s: {} }; save();
     wraps.forEach(w => { apply(w); w.style.zIndex = ""; });
@@ -2669,13 +2690,14 @@ $("tStop").onclick = () => { tInStop(); tInSet("Stopped."); };
     fresh.clear(); touched.clear();
     if (document.body.classList.contains("lay-edit")) freezeVisible();
   }
-  $("bLayReset").onclick = resetLayout;
+  $("bLayReset").onclick = undoChanges;
   $("bResetLayout2").onclick = () => { if (confirm("Put all boxes back to their original place and size?\n\nYour settings are kept.")) resetLayout(); };
 })();
 
 // ---- start
 applyFormat(false, $("fmtProfile").value);
 loadQuad();
+try { const t = sessionStorage.getItem("bvc_tab"); if (t) { sessionStorage.removeItem("bvc_tab"); if ($(t)) showTab(t); } } catch (e) {}
 </script>
 </body>
 </html>
