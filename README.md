@@ -1,20 +1,20 @@
-# BrAiNVC `v6.2`
+# BrAiNVC `v6.3`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file.
 
-[![Web v6.2](https://img.shields.io/badge/▶_Web_v6.2-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![Web v6.3](https://img.shields.io/badge/▶_Web_v6.3-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-Components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
 
 > [!IMPORTANT]
-> **Please use the web version v6.2.** Older  (v4.0, v2) are kept in the `old/` folder to read old videos (see [Versions](#-Components)).
+> **Please use the web version v6.3.** Older  (v4.0, v2) are kept in the `old/` folder to read old videos (see [Versions](#-Components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
 
 ---
 
 ## ✨ What it does
-[`PROJECT-VIDEO 6.2`](https://www.youtube.com/watch?v=WrPOs6CWowY) [`TEST-VIDEO 6.2 RAW`](https://www.youtube.com/watch?v=RLE1k7EdpJI)
+[`TEST-VIDEO`](https://www.youtube.com/watch?v=AmDRbs97zhk)
 - **Encode** a file into pixel frames (header, CRC16, Reed-Solomon error correction)
 - **Show** the frames on a screen or **export** them as a video file
 - **Scan** them back live from a screen, a video file or a camera
@@ -33,10 +33,10 @@
 ## 🚀 Quick start
 
 1. Open **[BrAiNVC](https://braineebug.github.io/brainvc/brainvc.html)** in your browser.
-2. **Send** tab: pick a file and choose **Video file** or **Screen**. Changing Grid, K, M or the speed updates the chosen file right away. With Screen, the beacon (logo, then 3-2-1) runs first, so you have time to start the receiver and align it.
-3. **Receive** tab: choose screen, video file or camera as source and let it decode. The format is taken from the sender automatically (*AUTO* in the Format box); you can switch that off and set Grid, K and M by hand. Then the sender does not announce its format either, so both sides need the same values.
-4. **A-Link** tab (optional): pick a file and press *Create audio* (default profile: WAV, lossless), or choose another profile and format first. Later load the audio file in the *Receive* box of the same tab.
-5. **Test Lab** tab (optional): choose transport, codec, file size and number of runs, then press *Run benchmark* to check that your settings transfer the data bit-exactly. To test a real microphone or tab-audio input use *Input Tests*.
+2. Header switch **Optical**, tab **Send**: pick a file and choose **Video file** or **Screen**. Changing Grid, K, M or the speed updates the chosen file right away. With Screen, the beacon (logo, then 3-2-1) runs first, so you have time to start the receiver and align it.
+3. Tab **Receive**: choose screen, video file or camera as source and let it decode. The format is taken from the sender automatically (*AUTO* in the Format box); you can switch that off and set Grid, K and M by hand. Then the sender does not announce its format either, so both sides need the same values.
+4. Header switch **Audio** (A-Link, optional): on **Send** pick a file and press *Create audio* (default profile: WAV, lossless), or choose another profile and format first. On **Receive** load the audio file, or listen live with *Live input*.
+5. **Test Lab** (optional, open it from the **About** page – click the version number in the header): choose transport, codec, file size and number of runs, then press *Run benchmark* to check that your settings transfer the data bit-exactly. To test a real microphone or tab-audio input use *Input Tests*.
 
 
 ## 🔊 A-Link (acoustic data link)
@@ -78,7 +78,7 @@ Press **Layout** in the header, then drag a box to move it or drag its corner to
 
 | Part | Purpose |
 |---|---|
-| `brainvc.html` | Web edition v6.2 – live scanner, encoder, video export, A-Link audio (files and live input), Test Lab. |
+| `brainvc.html` | Web edition v6.3 – live scanner, encoder, video export, A-Link audio (files and live input), Test Lab. |
 | `old/` | Older : **v4.0** (16-bit frame counter) and **v2** (including the runtime live-scanner you can try out) |
 
 ---

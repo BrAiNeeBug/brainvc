@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "6.2";   // <- the only place to change the version number
+const APP_VERSION = "6.3";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -19,8 +19,16 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;
 .logo{font-weight:700;letter-spacing:.3px;font-size:17px}
 .logo b{color:var(--acc)}
 .logo span{color:var(--dim);font-weight:400;font-size:12.5px;margin-left:8px}
-.logo .ver{font-style:normal;display:inline-block;color:var(--acc);border:1px solid #2a5d78;border-radius:6px;padding:0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;margin-left:8px;vertical-align:1px}
+.logo .ver{text-decoration:none;cursor:pointer;font-style:normal;display:inline-block;color:var(--acc);border:1px solid #2a5d78;border-radius:6px;padding:0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;margin-left:8px;vertical-align:1px}
 header nav{margin-left:auto}
+header{flex-wrap:wrap}
+.dom{display:inline-flex;gap:6px}
+.dom button{height:34px;border-radius:17px;padding:0 14px;font-weight:600;letter-spacing:.02em}
+.dom .optical{color:#4cc2ff;border-color:#2a5d78;background:rgba(76,194,255,.12)}
+.dom .audio{color:#ffb454;border-color:#7a5a2a;background:rgba(255,180,84,.12)}
+.dom .optical.on{background:linear-gradient(135deg,#4cc2ff,#4cd98a);color:#04202e;border-color:transparent}
+.dom .audio.on{background:linear-gradient(135deg,#ffb454,#ff7ab6);color:#2a1204;border-color:transparent}
+@media (max-width:720px){header{padding:8px 10px;gap:8px}header nav{margin-left:0}.dom button{padding:0 11px}}
 main{max-width:1040px;margin:0 auto;padding:16px 18px 48px}
 
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
@@ -134,13 +142,14 @@ section{position:relative}
 </head>
 <body>
 <header>
-  <div class="logo">Br<b>AiN</b>VC<em class="ver" data-ver></em><span>optical data link &middot; web edition</span></div>
+  <div class="logo">Br<b>AiN</b>VC<a href="#" class="ver" id="lnkVer" data-ver title="About, disclaimer and Test Lab"></a></div>
+  <div class="dom">
+    <button id="domOpt" class="optical on" title="Optical data link: pixel frames on a screen, in a video or from a camera">Optical</button>
+    <button id="domAud" class="audio" title="A-Link: the same data as sound (WAV, MP3, WebM/Opus, microphone)">Audio</button>
+  </div>
   <nav class="seg">
     <button id="tabRx" class="on">Receive</button>
     <button id="tabTx">Send</button>
-    <button id="tabAudio">A-Link</button>
-    <button id="tabTest">Test Lab</button>
-    <button id="tabAbout">About</button>
   </nav>
   <button id="bLayout" title="Move and resize the boxes: drag a box to move it, drag its corner to resize it">Layout</button>
   <button id="bLayReset" hidden title="Undo everything you moved or resized since you pressed Layout (the full reset is on the About page)">Undo changes</button>
@@ -276,7 +285,35 @@ section{position:relative}
 </section>
 
 <!-- ============================== AUDIO ============================== -->
-<section id="audio" hidden>
+<section id="arx" hidden>
+  <div class="panel" data-blk="a-live">
+    <h3 style="margin:0 0 8px">Live input <span class="dim" style="font-weight:400;font-size:12.5px">&middot; decodes while it arrives, no sound is played</span></h3>
+    <div class="panel-row">
+      <div class="field"><span class="cap">Input</span><select id="aLiveSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
+      <div class="field"><span class="cap">Device (webcam mics too)</span><select id="aLiveDev"><option value="">Default</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="aLiveKeep"><span>Keep recording (WAV)</span></label></div>
+      <div class="field"><span class="cap">&nbsp;</span><div class="btnrow"><button id="aLiveStart" class="primary">Start listening</button><button id="aLiveStop" disabled>Stop</button></div></div>
+    </div>
+    <div class="bar" style="margin:12px 0 6px"><i id="aLvl" style="background:var(--acc)"></i></div>
+    <canvas id="aSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
+    <div id="aLiveStatus" class="dim" style="margin-top:8px">Start listening, then play an A-Link audio (or create it on another device). Start the receiver first: the preamble at the beginning is needed.</div>
+    <div id="aLiveTiles" class="tiles" style="margin-top:10px"></div>
+    <div class="bar"><i id="aLiveBar"></i></div>
+    <div class="cap" style="margin-bottom:4px">Raw frames (first 16 payload bytes, last 10 frames)</div>
+    <pre id="aRaw" style="margin:0 0 10px;padding:8px 10px;background:#05060a;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;min-height:60px;overflow-x:auto;color:var(--txt)"></pre>
+    <div class="btnrow"><button id="aLiveDl" class="primary" disabled>Download restored file</button><button id="aLiveWav" disabled>Save recording (WAV)</button></div>
+    <div class="hint">Echo cancellation, noise suppression and auto gain are off for this input. For air use low rates (about 600&ndash;1200 baud, 2 tones, 1&ndash;3 kHz) and keep the level out of the red. For screen audio tick &ldquo;Share tab audio&rdquo; in the browser dialog. If it never locks, tick <b>Keep recording</b>, save the WAV and load it under Receive audio to see whether the capture itself is clean.</div>
+  </div>
+  <div class="panel" data-blk="a-recv">
+    <h3 style="margin:0 0 8px">Receive</h3>
+    <div class="field"><span class="cap">A-Link audio file (WAV, MP3 or WebM/Opus)</span><input id="aReceiveFile" type="file" accept="audio/*,.wav,.mp3,.webm,.ogg,.opus"></div>
+    <div class="bar"><i id="aRxBar"></i></div>
+    <div id="aRxStatus" class="dim">Select an audio file created by A-Link.</div>
+    <div class="btnrow" style="margin-top:10px"><button id="aRxDownload" class="primary" disabled>Download restored file</button></div>
+  </div>
+</section>
+
+<section id="atx" hidden>
   <details class="panel" id="aSetBox" open data-blk="a-set" data-lay="w">
     <summary>Settings <span>&middot; only the sender needs them</span></summary>
     <div class="panel-row">
@@ -303,31 +340,6 @@ section{position:relative}
     <div class="bar"><i id="aBar"></i></div>
     <div id="aSendStatus" class="dim">Choose a file to create an audio transmission.</div>
     <div class="btnrow" style="margin-top:10px"><button id="aDownload" class="primary" disabled>Download audio</button></div>
-  </div>
-  <div class="panel" data-blk="a-recv">
-    <h3 style="margin:0 0 8px">Receive</h3>
-    <div class="field"><span class="cap">A-Link audio file (WAV, MP3 or WebM/Opus)</span><input id="aReceiveFile" type="file" accept="audio/*,.wav,.mp3,.webm,.ogg,.opus"></div>
-    <div class="bar"><i id="aRxBar"></i></div>
-    <div id="aRxStatus" class="dim">Select an audio file created by A-Link.</div>
-    <div class="btnrow" style="margin-top:10px"><button id="aRxDownload" class="primary" disabled>Download restored file</button></div>
-  </div>
-  <div class="panel" data-blk="a-live">
-    <h3 style="margin:0 0 8px">Live input <span class="dim" style="font-weight:400;font-size:12.5px">&middot; decodes while it arrives, no sound is played</span></h3>
-    <div class="panel-row">
-      <div class="field"><span class="cap">Input</span><select id="aLiveSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
-      <div class="field"><span class="cap">Device (webcam mics too)</span><select id="aLiveDev"><option value="">Default</option></select></div>
-      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="aLiveKeep"><span>Keep recording (WAV)</span></label></div>
-      <div class="field"><span class="cap">&nbsp;</span><div class="btnrow"><button id="aLiveStart" class="primary">Start listening</button><button id="aLiveStop" disabled>Stop</button></div></div>
-    </div>
-    <div class="bar" style="margin:12px 0 6px"><i id="aLvl" style="background:var(--acc)"></i></div>
-    <canvas id="aSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
-    <div id="aLiveStatus" class="dim" style="margin-top:8px">Start listening, then play an A-Link audio (or create it on another device). Start the receiver first: the preamble at the beginning is needed.</div>
-    <div id="aLiveTiles" class="tiles" style="margin-top:10px"></div>
-    <div class="bar"><i id="aLiveBar"></i></div>
-    <div class="cap" style="margin-bottom:4px">Raw frames (first 16 payload bytes, last 10 frames)</div>
-    <pre id="aRaw" style="margin:0 0 10px;padding:8px 10px;background:#05060a;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;min-height:60px;overflow-x:auto;color:var(--txt)"></pre>
-    <div class="btnrow"><button id="aLiveDl" class="primary" disabled>Download restored file</button><button id="aLiveWav" disabled>Save recording (WAV)</button></div>
-    <div class="hint">Echo cancellation, noise suppression and auto gain are off for this input. For air use low rates (about 600&ndash;1200 baud, 2 tones, 1&ndash;3 kHz) and keep the level out of the red. For screen audio tick &ldquo;Share tab audio&rdquo; in the browser dialog.</div>
   </div>
   <div class="panel hint" data-blk="a-how">
     <b>How it works:</b> a fixed 1200 baud preamble (sync word plus all settings) leads into the data tones, so the receiver finds the start and the settings itself, even when a codec delays the signal. Frames use the same CRC16 and Reed-Solomon recovery as the optical link. WebM/Opus is recorded in real time, WAV and MP3 are faster. MP3 loads lamejs from a CDN once.
@@ -404,7 +416,7 @@ section{position:relative}
     <p>Encoder and scanner for an optical data link: a file becomes a stream of pixel frames (header, CRC16, Reed-Solomon error correction) that can be shown on a screen, put into a video and read back from a screen, a video file or a camera. A-Link does the same with sound (WAV, MP3, WebM/Opus or live from a microphone). Videos from v4 and older cannot be read here; the older versions are in the <code>old/</code> folder on GitHub.</p>
     <div class="btnrow">
       <a class="linkbtn" href="https://github.com/BrAiNeeBug/brainvc" target="_blank" rel="noopener noreferrer">GitHub: BrAiNeeBug/brainvc</a>
-      <a class="linkbtn" href="https://braineebug.github.io/brainvc/brainvc.html" target="_blank" rel="noopener noreferrer">Web version</a>
+      <a class="linkbtn" href="#" id="lnkTest">Test Lab (benchmarks &amp; input tests)</a>
     </div>
   </div>
 
@@ -440,7 +452,7 @@ section{position:relative}
 
 <footer class="note">
   <b>BrAiNVC <span data-ver></span> &middot; Experimental &middot; provided AS IS &middot; private, non-commercial use only.</b>
-  Not a secure communication system. <a href="#" class="link" id="lnkAbout">Read the full disclaimer</a> &middot;
+  Not a secure communication system. <a href="#" class="link" id="lnkAbout">About &amp; disclaimer</a> &middot;
   <a class="link" href="https://github.com/BrAiNeeBug/brainvc" target="_blank" rel="noopener noreferrer">GitHub</a>
 </footer>
 
@@ -1057,18 +1069,24 @@ const pv = $("pv"), pvCtx = pv.getContext("2d");
 const getCustomFmt = () => store.get("fmtcustom", null) || { grid: FORMAT_PROFILES.Default.grid, K: FORMAT_PROFILES.Default.K, M: FORMAT_PROFILES.Default.M };
 
 // ---- tabs
+let dom = store.get("dom", "opt"), side = "rx";
+const isLive = n => /^a?(rx|tx)$/.test(n);
 function showTab(name) {
-  for (const [sec, btn] of [["rx", "tabRx"], ["tx", "tabTx"], ["audio", "tabAudio"], ["test", "tabTest"], ["about", "tabAbout"]]) {
-    $(sec).hidden = sec !== name; $(btn).classList.toggle("on", sec === name);
-  }
+  if (isLive(name)) { dom = name[0] === "a" ? "aud" : "opt"; side = name.slice(-2); store.set("dom", dom); }
+  for (const id of ["rx", "tx", "arx", "atx", "test", "about"]) $(id).hidden = id !== name;
+  const live = isLive(name);
+  $("tabRx").classList.toggle("on", live && side === "rx"); $("tabTx").classList.toggle("on", live && side === "tx");
+  $("domOpt").classList.toggle("on", live && dom === "opt"); $("domAud").classList.toggle("on", live && dom === "aud");
   const fb = $("fmtBox"); (fb.closest(".lay") || fb).style.display = name === "about" ? "none" : "";   // no Format box on the About tab
   window.scrollTo(0, 0);
 }
-$("tabRx").onclick = () => showTab("rx");
-$("tabTx").onclick = () => showTab("tx");
-$("tabAudio").onclick = () => showTab("audio");
-$("tabTest").onclick = () => showTab("test");
-$("tabAbout").onclick = () => showTab("about");
+const goTab = sd => showTab((dom === "aud" ? "a" : "") + sd);
+$("tabRx").onclick = () => goTab("rx");
+$("tabTx").onclick = () => goTab("tx");
+$("domOpt").onclick = () => showTab(side);
+$("domAud").onclick = () => showTab("a" + side);
+$("lnkVer").onclick = e => { e.preventDefault(); showTab("about"); };
+$("lnkTest").onclick = e => { e.preventDefault(); showTab("test"); };
 $("lnkAbout").onclick = e => { e.preventDefault(); showTab("about"); };
 
 // back to the defaults (grid 192x108, K 8, M 2, 16 frames/s, 5 s beacon, 10 s pre-buffer ...)
@@ -1078,10 +1096,10 @@ function resetAll() {
   location.reload();
 }
 // Format-box reset: Format values plus the settings of the tab you are on. The reset of everything is on the About page.
-const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass"], audio: ["aud"], test: [], about: [] };
+const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass"], arx: [], atx: ["aud"], test: [], about: [] };
 function resetTab() {
-  const tab = ["rx", "tx", "audio", "test", "about"].find(id => !$(id).hidden) || "rx", keys = ["fmt", "fmtcustom", "autofmt"].concat(TAB_KEYS[tab]);
-  const name = { rx: "Receive", tx: "Send", audio: "A-Link", test: "Test Lab", about: "About" }[tab];
+  const tab = ["rx", "tx", "arx", "atx", "test", "about"].find(id => !$(id).hidden) || "rx", keys = ["fmt", "fmtcustom", "autofmt"].concat(TAB_KEYS[tab]);
+  const name = { rx: "Receive", tx: "Send", arx: "Audio Receive", atx: "Audio Send", test: "Test Lab", about: "About" }[tab];
   if (!confirm("Reset the settings of this tab (" + name + ") to their defaults?\n\nFormat" + (TAB_KEYS[tab].length ? " and the " + name + " settings" : "") + ". Your box layout and the other tabs are kept. The page reloads.")) return;
   try {
     Object.keys(localStorage).filter(k => k.startsWith("bvc_") && keys.some(x => x.endsWith("_") ? k.startsWith("bvc_" + x) : k === "bvc_" + x)).forEach(k => localStorage.removeItem(k));
@@ -1873,7 +1891,7 @@ for (const [id, key] of [["selVFps", "vfps"], ["numVPass", "vpass"], ["selVBr", 
 // ===== AUDIO MODEM START =====
 // 2/4-FSK, phase continuous. Stream = lead silence | preamble (alternating + sync word) | header x2 | frames.
 // Preamble and header always use the fixed BOOT profile, so the receiver reads all other settings from the file.
-const AM = { G: 0.8, BOOT: { baud: 1200, f0: 1200, df: 1200, bps: 1 }, ALT: 24, LEAD: 0.25, TAIL: 0.25, HB: 26, TAU: 2 * Math.PI };
+const AM = { G: 0.8, BOOT: { baud: 1200, f0: 1200, df: 1200, bps: 1 }, ALT: 24, LEAD: 1, TAIL: 0.25, HB: 26, TAU: 2 * Math.PI };
 AM.SYNC = (() => { const a = []; let x = 0xACE1; for (let i = 0; i < 32; i++) { x = (x >> 1) ^ ((x & 1) ? 0xB400 : 0); a.push(x & 1); } return a; })();
 AM.PRE = Array.from({ length: AM.ALT }, (_, i) => i & 1).concat(AM.SYNC);
 const amGray = v => v ^ (v >> 1);
@@ -1998,7 +2016,7 @@ async function amDemodulate(x, rate, progress) {
 class AmLive {
   constructor(rate) {
     this.rate = rate; this.buf = new Float32Array(rate * 6); this.n = 0; this.base = 0; this.st = "search"; this.lastTry = 0;
-    this.lvl = { peak: 0, rms: 0 }; this.avg = 0; this.log = []; this.ok = 0; this.bad = 0; this.fixed = 0; this.done = null; this.err = null; this.k = 0; this.fe = 0; this.N = 0;
+    this.lvl = { peak: 0, rms: 0 }; this.avg = 0; this.log = []; this.ok = 0; this.bad = 0; this.fixed = 0; this.done = null; this.err = null; this.k = 0; this.fe = 0; this.N = 0; this.tries = 0; this.winPeak = 0;
   }
   push(c) {
     let pk = 0, sq = 0; for (let i = 0; i < c.length; i++) { const v = c[i]; sq += v * v; if (v > pk) pk = v; else if (-v > pk) pk = -v; }
@@ -2013,13 +2031,15 @@ class AmLive {
   keepFrom() { return this.st === "data" ? Math.floor(this.cur - 4 * this.spsP) : this.st === "search" ? this.base + this.n - Math.round(this.rate * 2.2) : this.base + this.n; }
   search() {
     const R = this.rate, now = this.base + this.n;
-    if (now - this.lastTry < R * 0.4 || this.avg < 0.003) return;
-    this.lastTry = now;
+    if (now - this.lastTry < R * 0.4) return;
     const len = Math.min(this.n, Math.round(R * 2)); if (len < R * 0.6) return;
-    const w = this.buf.subarray(this.n - len, this.n), sps = R / AM.BOOT.baud, t0 = amFindStart(w, R); if (t0 < 0) return;
+    const w = this.buf.subarray(this.n - len, this.n); let pk = 0; for (let i = 0; i < len; i++) { const v = w[i] < 0 ? -w[i] : w[i]; if (v > pk) pk = v; }
+    this.winPeak = pk; if (pk < 0.01) return;                          // nothing but silence in the last 2 s
+    this.lastTry = now; this.tries++;
+    const sps = R / AM.BOOT.baud, t0 = amFindStart(w, R); if (t0 < 0) return;
     const hsym = AM.HB * 8, hpos = t0 + AM.PRE.length * sps; if (hpos + 2 * hsym * sps + sps > len) return;   // header not complete yet
     const e = new Float64Array(16); let H = null;
-    for (let c = 0; c < 2 && !H; c++) { const s = amSlice(w, hpos + c * hsym * sps, sps, AM.BOOT, R, hsym, e); if (s) H = amParseHeader(amToBytes(s, 1, AM.HB)); }
+    for (const dt of [0, -0.1, 0.1, -0.2, 0.2]) for (let c = 0; c < 2 && !H; c++) { const s = amSlice(w, hpos + dt * sps + c * hsym * sps, sps, AM.BOOT, R, hsym, e); if (s) H = amParseHeader(amToBytes(s, 1, AM.HB)); }
     if (!H || !H.N || H.N % H.f.S || !H.L || H.N * H.f.nbytes > 3e8) return;
     const { p, f, N, L } = H, fr = amFreqs(p);
     if (fr[fr.length - 1] > R * 0.45) { this.err = "Input sample rate " + R + " Hz is too low for tones up to " + fr[fr.length - 1] + " Hz."; this.st = "err"; return; }
@@ -2255,7 +2275,7 @@ amListInputs($("aLiveDev"));
 function aLiveUi(final) {
   const d = aLive.dem, tile = (k, v, s, c) => '<div class="tile"><div class="k">' + k + '</div><div class="v ' + (c || "") + '">' + v + '</div><div class="s">' + (s || "") + "</div></div>";
   let msg, cls = "dim";
-  if (d.st === "search") msg = "Listening ... waiting for the A-Link preamble" + (d.avg < 0.003 ? " (input is silent)" : "");
+  if (d.st === "search") msg = "Listening ... waiting for the A-Link preamble" + (d.winPeak < 0.01 ? " (input is silent)" : " (" + d.tries + " searches, no preamble yet)");
   else if (d.st === "data") msg = "Receiving: frame " + d.frameDone + " / " + d.N;
   else if (d.st === "done") { msg = "Complete: " + d.L.toLocaleString() + " bytes, " + d.fixed + " frame(s) rebuilt by Reed-Solomon."; cls = "ok"; }
   else { msg = d.err; cls = "bad"; }
@@ -2290,7 +2310,7 @@ $("aLiveStart").onclick = async () => {
   let dem = null; const L = { keep: $("aLiveKeep").checked ? [] : null, keepN: 0 };
   try {
     L.inp = await amOpenInput($("aLiveSrc").value, $("aLiveDev").value, c => {
-      if (dem) dem.push(c);
+      if (dem) { dem.push(c); if (document.hidden) dem.step(20); }
       if (L.keep && L.keepN < 48000 * 900) { L.keep.push(c); L.keepN += c.length; }
     }, () => aLiveStop());
   } catch (e) { aSet("aLiveStatus", "Could not open the input: " + e.message, "bad"); return; }
@@ -2502,7 +2522,7 @@ async function tInStart(run) {
   const s = audSet(), prof = { baud: s.baud, f0: s.f0, df: s.df, bps: s.bps }, freqs = amFreqs(prof), src = $("tSrc").value;
   const size = parseInt($("tInSize").value), data = run ? testPayload(size, 0xB16B00B5 ^ size ^ 7) : null; let dem = null;
   tInSet("Opening input ...");
-  let inp; try { inp = await amOpenInput(src, $("tDev").value, c => { if (dem) dem.push(c); }, () => tInStop()); } catch (e) { tInSet("Could not open the input: " + e.message, "bad"); return; }
+  let inp; try { inp = await amOpenInput(src, $("tDev").value, c => { if (dem) { dem.push(c); if (document.hidden) dem.step(20); } }, () => tInStop()); } catch (e) { tInSet("Could not open the input: " + e.message, "bad"); return; }
   if (freqs[freqs.length - 1] > inp.rate * 0.45) { inp.close(); tInSet("Input sample rate " + inp.rate + " Hz is too low for tones up to " + freqs[freqs.length - 1] + " Hz.", "bad"); return; }
   amListInputs($("tDev"));
   const T = tIn = { inp, src, data, dem: null, t0: performance.now(), dur: 0, tk: 0 };
@@ -2697,6 +2717,7 @@ $("tStop").onclick = () => { tInStop(); tInSet("Stopped."); };
 // ---- start
 applyFormat(false, $("fmtProfile").value);
 loadQuad();
+showTab(dom === "aud" ? "arx" : "rx");
 try { const t = sessionStorage.getItem("bvc_tab"); if (t) { sessionStorage.removeItem("bvc_tab"); if ($(t)) showTab(t); } } catch (e) {}
 </script>
 </body>
