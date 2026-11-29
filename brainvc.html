@@ -20,15 +20,19 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;
 .logo b{color:var(--acc)}
 .logo span{color:var(--dim);font-weight:400;font-size:12.5px;margin-left:8px}
 .logo .ver{text-decoration:none;cursor:pointer;font-style:normal;display:inline-block;color:var(--acc);border:1px solid #2a5d78;border-radius:6px;padding:0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;margin-left:8px;vertical-align:1px}
-header nav{margin-left:auto}
+header #bLayout{margin-left:auto}
+#fmtBox>summary .seg{margin-left:auto;height:32px;flex:none}
+@media (max-width:720px){#fmtBox>summary .fmtnote{display:none}}
 header{flex-wrap:wrap}
 .dom{display:inline-flex;gap:6px}
 .dom button{height:34px;border-radius:17px;padding:0 14px;font-weight:600;letter-spacing:.02em}
 .dom .optical{color:#4cc2ff;border-color:#2a5d78;background:rgba(76,194,255,.12)}
 .dom .audio{color:#ffb454;border-color:#7a5a2a;background:rgba(255,180,84,.12)}
+.dom .lab{color:#b9a2ff;border-color:#5a4a8a;background:rgba(185,162,255,.12)}
+.dom .lab.on{background:linear-gradient(135deg,#b9a2ff,#6f8cff);color:#120a2a;border-color:transparent}
 .dom .optical.on{background:linear-gradient(135deg,#4cc2ff,#4cd98a);color:#04202e;border-color:transparent}
 .dom .audio.on{background:linear-gradient(135deg,#ffb454,#ff7ab6);color:#2a1204;border-color:transparent}
-@media (max-width:720px){header{padding:8px 10px;gap:8px}header nav{margin-left:0}.dom button{padding:0 11px}}
+@media (max-width:720px){header{padding:8px 10px;gap:8px}.dom button{padding:0 11px}}
 main{max-width:1040px;margin:0 auto;padding:16px 18px 48px}
 
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
@@ -142,22 +146,20 @@ section{position:relative}
 </head>
 <body>
 <header>
-  <div class="logo">Br<b>AiN</b>VC<a href="#" class="ver" id="lnkVer" data-ver title="About, disclaimer and Test Lab"></a></div>
+  <div class="logo">Br<b>AiN</b>VC<a href="#" class="ver" id="lnkVer" data-ver title="About and disclaimer"></a></div>
   <div class="dom">
     <button id="domOpt" class="optical on" title="Optical data link: pixel frames on a screen, in a video or from a camera">Optical</button>
     <button id="domAud" class="audio" title="A-Link: the same data as sound (WAV, MP3, WebM/Opus, microphone)">Audio</button>
+    <button id="domLab" class="lab" title="Test Lab: benchmarks and input tests">Lab</button>
   </div>
-  <nav class="seg">
-    <button id="tabRx" class="on">Receive</button>
-    <button id="tabTx">Send</button>
-  </nav>
   <button id="bLayout" title="Move and resize the boxes: drag a box to move it, drag its corner to resize it">Layout</button>
   <button id="bLayReset" hidden title="Undo everything you moved or resized since you pressed Layout (the full reset is on the About page)">Undo changes</button>
 </header>
 <main>
 
 <details class="panel" id="fmtBox" data-blk="fmt" data-lay="w">
-  <summary>Format <span>&middot; sender and receiver must use the same values (Auto takes them from the sender)</span></summary>
+  <summary>Format <span class="fmtnote">&middot; sender and receiver must use the same values (Auto takes them from the sender)</span>
+    <nav class="seg" id="subNav"><button id="tabRx" class="on">Receive</button><button id="tabTx">Send</button></nav></summary>
   <div class="panel-row">
     <div class="field"><span class="cap">Profile</span>
       <select id="fmtProfile"><option value="">Custom / manual</option></select></div>
@@ -416,7 +418,6 @@ section{position:relative}
     <p>Encoder and scanner for an optical data link: a file becomes a stream of pixel frames (header, CRC16, Reed-Solomon error correction) that can be shown on a screen, put into a video and read back from a screen, a video file or a camera. A-Link does the same with sound (WAV, MP3, WebM/Opus or live from a microphone). Videos from v4 and older cannot be read here; the older versions are in the <code>old/</code> folder on GitHub.</p>
     <div class="btnrow">
       <a class="linkbtn" href="https://github.com/BrAiNeeBug/brainvc" target="_blank" rel="noopener noreferrer">GitHub: BrAiNeeBug/brainvc</a>
-      <a class="linkbtn" href="#" id="lnkTest">Test Lab (benchmarks &amp; input tests)</a>
     </div>
   </div>
 
@@ -1076,17 +1077,19 @@ function showTab(name) {
   for (const id of ["rx", "tx", "arx", "atx", "test", "about"]) $(id).hidden = id !== name;
   const live = isLive(name);
   $("tabRx").classList.toggle("on", live && side === "rx"); $("tabTx").classList.toggle("on", live && side === "tx");
-  $("domOpt").classList.toggle("on", live && dom === "opt"); $("domAud").classList.toggle("on", live && dom === "aud");
+  $("domOpt").classList.toggle("on", live && dom === "opt"); $("domAud").classList.toggle("on", live && dom === "aud"); $("domLab").classList.toggle("on", name === "test");
+  $("subNav").hidden = name === "test";   // the Test Lab has no Receive / Send
   const fb = $("fmtBox"); (fb.closest(".lay") || fb).style.display = name === "about" ? "none" : "";   // no Format box on the About tab
   window.scrollTo(0, 0);
 }
+$("fmtBox").firstElementChild.addEventListener("click", e => { if (e.target.closest("#subNav")) e.preventDefault(); });   // buttons in the summary must not fold the box
 const goTab = sd => showTab((dom === "aud" ? "a" : "") + sd);
 $("tabRx").onclick = () => goTab("rx");
 $("tabTx").onclick = () => goTab("tx");
 $("domOpt").onclick = () => showTab(side);
 $("domAud").onclick = () => showTab("a" + side);
 $("lnkVer").onclick = e => { e.preventDefault(); showTab("about"); };
-$("lnkTest").onclick = e => { e.preventDefault(); showTab("test"); };
+$("domLab").onclick = () => showTab("test");
 $("lnkAbout").onclick = e => { e.preventDefault(); showTab("about"); };
 
 // back to the defaults (grid 192x108, K 8, M 2, 16 frames/s, 5 s beacon, 10 s pre-buffer ...)
