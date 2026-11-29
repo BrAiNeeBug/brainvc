@@ -23,8 +23,9 @@
 - **Small videos** – the Auto bitrate adapts to the data rate, so video files stay small
 - **Big files** – 32-bit frame counters, no more 65 535-frame limit
 - **Auto-detect** – the sender shows a small *announce frame* before every pass (grid, K, M, file size, data rate). The receiver reads it and sets its Format by itself, so nothing has to be typed in. Old videos still work, and old receivers just ignore the extra frame. Your own Profile / Grid / K / M values are **not** overwritten by this – the receiver shows what it currently uses ("Receiver uses"), and your values stay in use for sending, A-Link and the Test Lab. With **AUTO off** nothing is announced at all
-- **Format profiles** – ready-made Grid / K / M presets (*VideoHS / MaxK*, *AudioHS / MaxK*) as a starting point; change the values afterwards and the profile switches to *Custom / manual*. The selected profile is remembered
+- **Format profiles** – ready-made Grid / K / M presets (*VideoHS / MaxK*, *AudioHS / MaxK*) as a starting point; change the values afterwards and the profile switches to *Custom / manual*, which remembers your own values. The selected profile is remembered
 - **Test Lab** – repeatable **Transport Tests** (Optic loopback and A-Link modem, optionally through a real video or audio codec) with 1 / 10 / 100 MB test data, several runs, a bit-exact integrity check and CSV / JSON export, plus **Input Tests** for a real microphone or tab-audio input. The Transport Tests need no camera, microphone or second device
+- **Simple navigation** – a header switch picks **Optical**, **Audio** (A-Link) or the **Lab** (Test Lab); **Receive** and **Send** sit in the Format bar, which is the same on every page. Works well on a phone too
 - **Collapsible boxes** – every box can be folded away, and BrAiNVC remembers which ones are open
 - **Fast** – the data rate can be as high as the video frame rate, e.g. a 30 fps video carrying 30 data frames per second
 - **Your own layout** – the **Layout** button lets you drag and resize every box and saves the arrangement in your browser
@@ -33,8 +34,8 @@
 ## 🚀 Quick start
 
 1. Open **[BrAiNVC](https://braineebug.github.io/brainvc/brainvc.html)** in your browser.
-2. Header switch **Optical**, tab **Send**: pick a file and choose **Video file** or **Screen**. Changing Grid, K, M or the speed updates the chosen file right away. With Screen, the beacon (logo, then 3-2-1) runs first, so you have time to start the receiver and align it.
-3. Tab **Receive**: choose screen, video file or camera as source and let it decode. The format is taken from the sender automatically (*AUTO* in the Format box); you can switch that off and set Grid, K and M by hand. Then the sender does not announce its format either, so both sides need the same values.
+2. Header switch **Optical**, then **Send** in the Format bar: pick a file and choose **Video file** or **Screen**. Changing Grid, K, M or the speed updates the chosen file right away. With Screen, the beacon (logo, then 3-2-1) runs first, so you have time to start the receiver and align it.
+3. **Receive** in the Format bar: choose screen, video file or camera as source and let it decode. The format is taken from the sender automatically (*AUTO* in the Format box); you can switch that off and set Grid, K and M by hand. Then the sender does not announce its format either, so both sides need the same values.
 4. Header switch **Audio** (A-Link, optional): on **Send** pick a file and press *Create audio* (default profile: WAV, lossless), or choose another profile and format first. On **Receive** load the audio file, or listen live with *Live input*.
 5. **Test Lab** (optional, the **Lab** button in the header): choose transport, codec, file size and number of runs, then press *Run benchmark* to check that your settings transfer the data bit-exactly. To test a real microphone or tab-audio input use *Input Tests*.
 
@@ -71,7 +72,7 @@ Checks a real audio input (microphone / line in, or screen / tab audio):
 
 ## 🧱 Layout
 
-Press **Layout** in the header, then drag a box to move it or drag its corner to resize it. **Done** leaves the edit mode, **Reset layout** puts everything back. This works in all tabs, including the Test Lab. Boxes can also be folded with their title bar (open / closed is remembered per box). Each tab keeps its own arrangement, so boxes no longer jump around when the video window or a status text changes size.
+Press **Layout** in the header, then drag a box to move it or drag its corner to resize it. **Undo changes** takes back everything you moved since you pressed Layout, **Done** leaves the edit mode. The full **Reset layout** (back to the default arrangement) is on the About page. This works in all tabs, including the Test Lab. Boxes can also be folded with their title bar (open / closed is remembered per box). Each tab keeps its own arrangement, so boxes no longer jump around when the video window or a status text changes size.
 
 
 ## 🧩 Components
