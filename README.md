@@ -1,4 +1,4 @@
-# BrAiNVC `v7.0`
+# BrAiNVC `v7.0` readme unfinished
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file.
 
