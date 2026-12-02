@@ -1,16 +1,17 @@
-# BrAiNVC `v7.0` readme unfinished
+# BrAiNVC `v7.0`
 
-**Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file.
+**Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file can be scrambled with its own random key, and optionally protected with a password (**CBF-Crypt**).
 
 [![Web v7.0](https://img.shields.io/badge/Web_v7.0-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
-[![Web v7.0](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
-[![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-Components)
+[![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
+[![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
-
 > [!IMPORTANT]
-> **Please use the web version v7.0.** Older  (6.4, v4.0, v2) are kept in the `old/` folder to read old videos (see [Versions](#-Components)).
+> **Please use the web version v7.0.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7.0 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
+
+**Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
 
 ---
 
@@ -18,15 +19,16 @@
 - **Encode** a file into pixel frames (header, CRC16, Reed-Solomon error correction)
 - **Show** the frames on a screen or **export** them as a video file
 - **Scan** them back live from a screen, a video file or a camera
+- **CBF-Crypt** – every file is scrambled with its own random key, so **the same file never produces the same video twice**. An optional password protects that key (PBKDF2). Details in [CBF-Crypt](#-cbf-crypt-scrambling--key)
 - **A-Link** – the same frames as sound: create **WAV, MP3 or WebM/Opus** files and read them back
 - **A-Link live input** – listen through a **microphone** (webcam mics included) or the **audio of a shared screen / tab** and decode while it arrives: level, spectrum, raw frame bytes (hex), frame counters and clock tracking. No sound is played back
 - **Small videos** – the Auto bitrate adapts to the data rate, so video files stay small
 - **Big files** – 32-bit frame counters, no more 65 535-frame limit
-- **Auto-detect (RX/TX Format)** – the sender shows a small *announce frame* before every pass (grid, K, M, file size, data rate, **file name and type** and a **SHA-256 checksum**). The receiver reads it and sets its Format by itself, so nothing has to be typed in. Old videos still work, and old receivers just ignore the extra frame. Your own Profile / Grid / K / M values are **not** overwritten by this – the receiver shows what it currently uses ("Receiver uses": 🌚 = taken from the sender, 🌑 = your own values), and your values stay in use for sending, A-Link and the Test Lab. With **RX/TX Format off** nothing is announced at all
+- **Auto-detect (RX/TX)** – the sender shows a small *announce frame* before every pass (grid, K, M, file size, data rate, **file name and type** and a **SHA-256 checksum**). The receiver reads it and sets its Format by itself, so nothing has to be typed in. Your own Profile / Grid / K / M values are **not** overwritten by this – the receiver shows what it currently uses ("Receiver uses": 🌚 = taken from the sender, 🌑 = your own values), and your values stay in use for sending, A-Link and the Test Lab. With **RX/TX off** nothing is announced at all
 - **File name + verification** – the announced file name (with extension) is shown while receiving and used for the download. When the file is complete, its SHA-256 is compared with the announced one: *SHA-256 matches* or a red *does NOT match* warning. Names from the air are sanitised (no paths or special characters); names longer than 27 bytes are shortened, the extension stays
 - **Format profiles** – ready-made Grid / K / M presets (*VideoHS / MaxK*, *AudioHS / MaxK*) as a starting point; change the values afterwards and the profile switches to *Custom / manual*, which remembers your own values. The selected profile is remembered
 - **Test Lab** – repeatable **Transport Tests** (Optic loopback and A-Link modem, optionally through a real video or audio codec) with 1 / 10 / 100 MB test data, several runs, a bit-exact integrity check and CSV / JSON export, plus **Input Tests** for a real microphone or tab-audio input. The Transport Tests need no camera, microphone or second device
-- **Simple navigation** – a header switch picks **Optical**, **Audio** (A-Link) or the **Lab** (Test Lab); **Receive** and **Send** sit in the Format bar, which is the same on every page. Works well on a phone too
+- **Simple navigation** – a header switch picks **Optical**, **Audio** (A-Link) or the **Lab** (Test Lab). The **Format bar** is the same on every page: Profile, Grid, K, M, **RX/TX**, **CBF-Crypt** and "Receiver uses", with **Reset tab** and **Receive / Send** in its title bar. Works well on a phone too
 - **Collapsible boxes** – every box can be folded away, and BrAiNVC remembers which ones are open
 - **Fast** – the data rate can be as high as the video frame rate, e.g. a 30 fps video carrying 30 data frames per second
 - **Your own layout** – the **🪛** button in the header (Layout mode) lets you drag and resize every box and saves the arrangement in your browser
@@ -36,9 +38,36 @@
 
 1. Open **[BrAiNVC](https://braineebug.github.io/brainvc/brainvc.html)** in your browser.
 2. Header switch **Optical**, then **Send** in the Format bar: pick a file and choose **Video file** or **Screen**. Changing Grid, K, M or the speed updates the chosen file right away. With Screen, the beacon (logo, then 3-2-1) runs first, so you have time to start the receiver and align it.
-3. **Receive** in the Format bar: choose screen, video file or camera as source and let it decode. The format is taken from the sender automatically (the **RX/TX Format** switch in the Format box); you can switch that off and set Grid, K and M by hand. Then the sender does not announce its format either, so both sides need the same values.
-4. Header switch **Audio** (A-Link, optional): on **Send** pick a file and press *Create audio* (default profile: WAV, lossless), or choose another profile and format first. On **Receive** load the audio file, or listen live with *Live input*.
-5. **Test Lab** (optional, the **Lab** button in the header): choose transport, codec, file size and number of runs, then press *Run benchmark* to check that your settings transfer the data bit-exactly. To test a real microphone or tab-audio input use *Input Tests*.
+3. **Receive** in the Format bar: choose screen, video file or camera as source and let it decode. The format is taken from the sender automatically (the **RX/TX** switch in the Format box); you can switch that off and set Grid, K and M by hand. Then the sender does not announce its format either, so both sides need the same values.
+4. *Optional – password:* tick the encryption confirmation on the **About & disclaimer** page, then enter a key in the **CBF-Crypt** field (sender and receiver need the same key). Empty means *public*: the file is scrambled, but anyone with BrAiNVC can read it.
+5. Header switch **Audio** (A-Link, optional): on **Send** pick a file and press *Create audio* (default profile: WAV, lossless), or choose another profile and format first. On **Receive** load the audio file, or listen live with *Live input*.
+6. **Test Lab** (optional, the **Lab** button in the header): choose transport, codec, file size and number of runs, then press *Run benchmark* to check that your settings transfer the data bit-exactly. To test a real microphone or tab-audio input use *Input Tests*.
+
+
+## 🔐 CBF-Crypt (scrambling & key)
+
+*CBF = ClaudeBrainFrame.* Two layers, both built in and both free in speed (about 0.3 ms per frame):
+
+**1. Every file is scrambled – always, with or without a key**
+- A new random 32-bit key is made for every file or video. Every frame derives its own seed from it and carries that seed in the clear (the first 4 bytes = 32 cells of the frame).
+- With the seed the receiver rebuilds, for that frame only, a **cell shuffle** and a **whitening mask**. Header, payload and CRC of the frame sit inside the scrambled part, so the picture looks like noise and **every video looks different** – even for the same file and the same settings. (Think of the analog pay-TV scrambling of the old days.)
+- Because every frame is self-contained, a receiver can start at any frame, no announce frame needed.
+- The announce frame and the A-Link header carry the random key in the clear and scramble everything else (grid, K, M, size, file name, checksum) with it.
+- Cost: 4 bytes per frame (about 0.15 % of the capacity at 192×108).
+
+**2. Optional password – the CBF-Crypt field**
+- **Empty = public.** The random key is sent in the clear: anyone with BrAiNVC can read the file. It is only obfuscation.
+- **With a key** the random key is protected by your password. The password goes through **PBKDF2-HMAC-SHA256** (100 000 rounds), and from the result the shuffle, the mask and the header scrambling are derived. Without the same key the frames cannot be read.
+- A small **marker** tells the receiver that a key is needed (bit in every frame, announce frame version 3, A-Link header `BV5`). The receiver then says *key protected* instead of failing silently, and *key does not match* for a wrong key. Public files stay readable whatever is entered.
+- The field shows its state: **🔓 public** or **🔑 set**. Keys under 8 characters are marked *weak* – the protection depends on the key length, because a short key can be guessed offline.
+- **Encryption confirmation:** some countries restrict or forbid the use of encryption. The CBF-Crypt field therefore stays switched off until you tick *"I confirm that I am allowed to use encryption where I live"* on the **About & disclaimer** page. The choice is remembered in your browser.
+- **Saved keys (optional):** the 💾 button saves the current key under a name, a drop-down then lets you pick it again, and the About page lists them with *Remove* and *Delete all saved keys*. Saved keys are stored **in plain text in your browser** – do not save keys that must stay secret from other users of the computer. *Reset settings* keeps them.
+
+> [!WARNING]
+> CBF-Crypt is **obfuscation with password protection, not proven encryption**. It is home-made, not audited, and has no authentication besides the CRC16. Known limits: a fixed PBKDF2 salt (identical passwords give identical derived keys), and a 31-bit seed field per frame, so the same seed can repeat after roughly 46 000 frames (about 120 MB) in one file. Use a long passphrase, and do **not** use BrAiNVC for anything that really has to stay secret – see the [security notice](#-security-notice). If you need real confidentiality, encrypt the file with a proper tool (for example AES-256 / age / GPG) before sending it through BrAiNVC.
+
+> [!NOTE]
+> Because of the new frame format **v7.0 cannot read material made with v6.4 or older**, and the old versions cannot read v7.0 – use the matching version from `old/`.
 
 
 ## 🔊 A-Link (acoustic data link)
@@ -46,8 +75,8 @@
 A-Link uses the same frames, CRC16 and Reed-Solomon recovery as the optical link, but sends them as 2-FSK or 4-FSK tones.
 
 - **Formats:** WAV (lossless), MP3 and WebM/Opus, for creating and for reading. MP3 encoding loads the *lamejs* library from a CDN once, so it needs an internet connection the first time.
-- **Self-describing:** a fixed 1200 baud preamble (sync word plus all settings, file name and SHA-256 checksum) leads into the data, so the receiver finds the start and the settings on its own, even when a codec delays the signal. You only set values on the sending side.
-- **File name and checksum:** the header always carries the SHA-256 checksum, so every finished file (offline or live) is verified. The **RX/TX Format** switch in the Format box decides whether the file name and type are sent too; with it off only the checksum is sent and the download is named *brainvc-restored.\<ext\>*.
+- **Self-describing:** a fixed 1200 baud preamble (sync word plus all settings, file name and SHA-256 checksum) leads into the data, so the receiver finds the start and the settings on its own, even when a codec delays the signal. You only set values on the sending side. The preamble content is scrambled with the random key of the file, or protected by your [CBF-Crypt](#-cbf-crypt-scrambling--key) key.
+- **File name and checksum:** the header always carries the SHA-256 checksum, so every finished file (offline or live) is verified. The **RX/TX** switch in the Format box decides whether the file name and type are sent too; with it off only the checksum is sent and the download is named *brainvc-restored.\<ext\>*.
 - **Settings:** (the *Settings* box) baud, lowest tone, tone spacing, 2 or 4 tones, level, sample rate, codec bitrate and profiles. Frame size, K and M come from the shared **Format** panel.
 - **Verify after creating:** finished MP3 and WebM files are decoded again at once, so you see immediately whether the settings survive the codec.
 - **Live input:** pick *Microphone / line in* or *Screen or tab audio* (tick "Share tab audio" in the browser dialog) and press *Start listening*. Start the receiver before the sender, because the preamble at the beginning is needed. Echo cancellation, noise suppression and auto gain are switched off. You see level, spectrum with the tone positions, the link settings read from the header, good / bad frames, Reed-Solomon progress, the tracked clock offset between the two devices and the raw bytes of the last frames. *Keep recording* lets you save the capture as WAV. Over the air use low rates (about 600–1200 baud, 2 tones).
@@ -76,13 +105,15 @@ Checks a real audio input (microphone / line in, or screen / tab audio):
 
 Press the **🪛** button in the header, then drag a box to move it or drag its corner to resize it. **Undo changes** takes back everything you moved since you pressed 🪛, **Done** leaves the edit mode. The full **Reset layout** (back to the default arrangement) is on the About page. This works in all tabs, including the Test Lab. Boxes can also be folded with their title bar (open / closed is remembered per box). Each tab keeps its own arrangement, so boxes no longer jump around when the video window or a status text changes size.
 
+**Reset tab** in the title bar of the Format box resets the Format values and the settings of the tab you are on; **Reset settings** on the About page resets everything (your box layout, saved keys and the encryption confirmation are kept).
+
 
 ## 🧩 Components
 
 | Part | Purpose |
 |---|---|
-| `brainvc.html` | Web edition v7.0 – live scanner, encoder, video export, A-Link audio (files and live input), Test Lab. |
-| `old/` | Older : **v4.0** (16-bit frame counter) and **v2** (including the runtime live-scanner you can try out) |
+| `brainvc.html` | Web edition v7.0 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, Test Lab. |
+| `old/` | Older versions: **v6.4** (last version without CBF-Crypt scrambling), **v4.0** (16-bit frame counter) and **v2** (including the runtime live-scanner you can try out). Use them to read material made with those versions. |
 
 ---
 
@@ -102,6 +133,10 @@ It has not been designed, audited or certified for professional, commercial, mil
 - No protection against interception, manipulation or unauthorized access.
 - Must **not** be used to transmit sensitive, confidential, classified or otherwise critical information.
 - Must **not** be considered a secure communication system.
+
+### 🔐 Encryption
+
+CBF-Crypt is optional and switched off until you confirm that you are allowed to use encryption where you live. Some countries restrict or prohibit the use, import or export of encryption. You are responsible for following the laws that apply to you.
 
 ### 📄 No Warranty / Limitation of Liability
 
