@@ -1,14 +1,14 @@
-# BrAiNVC `v6.4`
+# BrAiNVC `v7.0`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file.
 
-[![Web v6.4](https://img.shields.io/badge/▶_Web_v6.4-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![Web v7.0](https://img.shields.io/badge/▶_Web_v7.0-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-Components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
 
 > [!IMPORTANT]
-> **Please use the web version v6.4.** Older  (v4.0, v2) are kept in the `old/` folder to read old videos (see [Versions](#-Components)).
+> **Please use the web version v7.0.** Older  (6.4, v4.0, v2) are kept in the `old/` folder to read old videos (see [Versions](#-Components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
 
 ---
@@ -46,7 +46,7 @@ A-Link uses the same frames, CRC16 and Reed-Solomon recovery as the optical link
 
 - **Formats:** WAV (lossless), MP3 and WebM/Opus, for creating and for reading. MP3 encoding loads the *lamejs* library from a CDN once, so it needs an internet connection the first time.
 - **Self-describing:** a fixed 1200 baud preamble (sync word plus all settings, file name and SHA-256 checksum) leads into the data, so the receiver finds the start and the settings on its own, even when a codec delays the signal. You only set values on the sending side.
-- **File name and checksum:** the header always carries the SHA-256 checksum, so every finished file (offline or live) is verified. The **RX/TX Format** switch in the Format box decides whether the file name and type are sent too; with it off only the checksum is sent and the download is named *brainvc-restored.\<ext\>*. A-Link files made with versions before v6.4 have a different header and cannot be read – create them again.
+- **File name and checksum:** the header always carries the SHA-256 checksum, so every finished file (offline or live) is verified. The **RX/TX Format** switch in the Format box decides whether the file name and type are sent too; with it off only the checksum is sent and the download is named *brainvc-restored.\<ext\>*.
 - **Settings:** (the *Settings* box) baud, lowest tone, tone spacing, 2 or 4 tones, level, sample rate, codec bitrate and profiles. Frame size, K and M come from the shared **Format** panel.
 - **Verify after creating:** finished MP3 and WebM files are decoded again at once, so you see immediately whether the settings survive the codec.
 - **Live input:** pick *Microphone / line in* or *Screen or tab audio* (tick "Share tab audio" in the browser dialog) and press *Start listening*. Start the receiver before the sender, because the preamble at the beginning is needed. Echo cancellation, noise suppression and auto gain are switched off. You see level, spectrum with the tone positions, the link settings read from the header, good / bad frames, Reed-Solomon progress, the tracked clock offset between the two devices and the raw bytes of the last frames. *Keep recording* lets you save the capture as WAV. Over the air use low rates (about 600–1200 baud, 2 tones).
@@ -80,7 +80,7 @@ Press the **🪛** button in the header, then drag a box to move it or drag its 
 
 | Part | Purpose |
 |---|---|
-| `brainvc.html` | Web edition v6.4 – live scanner, encoder, video export, A-Link audio (files and live input), Test Lab. |
+| `brainvc.html` | Web edition v7.0 – live scanner, encoder, video export, A-Link audio (files and live input), Test Lab. |
 | `old/` | Older : **v4.0** (16-bit frame counter) and **v2** (including the runtime live-scanner you can try out) |
 
 ---
