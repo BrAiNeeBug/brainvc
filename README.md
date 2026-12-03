@@ -1,14 +1,14 @@
-# BrAiNVC `v7.0`
+# BrAiNVC `v7.1`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally protected with a password.
 
-[![Web v7.0](https://img.shields.io/badge/Web_v7.0-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![Web v7.1](https://img.shields.io/badge/Web_v7.1-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
 [![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
 > [!IMPORTANT]
-> **Please use the web version v7.0.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7.0 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
+> **Please use the web version v7.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
 
 **Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
@@ -67,7 +67,7 @@
 > CBF-Crypt is **obfuscation with password protection, not proven encryption**. It is home-made, not audited, and has no authentication besides the CRC16. Known limits: a fixed PBKDF2 salt (identical passwords give identical derived keys), and a 31-bit seed field per frame, so the same seed can repeat after roughly 46 000 frames (about 120 MB) in one file. Use a long passphrase, and do **not** use BrAiNVC for anything that really has to stay secret – see the [security notice](#-security-notice). If you need real confidentiality, encrypt the file with a proper tool (for example AES-256 / age / GPG) before sending it through BrAiNVC.
 
 > [!NOTE]
-> Because of the new frame format **v7.0 cannot read material made with v6.4 or older**, and the old versions cannot read v7.0 – use the matching version from `old/`.
+> Because of the new frame format **v7 cannot read material made with v6.4 or older**, and the old versions cannot read v7 – use the matching version from `old/`.
 
 
 ## 🔊 A-Link (acoustic data link)
@@ -112,7 +112,7 @@ Press the **🪛** button in the header, then drag a box to move it or drag its 
 
 | Part | Purpose |
 |---|---|
-| `brainvc.html` | Web edition v7.0 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, Test Lab. |
+| `brainvc.html` | Web edition v7 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, Test Lab. |
 | `old/` | Older versions: **v6.4** (last version without CBF-Crypt scrambling), **v4.0** (16-bit frame counter) and **v2** (including the runtime live-scanner you can try out). Use them to read material made with those versions. |
 
 ---
