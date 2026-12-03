@@ -46,15 +46,15 @@ main{max-width:1040px;margin:0 auto;padding:16px 18px 48px}
 
 button,select,input[type=number],input[type=password],input[type=file]{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:0 12px;height:36px}
 input[type=number]{width:92px}
-input[type=password]{width:150px}
+input[type=password]{width:98px}
 #fmtBox .panel-row{gap:10px 14px}
-#fmtBox input[type=number]{width:74px}
+#fmtBox input[type=number]{width:60px}
 #keyState{white-space:nowrap;font-size:13px}
 input:disabled,select:disabled{opacity:.4;cursor:default}
 #keyWrap{display:flex;align-items:center;gap:6px}
 #keyWrap.off{cursor:pointer}#keyWrap.off>*{pointer-events:none}
-#selKey{width:104px}
-#bKeySave{padding:0 10px}
+#selKey{width:20px}
+#bKeySave{padding:0 6px}
 #keyList .krow{display:flex;align-items:center;gap:10px;margin:4px 0}
 #keyList .krow button{height:28px;padding:0 10px;font-size:12.5px}
 select{padding-right:6px}
@@ -181,7 +181,7 @@ section{position:relative}
     <div class="field"><span class="cap" title="Data frames per group (K)">Data (K)</span><input id="numK" type="number" min="1" max="64" value="8"></div>
     <div class="field"><span class="cap" title="Parity frames per group (M): a group can lose up to M frames">Parity (M)</span><input id="numM" type="number" min="1" max="8" value="2"></div>
     <div class="field"><span class="cap">Format</span><span class="seg"><label title="Optical: the sender shows an announce frame with grid, K, M, file name and checksum before every pass (also in exported videos). With this on, the receiver sets its Format from it and checks the finished file. With it off nothing is announced and both sides need the same values. A-Link: settings and SHA-256 checksum are always in the header; here this switch only decides whether the file name and type are sent too."><input type="checkbox" id="chkAutoFmt" checked><span>RX/TX</span></label></span></div>
-    <div class="field"><span class="cap">CBF-Crypt</span><div id="keyWrap" title="Tick the encryption box in About &amp; disclaimer to enable this field"><input id="txtKey" type="password" autocomplete="off" placeholder="empty = public" title="CBF-Crypt (ClaudeBrainFrame Crypt). Sender: empty = public, the file is only scrambled with its random key (anyone with this page can read it). With a key, that random key is protected by it (PBKDF2). Receiver: enter the same key. The longer the key, the safer (short keys can be guessed). The key is never stored."><select id="selKey" hidden title="Saved keys"></select><button id="bKeySave" title="Save this key under a name (stored in plain text in this browser, see About &amp; disclaimer)">&#128190;</button><span id="keyState" class="dim">&#128275; public</span></div></div>
+    <div class="field"><span class="cap">CBF-Crypt</span><div id="keyWrap" title="Tick the encryption box in About &amp; disclaimer to enable this field"><input id="txtKey" type="password" autocomplete="off" placeholder="public" title="CBF-Crypt (ClaudeBrainFrame Crypt). Sender: empty = public, the file is only scrambled with its random key (anyone with this page can read it). With a key, that random key is protected by it (PBKDF2). Receiver: enter the same key. The longer the key, the safer (short keys can be guessed). The key is never stored."><select id="selKey" hidden title="Saved keys"></select><button id="bKeySave" title="Save this key under a name (stored in plain text in this browser, see About &amp; disclaimer)">&#128190;</button><span id="keyState" class="dim">&#128275; public</span></div></div>
     <div class="field"><span class="cap">Receiver uses</span><span id="fmtActive" class="dim" style="line-height:32px" title="What the receiver decodes with. 🌚 = taken from the sender (RX/TX on, announce frame found), 🌑 = your own Format values.">&ndash;</span></div>
   </div>
   <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt. With RX/TX on, the receiver takes the format from the sender. Every file is scrambled with its own random key (obfuscation, not proven encryption); a CBF-Crypt key protects that random key (PBKDF2) and the receiver needs the same one.</div>
@@ -1826,7 +1826,7 @@ function syncCrypt() {
   const on = cryptOk();
   for (const id of ["txtKey", "selKey", "bKeySave"]) $(id).disabled = !on;
   $("keyWrap").classList.toggle("off", !on);
-  $("txtKey").placeholder = on ? "empty = public" : "enable in About";
+  $("txtKey").placeholder = on ? "public" : "enable in About";
   if (!on && $("txtKey").value) { $("txtKey").value = ""; $("selKey").value = ""; applyKey(); }
 }
 function renderKeys(select) {
