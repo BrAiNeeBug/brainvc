@@ -184,7 +184,7 @@ section{position:relative}
     <div class="field"><span class="cap">CBF-Crypt</span><div id="keyWrap" title="Tick the encryption box in About &amp; disclaimer to enable this field"><input id="txtKey" type="password" autocomplete="off" placeholder="public" title="CBF-Crypt (ClaudeBrainFrame Crypt). Sender: empty = public, the file is only scrambled with its random key (anyone with this page can read it). With a key, that random key is protected by it (PBKDF2). Receiver: enter the same key. The longer the key, the safer (short keys can be guessed). The key is never stored."><select id="selKey" hidden title="Saved keys"></select><button id="bKeySave" title="Save this key under a name (stored in plain text in this browser, see About &amp; disclaimer)">&#128190;</button><span id="keyState" class="dim">&#128275; public</span></div></div>
     <div class="field"><span class="cap">Receiver uses</span><span id="fmtActive" class="dim" style="line-height:32px" title="What the receiver decodes with. 🌚 = taken from the sender (RX/TX on, announce frame found), 🌑 = your own Format values.">&ndash;</span></div>
   </div>
-  <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt. With RX/TX on, the receiver takes the format from the sender. Every file is scrambled with its own random key (obfuscation, not proven encryption); a CBF-Crypt key protects that random key (PBKDF2) and the receiver needs the same one.</div>
+  <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt.</div>
 </details>
 
 <!-- ============================ RECEIVE ============================ -->
