@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "7.1";   // <- the only place to change the version number
+const APP_VERSION = "7.3";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -31,6 +31,13 @@ header{flex-wrap:wrap}
 .dom .audio{color:#ffb454;border-color:#7a5a2a;background:rgba(255,180,84,.12)}
 .dom .lab{color:#b9a2ff;border-color:#5a4a8a;background:rgba(185,162,255,.12)}
 .dom .lab.on{background:linear-gradient(135deg,#b9a2ff,#6f8cff);color:#120a2a;border-color:transparent}
+.dom .files{color:#7be0b0;border-color:#2f6b52;background:rgba(123,224,176,.12)}
+.dom .files.on{background:linear-gradient(135deg,#7be0b0,#4fb3d9);color:#06241a;border-color:transparent}
+.ft-list{margin-top:10px;display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}
+.ft-row{display:flex;align-items:center;gap:10px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#0a0c10}
+.ft-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-row .sz{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ft-row button{height:28px;padding:0 10px}
 .dom .optical.on{background:linear-gradient(135deg,#4cc2ff,#4cd98a);color:#04202e;border-color:transparent}
 .dom .audio.on{background:linear-gradient(135deg,#ffb454,#ff7ab6);color:#2a1204;border-color:transparent}
 @media (max-width:720px){header{padding:8px 10px;gap:8px}.dom button{padding:0 11px}}
@@ -130,7 +137,7 @@ a.link{color:var(--acc)}
 .disc p{margin:0 0 10px}.disc ul{margin:0 0 10px 18px;padding:0}
 .about h2{margin:0 0 4px;font-size:15px}
 .about p{margin:0 0 10px;color:var(--txt)}
-footer.note{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px;text-align:center}
+footer.note{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px;text-align:center}
 footer.note b{color:#ffb454}
 code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12px}
 /* ---- movable / resizable boxes ( button in the header) */
@@ -163,6 +170,7 @@ section{position:relative}
     <button id="domOpt" class="optical on" title="Optical data link: pixel frames on a screen, in a video or from a camera">Optical</button>
     <button id="domAud" class="audio" title="A-Link: the same data as sound (WAV, MP3, WebM/Opus, microphone)">Audio</button>
     <button id="domLab" class="lab" title="Test Lab: benchmarks and input tests">Lab</button>
+    <button id="domFt" class="files" title="File tools: pack and unpack ZIP files (independent of the data link)">Files</button>
   </div>
   <button id="bLayout" title="Move and resize the boxes: drag a box to move it, drag its corner to resize it">🪛</button>
   <button id="bLayReset" hidden title="Undo everything you moved or resized since you pressed 🪛 (the full reset is on the About page)">Undo changes</button>
@@ -265,6 +273,7 @@ section{position:relative}
   <div class="panel" data-blk="tx-main">
     <div class="panel-row">
       <div class="field grow"><span class="cap">File to send</span><input id="sfile" type="file"></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnT" type="button" title="Pick several files: they are zipped in the browser and the ZIP becomes the file to send.">ZIP files&hellip;</button></div>
       <div class="field"><span class="cap">Send via</span>
         <div class="seg">
           <label><input type="radio" name="txmode" value="video" checked><span>Video file</span></label>
@@ -349,6 +358,7 @@ section{position:relative}
     <p class="dim" style="margin:0 0 12px">Experimental acoustic data link: a file becomes FSK tones in a WAV, MP3 or WebM/Opus file. The receiver reads all settings from the file itself.</p>
     <div class="panel-row">
       <div class="field grow"><span class="cap">File to send</span><input id="aSendFile" type="file"></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnA" type="button" title="Pick several files: they are zipped in the browser and the ZIP becomes the file to send.">ZIP files&hellip;</button></div>
       <div class="field"><span class="cap">Audio format</span><select id="aFormat"><option value="wav">WAV (lossless)</option><option value="mp3">MP3</option><option value="webm">WebM / Opus</option></select></div>
       <div class="field"><span class="cap">&nbsp;</span><button id="aMake" class="primary">Create audio</button></div>
     </div>
@@ -362,6 +372,39 @@ section{position:relative}
 </section>
 
 <!-- ============================== TEST LAB ============================== -->
+<!-- ============================== FILE TOOLS ============================== -->
+<section id="ft" hidden>
+  <div class="panel" data-blk="ft-pack">
+    <h2 style="margin:0 0 6px">Pack ZIP</h2>
+    <p class="dim" style="margin:0 0 12px">Makes one ZIP from several files, right in the browser (nothing is uploaded). The last packed ZIP stays available until you reload the page: the Send tabs offer it as &ldquo;Use packed ZIP&rdquo;.</p>
+    <div id="ftPackBody">
+      <div class="panel-row">
+        <div class="field"><span class="cap">&nbsp;</span><div class="btnrow"><button id="ftAddBtn" type="button">Add files&hellip;</button><button id="ftAddDir" type="button" title="Adds a whole folder with its sub folders (desktop browsers)">Add folder&hellip;</button><button id="ftClear" type="button" disabled>Clear</button></div></div>
+        <div class="field grow"><span class="cap">ZIP name (optional)</span><input id="ftName" type="text" placeholder="files-20261204-1930"></div>
+        <div class="field"><span class="cap">Compression</span><span class="seg"><label title="Text-like files are deflated, but only kept compressed when that is smaller. Music, video, images and archives are stored as they are."><input type="checkbox" id="ftCompress" checked><span>Deflate where it helps</span></label></span></div>
+        <div class="field"><span class="cap">&nbsp;</span><button id="ftMake" class="primary" type="button" disabled>Create ZIP</button></div>
+      </div>
+      <div class="ft-list" id="ftList"></div>
+      <div class="bar"><i id="ftBar"></i></div>
+      <div id="ftStatus" class="dim">Add files, then press Create ZIP. You can also drop files here.</div>
+      <div class="btnrow" style="margin-top:10px"><button id="ftDl" class="primary" type="button" disabled>Download ZIP</button></div>
+    </div>
+    <input id="ftPick" type="file" multiple hidden><input id="ftPickDir" type="file" webkitdirectory hidden>
+  </div>
+  <div class="panel" data-blk="ft-unpack">
+    <h2 style="margin:0 0 6px">Unpack ZIP</h2>
+    <p class="dim" style="margin:0 0 12px">Reads a ZIP in the browser and saves its files one by one, each checked against its CRC. Folders are flattened (a browser download has no folders). No ZIP64, no passwords.</p>
+    <div class="panel-row">
+      <div class="field grow"><span class="cap">ZIP file</span><input id="ftZipIn" type="file" accept=".zip,application/zip"></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="ftUPacked" type="button" title="Open the ZIP you packed above">Use packed ZIP</button></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="ftSaveAll" class="primary" type="button" disabled>Save all</button></div>
+    </div>
+    <div class="ft-list" id="ftUList"></div>
+    <div class="bar"><i id="ftUBar"></i></div>
+    <div id="ftUStatus" class="dim">Choose a ZIP file.</div>
+  </div>
+</section>
+
 <section id="test" hidden>
   <div class="panel" data-blk="test-main">
     <h2 style="margin:0 0 6px">Transport Tests</h2>
@@ -1260,12 +1303,12 @@ let dom = store.get("dom", "opt"), side = "rx";
 const isLive = n => /^a?(rx|tx)$/.test(n);
 function showTab(name) {
   if (isLive(name)) { dom = name[0] === "a" ? "aud" : "opt"; side = name.slice(-2); store.set("dom", dom); }
-  for (const id of ["rx", "tx", "arx", "atx", "test", "about"]) $(id).hidden = id !== name;
+  for (const id of ["rx", "tx", "arx", "atx", "ft", "test", "about"]) $(id).hidden = id !== name;
   const live = isLive(name);
   $("tabRx").classList.toggle("on", live && side === "rx"); $("tabTx").classList.toggle("on", live && side === "tx");
-  $("domOpt").classList.toggle("on", live && dom === "opt"); $("domAud").classList.toggle("on", live && dom === "aud"); $("domLab").classList.toggle("on", name === "test");
-  $("subNav").hidden = name === "test";   // the Test Lab has no Receive / Send
-  const fb = $("fmtBox"); (fb.closest(".lay") || fb).style.display = name === "about" ? "none" : "";   // no Format box on the About tab
+  $("domOpt").classList.toggle("on", live && dom === "opt"); $("domAud").classList.toggle("on", live && dom === "aud"); $("domLab").classList.toggle("on", name === "test"); $("domFt").classList.toggle("on", name === "ft");
+  $("subNav").hidden = name === "test" || name === "ft";   // Test Lab and File tools have no Receive / Send
+  const fb = $("fmtBox"); (fb.closest(".lay") || fb).style.display = name === "about" || name === "ft" ? "none" : "";   // no Format box on the About and File tools tabs
   window.scrollTo(0, 0);
 }
 $("fmtBox").firstElementChild.addEventListener("click", e => { if (e.target.closest("#subNav,#bResetAll")) e.preventDefault(); });   // buttons in the summary must not fold the box
@@ -1276,6 +1319,7 @@ $("domOpt").onclick = () => showTab(side);
 $("domAud").onclick = () => showTab("a" + side);
 $("lnkVer").onclick = e => { e.preventDefault(); showTab("about"); };
 $("domLab").onclick = () => showTab("test");
+$("domFt").onclick = () => showTab("ft");
 $("lnkAbout").onclick = e => { e.preventDefault(); showTab("about"); };
 
 // back to the defaults (grid 192x108, K 8, M 2, 15 frames/s, 3 s beacon, 30 fps video, 5 s pre-buffer ...): the store is cleared, so the values of the HTML apply
@@ -1285,10 +1329,10 @@ function resetAll() {
   location.reload();
 }
 // Format-box reset: Format values plus the settings of the tab you are on. The reset of everything is on the About page.
-const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass"], arx: [], atx: ["aud"], test: [], about: [] };
+const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass"], arx: [], atx: ["aud"], ft: ["ftcomp"], test: [], about: [] };
 function resetTab() {
-  const tab = ["rx", "tx", "arx", "atx", "test", "about"].find(id => !$(id).hidden) || "rx", keys = ["fmt", "fmtcustom", "autofmt"].concat(TAB_KEYS[tab]);
-  const name = { rx: "Receive", tx: "Send", arx: "Audio Receive", atx: "Audio Send", test: "Test Lab", about: "About" }[tab];
+  const tab = ["rx", "tx", "arx", "atx", "ft", "test", "about"].find(id => !$(id).hidden) || "rx", keys = ["fmt", "fmtcustom", "autofmt"].concat(TAB_KEYS[tab]);
+  const name = { rx: "Receive", tx: "Send", arx: "Audio Receive", atx: "Audio Send", ft: "File tools", test: "Test Lab", about: "About" }[tab];
   if (!confirm("Reset the settings of this tab (" + name + ") to their defaults?\n\nFormat" + (TAB_KEYS[tab].length ? " and the " + name + " settings" : "") + ". Your box layout and the other tabs are kept. The page reloads.")) return;
   try {
     Object.keys(localStorage).filter(k => k.startsWith("bvc_") && keys.some(x => x.endsWith("_") ? k.startsWith("bvc_" + x) : k === "bvc_" + x)).forEach(k => localStorage.removeItem(k));
@@ -2816,9 +2860,173 @@ $("tMon").onclick = () => tInStart(false);
 $("tRun").onclick = () => tInStart(true);
 $("tStop").onclick = () => { tInStop(); tInSet("Stopped."); };
 
+// ===== File tools: pack / unpack ZIP in the browser (nothing is uploaded) =====
+// The last packed ZIP is kept as a lazy Blob (ftPacked); the Send tabs offer it as "Use packed ZIP".
+// ZIP = headers + the original files as Blob parts, so even 1 GB is not loaded into memory. No ZIP64: files and ZIP stay below 4 GB.
+const ZIP_SKIP = /\.(zip|7z|rar|gz|bz2|xz|zst|jpe?g|png|gif|webp|avif|heic|heif|mp3|m4a|aac|ogg|opus|flac|mp4|m4v|mov|mkv|webm|avi|3gp|docx|xlsx|pptx|odt|apk|jar|pdf)$/i;
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(buf, crc) { crc = ~crc; for (let i = 0; i < buf.length; i++) crc = CRC_T[(crc ^ buf[i]) & 255] ^ (crc >>> 8); return ~crc >>> 0; }
+async function zipScan(blob, on) {                    // CRC + size of a blob, streamed (nothing is kept)
+  let crc = 0, size = 0; const r = blob.stream().getReader();
+  for (;;) { const { done, value } = await r.read(); if (done) break; crc = crc32(value, crc); size += value.length; on(value.length); }
+  return { crc, size };
+}
+const zipTap = (st, on) => new TransformStream({ transform(ch, c) { st.crc = crc32(ch, st.crc); st.size += ch.length; on(ch.length); c.enqueue(ch); } });   // CRC + size while a stream passes
+async function zipDeflate(file, on) {
+  const st = { crc: 0, size: 0 };
+  const blob = await new Response(file.stream().pipeThrough(zipTap(st, on)).pipeThrough(new CompressionStream("deflate-raw"))).blob();
+  return { crc: st.crc, size: st.size, blob };
+}
+async function zipBuild(files, progress, compress) {
+  if (files.length > 65535) throw new Error("too many files (max 65535)");
+  const te = new TextEncoder(), parts = [], cds = [], used = new Set(), total = files.reduce((a, f) => a + f.size, 0) || 1;
+  let off = 0, done = 0, packed = 0;
+  const on = n => { done += n; progress(done / total * 100); };
+  for (const f of files) {
+    if (f.size >= 0xFFFFFFFF) throw new Error("\"" + f.name + "\" is 4 GB or more (no ZIP64)");
+    let name = (f.webkitRelativePath || f.name).replace(/\\/g, "/").replace(/^\/+/, "") || "file";
+    if (used.has(name.toLowerCase())) { const m = name.match(/^(.*?)(\.[^./]*)?$/); let n = 2, c; do { c = m[1] + " (" + n++ + ")" + (m[2] || ""); } while (used.has(c.toLowerCase())); name = c; }
+    used.add(name.toLowerCase());
+    let method = 0, data = f, r;
+    if (compress !== false && typeof CompressionStream === "function" && f.size > 0 && !ZIP_SKIP.test(f.name)) { r = await zipDeflate(f, on); if (r.blob.size < r.size) { method = 8; data = r.blob; packed++; } }
+    else r = await zipScan(f, on);
+    if (r.size !== f.size) throw new Error("\"" + f.name + "\" changed while reading");
+    const csize = method ? data.size : r.size, nm = te.encode(name), d = new Date(f.lastModified || Date.now());
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = (Math.max(d.getFullYear() - 1980, 0) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const lh = new DataView(new ArrayBuffer(30 + nm.length)), ch = new DataView(new ArrayBuffer(46 + nm.length));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true); lh.setUint16(10, time, true); lh.setUint16(12, date, true);
+    lh.setUint32(14, r.crc, true); lh.setUint32(18, csize, true); lh.setUint32(22, r.size, true); lh.setUint16(26, nm.length, true);
+    new Uint8Array(lh.buffer).set(nm, 30);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, method, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true);
+    ch.setUint32(16, r.crc, true); ch.setUint32(20, csize, true); ch.setUint32(24, r.size, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    new Uint8Array(ch.buffer).set(nm, 46);
+    parts.push(lh.buffer, data); cds.push(ch.buffer);
+    off += lh.byteLength + csize;
+    if (off >= 0xFFFFFFFF) throw new Error("ZIP would be 4 GB or more (no ZIP64)");
+  }
+  const cdSize = cds.reduce((a, b) => a + b.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  return { blob: new Blob([...parts, ...cds, e.buffer], { type: "application/zip" }), packed };
+}
+async function unzipList(file) {                      // entries from the central directory
+  if (file.size < 22) throw new Error("not a ZIP file");
+  const tl = Math.min(file.size, 65557), tail = new DataView(await file.slice(file.size - tl).arrayBuffer());
+  let p = tl - 22; while (p >= 0 && tail.getUint32(p, true) !== 0x06054b50) p--;
+  if (p < 0) throw new Error("not a ZIP file (no end record)");
+  const n = tail.getUint16(p + 10, true), cdSize = tail.getUint32(p + 12, true), cdOff = tail.getUint32(p + 16, true);
+  if (n === 0xFFFF || cdSize === 0xFFFFFFFF || cdOff === 0xFFFFFFFF) throw new Error("ZIP64 is not supported");
+  if (cdOff + cdSize > file.size) throw new Error("damaged ZIP (directory out of range)");
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer()), out = []; let q = 0;
+  for (let i = 0; i < n; i++) {
+    if (q + 46 > cd.byteLength || cd.getUint32(q, true) !== 0x02014b50) throw new Error("damaged ZIP directory");
+    const fl = cd.getUint16(q + 8, true), nl = cd.getUint16(q + 28, true), xl = cd.getUint16(q + 30, true), cl = cd.getUint16(q + 32, true);
+    out.push({ name: new TextDecoder(fl & 0x800 ? "utf-8" : "windows-1252").decode(new Uint8Array(cd.buffer, q + 46, nl)), flags: fl, method: cd.getUint16(q + 10, true), crc: cd.getUint32(q + 16, true), csize: cd.getUint32(q + 20, true), size: cd.getUint32(q + 24, true), off: cd.getUint32(q + 42, true) });
+    q += 46 + nl + xl + cl;
+  }
+  return out;
+}
+async function unzipEntry(file, e, on) {              // the entry as a Blob, CRC checked
+  if (e.flags & 1) throw new Error("\"" + e.name + "\" is encrypted (not supported)");
+  if (e.method !== 0 && e.method !== 8) throw new Error("\"" + e.name + "\" uses compression method " + e.method + " (not supported)");
+  const lh = new DataView(await file.slice(e.off, e.off + 30).arrayBuffer());
+  if (lh.byteLength < 30 || lh.getUint32(0, true) !== 0x04034b50) throw new Error("damaged ZIP (local header)");
+  const start = e.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), raw = file.slice(start, start + e.csize), st = { crc: 0, size: 0 };
+  let blob;
+  if (e.method === 0) { const r = await zipScan(raw, on); st.crc = r.crc; st.size = r.size; blob = raw; }
+  else blob = await new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw")).pipeThrough(zipTap(st, on))).blob();
+  if (st.size !== e.size || st.crc !== e.crc) throw new Error("\"" + e.name + "\": CRC check failed (damaged data)");
+  return blob;
+}
+// ---- File tools UI
+const ftSize = n => n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(n / 1024, n ? 0.1 : 0).toFixed(1) + " KB";
+const ftSet = (id, msg, kind) => { $(id).textContent = msg; $(id).className = kind || "dim"; };
+function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+let ftList = [], ftPacked = null, ftBusy = false, ftZip = null, ftEntries = [];
+function ftRender() {
+  const l = $("ftList"); l.textContent = "";
+  ftList.forEach((f, i) => {
+    const r = document.createElement("div"), nm = document.createElement("span"), sz = document.createElement("span"), x = document.createElement("button");
+    r.className = "ft-row"; nm.className = "nm"; nm.textContent = f.webkitRelativePath || f.name; sz.className = "sz"; sz.textContent = ftSize(f.size);
+    x.textContent = "\u00d7"; x.title = "Remove"; x.disabled = ftBusy; x.onclick = () => { ftList.splice(i, 1); ftChanged(); };
+    r.append(nm, sz, x); l.appendChild(r);
+  });
+  $("ftMake").disabled = ftBusy || !ftList.length; $("ftClear").disabled = ftBusy || !ftList.length;
+}
+function ftChanged() { ftRender(); ftSet("ftStatus", ftList.length ? ftList.length + " file(s), " + ftSize(ftList.reduce((a, f) => a + f.size, 0)) + ". Press Create ZIP." : "Add files, then press Create ZIP."); $("ftBar").style.width = "0"; }
+function ftAdd(files) {
+  const key = f => (f.webkitRelativePath || f.name) + "|" + f.size + "|" + f.lastModified;
+  for (const f of files) if (!ftList.some(x => key(x) === key(f))) ftList.push(f);
+  ftChanged();
+}
+$("ftAddBtn").onclick = () => { $("ftPick").value = ""; $("ftPick").click(); };
+$("ftAddDir").onclick = () => { $("ftPickDir").value = ""; $("ftPickDir").click(); };
+$("ftPick").onchange = $("ftPickDir").onchange = e => ftAdd(Array.from(e.target.files));
+$("ftClear").onclick = () => { ftList = []; ftChanged(); };
+$("ftPackBody").ondragover = e => e.preventDefault();
+$("ftPackBody").ondrop = e => { e.preventDefault(); ftAdd(Array.from(e.dataTransfer.files)); };
+$("ftCompress").checked = store.get("ftcomp", true);
+$("ftCompress").onchange = () => store.set("ftcomp", $("ftCompress").checked);
+// the Send tabs: the button hands over the packed ZIP, or opens File tools when nothing is packed yet
+const ftSendBtns = [["zipBtnT", "sfile", s => { $("txInfo").textContent = s; }], ["zipBtnA", "aSendFile", (s, k) => aSet("aSendStatus", s, k)]];
+function ftBtnUpdate() { for (const [b] of ftSendBtns) { $(b).textContent = ftPacked ? "Use packed ZIP" : "ZIP files\u2026"; $(b).title = ftPacked ? "Use " + ftPacked.name + " (" + ftSize(ftPacked.size) + ") from File tools as the file to send." : "Nothing packed yet: opens File tools to pack files into a ZIP."; } }
+for (const [b, inp, set] of ftSendBtns) $(b).onclick = () => {
+  if (!ftPacked) { showTab("ft"); return; }
+  try { const dt = new DataTransfer(); dt.items.add(ftPacked); $(inp).files = dt.files; set("Packed ZIP loaded: " + ftPacked.name + ", " + ftSize(ftPacked.size) + ".", "ok"); $(inp).dispatchEvent(new Event("change", { bubbles: true })); }
+  catch (_) { saveBlob(ftPacked, ftPacked.name); set("This browser cannot hand the ZIP over, so it was downloaded: pick it as the file to send.", "ok"); }
+};
+ftBtnUpdate();
+$("ftMake").onclick = async () => {
+  if (ftBusy || !ftList.length) return;
+  ftBusy = true; ftRender(); let last = 0;
+  try {
+    ftSet("ftStatus", "Zipping ..."); await tick();
+    const { blob, packed } = await zipBuild(ftList, pct => { $("ftBar").style.width = pct.toFixed(1) + "%"; const n = performance.now(); if (n - last > 200) { last = n; ftSet("ftStatus", "Zipping: " + pct.toFixed(0) + " %"); } }, $("ftCompress").checked);
+    const d = new Date(), p2 = v => String(v).padStart(2, "0");
+    let name = $("ftName").value.trim().replace(/[\\/:*?"<>|]+/g, "_") || (ftList.length === 1 ? ftList[0].name.replace(/\.[^.]*$/, "") : "files-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()));
+    if (!/\.zip$/i.test(name)) name += ".zip";
+    ftPacked = new File([blob], name, { type: "application/zip" }); ftBtnUpdate(); $("ftDl").disabled = false; $("ftBar").style.width = "100%";
+    ftSet("ftStatus", "ZIP ready: " + name + ", " + ftList.length + " file(s), " + ftSize(blob.size) + (packed ? " (" + packed + " compressed)" : "") + ". The Send tabs offer it as \"Use packed ZIP\".", "ok");
+  } catch (err) { ftSet("ftStatus", "ZIP failed: " + err.message, "bad"); }
+  ftBusy = false; ftRender();
+};
+$("ftDl").onclick = () => { if (ftPacked) saveBlob(ftPacked, ftPacked.name); };
+// ---- unpack
+async function ftOpenZip(file) {
+  ftZip = file; ftEntries = []; $("ftUList").textContent = ""; $("ftSaveAll").disabled = true; $("ftUBar").style.width = "0";
+  ftSet("ftUStatus", "Reading " + file.name + " ...");
+  try {
+    ftEntries = (await unzipList(file)).filter(e => !e.name.endsWith("/"));
+    for (const e of ftEntries) {
+      const r = document.createElement("div"), nm = document.createElement("span"), sz = document.createElement("span"), b = document.createElement("button");
+      r.className = "ft-row"; nm.className = "nm"; nm.textContent = e.name; nm.title = e.name; sz.className = "sz"; sz.textContent = ftSize(e.size); b.textContent = "Save";
+      b.onclick = () => ftUnpack([e]); r.append(nm, sz, b); $("ftUList").appendChild(r);
+    }
+    $("ftSaveAll").disabled = !ftEntries.length;
+    ftSet("ftUStatus", ftEntries.length ? file.name + ": " + ftEntries.length + " file(s), " + ftSize(ftEntries.reduce((a, e) => a + e.size, 0)) + " unpacked." : file.name + " contains no files.", ftEntries.length ? "ok" : "dim");
+  } catch (err) { ftSet("ftUStatus", "Cannot read ZIP: " + err.message, "bad"); }
+}
+let ftUBusy = false;
+async function ftUnpack(list) {
+  if (ftUBusy || !ftZip) return;
+  ftUBusy = true; let ok = 0;
+  try {
+    for (const e of list) {
+      let done = 0; ftSet("ftUStatus", "Unpacking " + e.name + " ...");
+      const blob = await unzipEntry(ftZip, e, n => { done += n; $("ftUBar").style.width = (e.size ? Math.min(done / e.size, 1) * 100 : 100).toFixed(1) + "%"; });
+      saveBlob(blob, e.name.split("/").pop() || "file"); ok++;
+      if (list.length > 1) await new Promise(r => setTimeout(r, 300));
+    }
+    ftSet("ftUStatus", ok + " file(s) saved, CRC ok.", "ok");
+  } catch (err) { ftSet("ftUStatus", "Unpack failed: " + err.message, "bad"); }
+  ftUBusy = false;
+}
+$("ftZipIn").onchange = e => { if (e.target.files[0]) ftOpenZip(e.target.files[0]); };
+$("ftUPacked").onclick = () => { if (ftPacked) ftOpenZip(ftPacked); else ftSet("ftUStatus", "Nothing packed yet.", "dim"); };
+$("ftSaveAll").onclick = () => ftUnpack(ftEntries);
+
 // ===== collapsible boxes: every plain panel becomes a <details>; open / closed is remembered per box
 (function () {
-  const T = { "rx-src": "Source", "rx-player": "Player", "rx-status": "Status", "tx-main": "Send", "tx-video": "Video export", "a-make": "Create audio", "a-recv": "Receive audio",
+  const T = { "rx-src": "Source", "rx-player": "Player", "rx-status": "Status", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "tx-video": "Video export", "a-make": "Create audio", "a-recv": "Receive audio",
     "a-live": "Live input", "a-how": "How it works", "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   document.querySelectorAll("div.panel[data-blk]").forEach(p => {
     const id = p.dataset.blk, d = document.createElement("details"), sm = document.createElement("summary");
@@ -2837,7 +3045,7 @@ $("tStop").onclick = () => { tInStop(); tInSet("Stopped."); };
 // position, so nothing jumps around any more when the video window, a status text or a field changes size.
 (function () {
   const NAMES = { fmt: "Format", "rx-src": "Source", "rx-stage": "Video", "rx-tools": "Tools", "rx-view": "Scanner view", "rx-stats": "Stats", "rx-bar": "Progress",
-    "rx-player": "Player", "rx-status": "Status", "rx-tip": "Tips", "tx-main": "Send", "tx-code": "Code", "tx-video": "Video export", "tx-tip": "Tip",
+    "rx-player": "Player", "rx-status": "Status", "rx-tip": "Tips", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "tx-code": "Code", "tx-video": "Video export", "tx-tip": "Tip",
     "a-make": "Create audio", "a-set": "A-Link settings", "a-recv": "Receive audio", "a-how": "How it works", "a-live": "Live input",
     "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   try { localStorage.removeItem("bvc_layout"); } catch (e) {}          // old format (offsets), no longer valid
