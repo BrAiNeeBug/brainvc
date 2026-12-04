@@ -384,10 +384,10 @@ section{position:relative}
         <div class="field"><span class="cap">Compression</span><span class="seg"><label title="Text-like files are deflated, but only kept compressed when that is smaller. Music, video, images and archives are stored as they are."><input type="checkbox" id="ftCompress" checked><span>Deflate where it helps</span></label></span></div>
         <div class="field"><span class="cap">&nbsp;</span><button id="ftMake" class="primary" type="button" disabled>Create ZIP</button></div>
       </div>
-      <div class="ft-list" id="ftList"></div>
-      <div class="bar"><i id="ftBar"></i></div>
+      <div class="bar" style="margin-top:0"><i id="ftBar"></i></div>
       <div id="ftStatus" class="dim">Add files, then press Create ZIP. You can also drop files here.</div>
       <div class="btnrow" style="margin-top:10px"><button id="ftDl" class="primary" type="button" disabled>Download ZIP</button></div>
+      <div class="ft-list" id="ftList"></div>
     </div>
     <input id="ftPick" type="file" multiple hidden><input id="ftPickDir" type="file" webkitdirectory hidden>
   </div>
@@ -399,9 +399,9 @@ section{position:relative}
       <div class="field"><span class="cap">&nbsp;</span><button id="ftUPacked" type="button" title="Open the ZIP you packed above">Use packed ZIP</button></div>
       <div class="field"><span class="cap">&nbsp;</span><button id="ftSaveAll" class="primary" type="button" disabled>Save all</button></div>
     </div>
-    <div class="ft-list" id="ftUList"></div>
-    <div class="bar"><i id="ftUBar"></i></div>
+    <div class="bar" style="margin-top:0"><i id="ftUBar"></i></div>
     <div id="ftUStatus" class="dim">Choose a ZIP file.</div>
+    <div class="ft-list" id="ftUList"></div>
   </div>
 </section>
 
@@ -1931,20 +1931,33 @@ function updateTxButtons() {
   $("bHalt").disabled = !sendRun;
   $("bFull").disabled = !enc;
 }
+function txFail(msg) { $("txInfo").textContent = msg; vSet(msg, "bad"); }
 $("sfile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  sendData = new Uint8Array(await f.arrayBuffer());
-  sendMeta = { name: f.name, hash: sha256(sendData) };
-  rebuildEnc();
+  haltSend(); enc = null; sendData = null; sendMeta = null; mkResult = null; updateTxButtons();
+  try {
+    const say = t => { $("txInfo").textContent = t; vSet(t); };
+    say("Loading " + f.name + " (" + ftSize(f.size) + ") ..."); await ftPaint();
+    sendData = new Uint8Array(await f.arrayBuffer());
+    say("Computing SHA-256 of " + ftSize(f.size) + " (big files take a while) ..."); await ftPaint();
+    sendMeta = { name: f.name, hash: sha256(sendData) };
+    say("Building frames ..."); await ftPaint();
+    rebuildEnc();
+  } catch (err) {
+    sendData = null; sendMeta = null; enc = null; updateTxButtons();
+    txFail("Cannot use " + f.name + " (" + ftSize(f.size) + "): " + err.message + ". The file is probably too big for the memory of this browser - send it in several smaller ZIPs.");
+  }
 };
 // (re)build the encoder from the chosen file with the current format; also called when Grid / K / M change
 function rebuildEnc() {
   haltSend(); enc = null;
   if (sendData) {
     mkResult = null;                                   // a video made with the old format would not match anymore
-    const en = new Encoder(userFmt, sendData);
-    if (en.L > 0xFFFFFFFF || en.N > 0xFFFFFFFF) $("txInfo").textContent = "File too large for this format (" + en.N + " frames, max 4294967295).";
-    else { enc = en; updateTxInfo(0, 0); drawTxFrame(0); vSet("Ready, press Create video."); }
+    let en = null;
+    try { en = new Encoder(userFmt, sendData); }
+    catch (err) { txFail("Cannot build the frames for this file (" + err.message + "). It is probably too big for the memory of this browser - send it in several smaller ZIPs."); updateTxButtons(); return; }
+    if (en.L > 0xFFFFFFFF || en.N > 0xFFFFFFFF) txFail("File too large for this format (" + en.N + " frames, max 4294967295). Send it in several smaller ZIPs.");
+    else { enc = en; updateTxInfo(0, 0); drawTxFrame(0); vReady(); }
   }
   updateTxButtons();
 }
@@ -2021,6 +2034,16 @@ document.querySelectorAll('input[name="txmode"]').forEach(r => r.onchange = () =
 // ============================================================ create a video file (WebCodecs + the muxers above)
 let mkBusy = false, mkCancel = false, mkResult = null;
 function vSet(t, cls) { $("vStatus").textContent = t; $("vStatus").className = cls || "dim"; }
+// expected size of the video for the chosen file and settings (upper bound: the target bitrate); says so when it cannot fit one video
+function vReady() {
+  if (!enc || mkBusy || mkResult) return;
+  const vfps = parseInt($("selVFps").value) || 60, dfps = clamp(parseFloat($("numFps").value) || 10, 1, vfps), passes = clamp(parseInt($("numVPass").value) || 2, 1, 5), brSel = $("selVBr").value;
+  const bitrate = brSel === "auto" ? autoBitrate(dfps) : (parseFloat(brSel) || 8) * 1e6, sec = enc.N * passes / dfps, bytes = bitrate / 8 * sec;
+  const len = sec >= 7200 ? (sec / 3600).toFixed(1) + " h" : mmss(sec) + " min";
+  if (bytes > 4e9) vSet("Too big for one video: about " + len + " of video, up to " + (bytes / 1e9).toFixed(1) + " GB (limit 4 GB, and the whole video is kept in memory). Send fewer files or several smaller ZIPs, or lower the quality / frame rate.", "bad");
+  else vSet("Ready, press Create video. About " + len + " of video, up to " + (bytes / 1048576).toFixed(0) + " MB.");
+}
+["selVBr", "numVPass", "selVFps", "numFps"].forEach(id => $(id).addEventListener("change", vReady));
 function updateVideoUi() {
   $("bMkVideo").disabled = !enc || mkBusy;
   $("bMkCancel").disabled = !mkBusy;
@@ -2500,6 +2523,8 @@ $("aMake").onclick = async () => {
   const bar = pct => { $("aBar").style.width = pct.toFixed(1) + "%"; };
   $("aMake").disabled = true; $("aDownload").disabled = true; audioTxBlob = null; bar(0);
   try {
+    const est = file.size * (1 + f.M / f.K) * 1.05 * 8 / s.bps * rate / s.baud * 4;   // the audio is built as Float32 samples in memory
+    if (est > 1.5e9) throw new Error("this file is too big for A-Link: the audio would need about " + (est / 1e9).toFixed(1) + " GB of memory (" + (est / 4 / rate / 3600).toFixed(1) + " h of sound). With these settings about " + Math.max(1, Math.floor(file.size * 1.5e9 / est / 1048576)) + " MB is the limit - send it in smaller ZIPs.");
     aSet("aSendStatus", "Modulating ..."); await tick();
     const data = new Uint8Array(await file.arrayBuffer()), t = amModulate(data, f, p, rate, s.amp, { name: $("chkAutoFmt").checked ? file.name : "", hash: sha256(data) });   // RX/TX on: name + type are sent too; the checksum always
     aSet("aSendStatus", s.fmt === "webm" ? "Encoding WebM/Opus in real time (about " + (t.pcm.length / rate / 60).toFixed(1) + " min) ..." : "Encoding " + s.fmt.toUpperCase() + " ...");
@@ -2880,9 +2905,11 @@ async function zipDeflate(file, on) {
 async function zipBuild(files, progress, compress) {
   if (files.length > 65535) throw new Error("too many files (max 65535)");
   const te = new TextEncoder(), parts = [], cds = [], used = new Set(), total = files.reduce((a, f) => a + f.size, 0) || 1;
-  let off = 0, done = 0, packed = 0;
-  const on = n => { done += n; progress(done / total * 100); };
+  let off = 0, done = 0, packed = 0, idx = 0, lastY = performance.now();
+  const on = n => { done += n; progress(done / total * 100, idx, files.length); };
   for (const f of files) {
+    idx++;
+    if (performance.now() - lastY > 100) { await new Promise(r => setTimeout(r, 0)); lastY = performance.now(); progress(done / total * 100, idx, files.length); }   // let the page repaint (1000 small files)
     if (f.size >= 0xFFFFFFFF) throw new Error("\"" + f.name + "\" is 4 GB or more (no ZIP64)");
     let name = (f.webkitRelativePath || f.name).replace(/\\/g, "/").replace(/^\/+/, "") || "file";
     if (used.has(name.toLowerCase())) { const m = name.match(/^(.*?)(\.[^./]*)?$/); let n = 2, c; do { c = m[1] + " (" + n++ + ")" + (m[2] || ""); } while (used.has(c.toLowerCase())); name = c; }
@@ -2942,25 +2969,36 @@ const ftSize = n => n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : n >=
 const ftSet = (id, msg, kind) => { $(id).textContent = msg; $(id).className = kind || "dim"; };
 function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 let ftList = [], ftPacked = null, ftBusy = false, ftZip = null, ftEntries = [];
+const ftPaint = () => new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 80); });   // lets the browser draw the status first
 function ftRender() {
-  const l = $("ftList"); l.textContent = "";
+  const fr = document.createDocumentFragment();
   ftList.forEach((f, i) => {
     const r = document.createElement("div"), nm = document.createElement("span"), sz = document.createElement("span"), x = document.createElement("button");
     r.className = "ft-row"; nm.className = "nm"; nm.textContent = f.webkitRelativePath || f.name; sz.className = "sz"; sz.textContent = ftSize(f.size);
     x.textContent = "\u00d7"; x.title = "Remove"; x.disabled = ftBusy; x.onclick = () => { ftList.splice(i, 1); ftChanged(); };
-    r.append(nm, sz, x); l.appendChild(r);
+    r.append(nm, sz, x); fr.appendChild(r);
   });
-  $("ftMake").disabled = ftBusy || !ftList.length; $("ftClear").disabled = ftBusy || !ftList.length;
+  $("ftList").replaceChildren(fr);
+  $("ftMake").disabled = ftBusy || !ftList.length; $("ftClear").disabled = ftBusy || !ftList.length; $("ftAddBtn").disabled = $("ftAddDir").disabled = ftBusy;
 }
-function ftChanged() { ftRender(); ftSet("ftStatus", ftList.length ? ftList.length + " file(s), " + ftSize(ftList.reduce((a, f) => a + f.size, 0)) + ". Press Create ZIP." : "Add files, then press Create ZIP."); $("ftBar").style.width = "0"; }
-function ftAdd(files) {
-  const key = f => (f.webkitRelativePath || f.name) + "|" + f.size + "|" + f.lastModified;
-  for (const f of files) if (!ftList.some(x => key(x) === key(f))) ftList.push(f);
-  ftChanged();
+function ftChanged(note) { ftRender(); ftSet("ftStatus", (note ? note + " " : "") + (ftList.length ? ftList.length + " file(s), " + ftSize(ftList.reduce((a, f) => a + f.size, 0)) + " in the list. Press Create ZIP." : "Add files, then press Create ZIP.")); $("ftBar").style.width = "0"; }
+async function ftAdd(files) {
+  if (ftBusy || !files.length) return;
+  ftBusy = true; $("ftMake").disabled = $("ftClear").disabled = $("ftAddBtn").disabled = $("ftAddDir").disabled = true;
+  const key = f => (f.webkitRelativePath || f.name) + "|" + f.size + "|" + f.lastModified, have = new Set(ftList.map(key));
+  let n = 0, added = 0, last = performance.now();
+  ftSet("ftStatus", "Importing " + files.length + " file(s) ..."); $("ftBar").style.width = "0"; await ftPaint();
+  for (const f of files) {
+    n++; const k = key(f); if (!have.has(k)) { have.add(k); ftList.push(f); added++; }
+    if (performance.now() - last > 100) { last = performance.now(); $("ftBar").style.width = (n / files.length * 100).toFixed(1) + "%"; ftSet("ftStatus", "Importing " + n + " / " + files.length + " ..."); await new Promise(r => setTimeout(r, 0)); }
+  }
+  $("ftBar").style.width = "100%"; ftSet("ftStatus", "Building the list (" + ftList.length + " files) ..."); await ftPaint();
+  ftBusy = false; ftChanged(added + " of " + files.length + " file(s) added" + (added < files.length ? " (" + (files.length - added) + " duplicates skipped)." : "."));
 }
-$("ftAddBtn").onclick = () => { $("ftPick").value = ""; $("ftPick").click(); };
-$("ftAddDir").onclick = () => { $("ftPickDir").value = ""; $("ftPickDir").click(); };
+$("ftAddBtn").onclick = () => { $("ftPick").value = ""; ftSet("ftStatus", "Choose files ... (with many files the phone needs a moment after you confirm)"); $("ftPick").click(); };
+$("ftAddDir").onclick = () => { $("ftPickDir").value = ""; ftSet("ftStatus", "Choose a folder ... (a big folder needs a moment after you confirm)"); $("ftPickDir").click(); };
 $("ftPick").onchange = $("ftPickDir").onchange = e => ftAdd(Array.from(e.target.files));
+$("ftPick").addEventListener("cancel", () => ftChanged()); $("ftPickDir").addEventListener("cancel", () => ftChanged());
 $("ftClear").onclick = () => { ftList = []; ftChanged(); };
 $("ftPackBody").ondragover = e => e.preventDefault();
 $("ftPackBody").ondrop = e => { e.preventDefault(); ftAdd(Array.from(e.dataTransfer.files)); };
@@ -2980,7 +3018,7 @@ $("ftMake").onclick = async () => {
   ftBusy = true; ftRender(); let last = 0;
   try {
     ftSet("ftStatus", "Zipping ..."); await tick();
-    const { blob, packed } = await zipBuild(ftList, pct => { $("ftBar").style.width = pct.toFixed(1) + "%"; const n = performance.now(); if (n - last > 200) { last = n; ftSet("ftStatus", "Zipping: " + pct.toFixed(0) + " %"); } }, $("ftCompress").checked);
+    const { blob, packed } = await zipBuild(ftList, (pct, i, n) => { $("ftBar").style.width = pct.toFixed(1) + "%"; const t = performance.now(); if (t - last > 150) { last = t; ftSet("ftStatus", "Zipping file " + i + " / " + n + " (" + pct.toFixed(0) + " %) ..."); } }, $("ftCompress").checked);
     const d = new Date(), p2 = v => String(v).padStart(2, "0");
     let name = $("ftName").value.trim().replace(/[\\/:*?"<>|]+/g, "_") || (ftList.length === 1 ? ftList[0].name.replace(/\.[^.]*$/, "") : "files-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()));
     if (!/\.zip$/i.test(name)) name += ".zip";
@@ -2993,14 +3031,16 @@ $("ftDl").onclick = () => { if (ftPacked) saveBlob(ftPacked, ftPacked.name); };
 // ---- unpack
 async function ftOpenZip(file) {
   ftZip = file; ftEntries = []; $("ftUList").textContent = ""; $("ftSaveAll").disabled = true; $("ftUBar").style.width = "0";
-  ftSet("ftUStatus", "Reading " + file.name + " ...");
+  ftSet("ftUStatus", "Reading " + file.name + " ..."); await ftPaint();
   try {
     ftEntries = (await unzipList(file)).filter(e => !e.name.endsWith("/"));
+    const fr = document.createDocumentFragment();
     for (const e of ftEntries) {
       const r = document.createElement("div"), nm = document.createElement("span"), sz = document.createElement("span"), b = document.createElement("button");
       r.className = "ft-row"; nm.className = "nm"; nm.textContent = e.name; nm.title = e.name; sz.className = "sz"; sz.textContent = ftSize(e.size); b.textContent = "Save";
-      b.onclick = () => ftUnpack([e]); r.append(nm, sz, b); $("ftUList").appendChild(r);
+      b.onclick = () => ftUnpack([e]); r.append(nm, sz, b); fr.appendChild(r);
     }
+    $("ftUList").replaceChildren(fr);
     $("ftSaveAll").disabled = !ftEntries.length;
     ftSet("ftUStatus", ftEntries.length ? file.name + ": " + ftEntries.length + " file(s), " + ftSize(ftEntries.reduce((a, e) => a + e.size, 0)) + " unpacked." : file.name + " contains no files.", ftEntries.length ? "ok" : "dim");
   } catch (err) { ftSet("ftUStatus", "Cannot read ZIP: " + err.message, "bad"); }

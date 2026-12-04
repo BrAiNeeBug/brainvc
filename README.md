@@ -90,12 +90,14 @@ The **Files** tab works on its own, without the data link: it is a small ZIP pac
 
 **Pack ZIP**
 - *Add files…* can be used several times (handy on a phone, where the picker shows one folder at a time); *Add folder…* (desktop browsers) and drag & drop work too. Single entries can be removed with ×, *Clear* empties the list.
+- Status and progress sit **above** the file list (so you see them on a phone): importing a big selection (e.g. 1000 files) shows *Importing n / total*, packing shows *Zipping file n / total*.
 - *ZIP name* is optional; without it the name is made from the date and time (or the file name, for a single file).
 - **Deflate where it helps** compresses text-like files with the browser's built-in deflate and keeps the result only if it is smaller. Music, video, images, PDF and archives are stored as they are, which is fast. Switch it off to store everything.
 - The ZIP is built as a lazy Blob (headers plus the original files), so even a bundle of about 1 GB is not read into memory while packing.
 - *Download ZIP* saves it. The last packed ZIP also stays available for sending until you reload the page.
 
 **Send tabs**
+- The Send tab tells you when a file does not fit: the *Video export* box shows the expected video length and size (up to 4 GB per video, and the whole video is kept in memory), and a red message appears if the file is too big for one video or for the browser's memory. A-Link checks its audio memory the same way. Then send the data in several smaller ZIPs.
 - Next to *File to send* (Optical and A-Link) the button reads **ZIP files…** as long as nothing is packed – it opens the Files tab. After packing it reads **Use packed ZIP** and loads the bundle as the file to send.
 
 **Unpack ZIP**
