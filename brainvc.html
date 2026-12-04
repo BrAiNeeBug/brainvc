@@ -455,6 +455,7 @@ section{position:relative}
     <p>If you represent a company, military organization, government agency, or other institution and wish to use BrAiNVC, please contact the project author for prior authorization.</p>
     <h3>Encryption (CBF-Crypt)</h3>
     <p>The optional <b>CBF-Crypt</b> field protects the random key of a file with a password (PBKDF2). Some countries restrict or prohibit the use, import or export of encryption. Until you confirm below, the field stays switched off and every file is only scrambled with its public random key.</p>
+    <p>CBF-Crypt is a custom design that has not been reviewed or audited by third parties and therefore has no security rating. It is meant to keep casual observers out, not to resist a determined attacker. For truly confidential files, encrypt them with an established tool first and send the encrypted file through BrAiNVC.</p>
     <label class="chk"><input type="checkbox" id="chkCrypt"><span><b>I confirm that I am allowed to use encryption where I live and that I am responsible for following the laws that apply to me.</b></span></label>
     <h3>Saved keys</h3>
     <p class="dim">Optional: the &#128190; button in the Format box saves a key under a name. Saved keys are stored <b>in plain text in this browser</b>, so anyone who can use this browser profile can read them. Do not save keys that must stay secret from other users of this computer.</p>
@@ -473,7 +474,7 @@ section{position:relative}
 
 <footer class="note">
   <b>BrAiNVC <span data-ver></span> &middot; Experimental &middot; provided AS IS &middot; private, non-commercial use only.</b>
-  Not a secure communication system. <a href="#" class="link" id="lnkAbout">About &amp; disclaimer</a> &middot;
+  CBF-Crypt is experimental and has not been independently reviewed, so it has no security rating. <a href="#" class="link" id="lnkAbout">About &amp; disclaimer</a> &middot;
   <a class="link" href="https://github.com/BrAiNeeBug/brainvc" target="_blank" rel="noopener noreferrer">GitHub</a>
 </footer>
 
