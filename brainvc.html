@@ -170,7 +170,7 @@ section{position:relative}
     <button id="domOpt" class="optical on" title="Optical data link: pixel frames on a screen, in a video or from a camera">Optical</button>
     <button id="domAud" class="audio" title="A-Link: the same data as sound (WAV, MP3, WebM/Opus, microphone)">Audio</button>
     <button id="domLab" class="lab" title="Test Lab: benchmarks and input tests">Lab</button>
-    <button id="domFt" class="files" title="File tools: pack and unpack ZIP files (independent of the data link)">Files</button>
+    <button id="domFt" class="files" title="Toolz: pack and unpack ZIP files, record audio / video (independent of the data link)">Toolz</button>
   </div>
   <button id="bLayout" title="Move and resize the boxes: drag a box to move it, drag its corner to resize it">🪛</button>
   <button id="bLayReset" hidden title="Undo everything you moved or resized since you pressed 🪛 (the full reset is on the About page)">Undo changes</button>
@@ -273,7 +273,7 @@ section{position:relative}
   <div class="panel" data-blk="tx-main">
     <div class="panel-row">
       <div class="field grow"><span class="cap">File to send</span><input id="sfile" type="file"></div>
-      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnT" type="button" title="Nothing prepared yet: opens File tools to pack files into a ZIP or to record audio / video.">ZIP / record&hellip;</button></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnT" type="button" title="Nothing prepared yet: opens Toolz to pack files into a ZIP or to record audio / video.">ZIP / record&hellip;</button></div>
       <div class="field"><span class="cap">Send via</span>
         <div class="seg">
           <label><input type="radio" name="txmode" value="video" checked><span>Video file</span></label>
@@ -358,7 +358,7 @@ section{position:relative}
     <p class="dim" style="margin:0 0 12px">Experimental acoustic data link: a file becomes FSK tones in a WAV, MP3 or WebM/Opus file. The receiver reads all settings from the file itself.</p>
     <div class="panel-row">
       <div class="field grow"><span class="cap">File to send</span><input id="aSendFile" type="file"></div>
-      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnA" type="button" title="Nothing prepared yet: opens File tools to pack files into a ZIP or to record audio / video.">ZIP / record&hellip;</button></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnA" type="button" title="Nothing prepared yet: opens Toolz to pack files into a ZIP or to record audio / video.">ZIP / record&hellip;</button></div>
       <div class="field"><span class="cap">Audio format</span><select id="aFormat"><option value="wav">WAV (lossless)</option><option value="mp3">MP3</option><option value="webm">WebM / Opus</option></select></div>
       <div class="field"><span class="cap">&nbsp;</span><button id="aMake" class="primary">Create audio</button></div>
     </div>
@@ -1323,8 +1323,8 @@ function showTab(name) {
   const live = isLive(name);
   $("tabRx").classList.toggle("on", live && side === "rx"); $("tabTx").classList.toggle("on", live && side === "tx");
   $("domOpt").classList.toggle("on", live && dom === "opt"); $("domAud").classList.toggle("on", live && dom === "aud"); $("domLab").classList.toggle("on", name === "test"); $("domFt").classList.toggle("on", name === "ft");
-  $("subNav").hidden = name === "test" || name === "ft";   // Test Lab and File tools have no Receive / Send
-  const fb = $("fmtBox"); (fb.closest(".lay") || fb).style.display = name === "about" || name === "ft" ? "none" : "";   // no Format box on the About and File tools tabs
+  $("subNav").hidden = name === "test" || name === "ft";   // Test Lab and Toolz have no Receive / Send
+  const fb = $("fmtBox"); (fb.closest(".lay") || fb).style.display = name === "about" || name === "ft" ? "none" : "";   // no Format box on the About and Toolz tabs
   window.scrollTo(0, 0);
 }
 $("fmtBox").firstElementChild.addEventListener("click", e => { if (e.target.closest("#subNav,#bResetAll")) e.preventDefault(); });   // buttons in the summary must not fold the box
@@ -1348,7 +1348,7 @@ function resetAll() {
 const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass"], arx: [], atx: ["aud"], ft: ["ftcomp"], test: [], about: [] };
 function resetTab() {
   const tab = ["rx", "tx", "arx", "atx", "ft", "test", "about"].find(id => !$(id).hidden) || "rx", keys = ["fmt", "fmtcustom", "autofmt"].concat(TAB_KEYS[tab]);
-  const name = { rx: "Receive", tx: "Send", arx: "Audio Receive", atx: "Audio Send", ft: "File tools", test: "Test Lab", about: "About" }[tab];
+  const name = { rx: "Receive", tx: "Send", arx: "Audio Receive", atx: "Audio Send", ft: "Toolz", test: "Test Lab", about: "About" }[tab];
   if (!confirm("Reset the settings of this tab (" + name + ") to their defaults?\n\nFormat" + (TAB_KEYS[tab].length ? " and the " + name + " settings" : "") + ". Your box layout and the other tabs are kept. The page reloads.")) return;
   try {
     Object.keys(localStorage).filter(k => k.startsWith("bvc_") && keys.some(x => x.endsWith("_") ? k.startsWith("bvc_" + x) : k === "bvc_" + x)).forEach(k => localStorage.removeItem(k));
@@ -2902,7 +2902,7 @@ $("tMon").onclick = () => tInStart(false);
 $("tRun").onclick = () => tInStart(true);
 $("tStop").onclick = () => { tInStop(); tInSet("Stopped."); };
 
-// ===== File tools: pack / unpack ZIP in the browser (nothing is uploaded) =====
+// ===== Toolz: pack / unpack ZIP in the browser (nothing is uploaded) =====
 // The last packed ZIP is kept as a lazy Blob (ftPacked); the Send tabs offer it as "Use packed ZIP".
 // ZIP = headers + the original files as Blob parts, so even 1 GB is not loaded into memory. No ZIP64: files and ZIP stay below 4 GB.
 const ZIP_SKIP = /\.(zip|7z|rar|gz|bz2|xz|zst|jpe?g|png|gif|webp|avif|heic|heif|mp3|m4a|aac|ogg|opus|flac|mp4|m4v|mov|mkv|webm|avi|3gp|docx|xlsx|pptx|odt|apk|jar|pdf)$/i;
@@ -2981,7 +2981,7 @@ async function unzipEntry(file, e, on) {              // the entry as a Blob, CR
   if (st.size !== e.size || st.crc !== e.crc) throw new Error("\"" + e.name + "\": CRC check failed (damaged data)");
   return blob;
 }
-// ---- File tools UI
+// ---- Toolz UI
 const ftSize = n => n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(n / 1024, n ? 0.1 : 0).toFixed(1) + " KB";
 const ftSet = (id, msg, kind) => { $(id).textContent = msg; $(id).className = kind || "dim"; };
 function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
@@ -3021,9 +3021,9 @@ $("ftPackBody").ondragover = e => e.preventDefault();
 $("ftPackBody").ondrop = e => { e.preventDefault(); ftAdd(Array.from(e.dataTransfer.files)); };
 $("ftCompress").checked = store.get("ftcomp", true);
 $("ftCompress").onchange = () => store.set("ftcomp", $("ftCompress").checked);
-// the Send tabs: the button hands over the packed ZIP, or opens File tools when nothing is packed yet
+// the Send tabs: the button hands over the packed ZIP, or opens Toolz when nothing is packed yet
 const ftSendBtns = [["zipBtnT", "sfile", s => { $("txInfo").textContent = s; }], ["zipBtnA", "aSendFile", (s, k) => aSet("aSendStatus", s, k)]];
-function ftBtnUpdate() { for (const [b] of ftSendBtns) { $(b).textContent = ftOut ? (ftOut === ftRec ? "Use recording" : "Use packed ZIP") : "ZIP / record\u2026"; $(b).title = ftOut ? "Use " + ftOut.name + " (" + ftSize(ftOut.size) + ") from File tools as the file to send." : "Nothing prepared yet: opens File tools to pack files into a ZIP or to record audio / video."; } }
+function ftBtnUpdate() { for (const [b] of ftSendBtns) { $(b).textContent = ftOut ? (ftOut === ftRec ? "Use recording" : "Use packed ZIP") : "ZIP / record\u2026"; $(b).title = ftOut ? "Use " + ftOut.name + " (" + ftSize(ftOut.size) + ") from Toolz as the file to send." : "Nothing prepared yet: opens Toolz to pack files into a ZIP or to record audio / video."; } }
 for (const [b, inp, set] of ftSendBtns) $(b).onclick = () => {
   if (!ftOut) { showTab("ft"); return; }
   try { const dt = new DataTransfer(); dt.items.add(ftOut); $(inp).files = dt.files; set((ftOut === ftRec ? "Recording" : "Packed ZIP") + " loaded: " + ftOut.name + ", " + ftSize(ftOut.size) + ".", "ok"); $(inp).dispatchEvent(new Event("change", { bubbles: true })); }

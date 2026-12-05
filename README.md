@@ -11,7 +11,7 @@
 > **Please use the web version v7.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
 
-**Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [File tools](#️-file-tools-zip) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
+**Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [Toolz](#️-toolz-zip-and-record) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
 
 ---
 
@@ -28,8 +28,8 @@
 - **File name + verification** – the announced file name (with extension) is shown while receiving and used for the download. When the file is complete, its SHA-256 is compared with the announced one: *SHA-256 matches* or a red *does NOT match* warning. Names from the air are sanitised (no paths or special characters); names longer than 27 bytes are shortened, the extension stays
 - **Format profiles** – ready-made Grid / K / M presets (*VideoHS / MaxK*, *AudioHS / MaxK*) as a starting point; change the values afterwards and the profile switches to *Custom / manual*, which remembers your own values. The selected profile is remembered
 - **Test Lab** – repeatable **Transport Tests** (Optic loopback and A-Link modem, optionally through a real video or audio codec) with 1 / 10 / 100 MB test data, several runs, a bit-exact integrity check and CSV / JSON export, plus **Input Tests** for a real microphone or tab-audio input. The Transport Tests need no camera, microphone or second device
-- **File tools (ZIP + Record)** – the **Files** tab packs several files into one ZIP, unpacks ZIPs again and records audio or video from the microphone / camera, completely in the browser (nothing is uploaded) and without loading the files into memory. The last packed ZIP or recording is offered by both Send tabs (**Use packed ZIP** / **Use recording**), so a phone without a ZIP function can bundle files and send them in one go. Details in [File tools](#️-file-tools-zip)
-- **Simple navigation** – a header switch picks **Optical**, **Audio** (A-Link), the **Lab** (Test Lab) or **Files** (File tools). On the Optical, Audio and Lab pages the **Format bar** is the same: Profile, Grid, K, M, **RX/TX**, **CBF-Crypt** and "Receiver uses", with **Reset tab** and **Receive / Send** in its title bar. Works well on a phone too
+- **Toolz (ZIP + Record)** – the **Toolz** tab packs several files into one ZIP, unpacks ZIPs again and records audio or video from the microphone / camera, completely in the browser (nothing is uploaded) and without loading the files into memory. The last packed ZIP or recording is offered by both Send tabs (**Use packed ZIP** / **Use recording**), so a phone without a ZIP function can bundle files and send them in one go. Details in [Toolz](#️-toolz-zip-and-record)
+- **Simple navigation** – a header switch picks **Optical**, **Audio** (A-Link), the **Lab** (Test Lab) or **Toolz** (ZIP and record). On the Optical, Audio and Lab pages the **Format bar** is the same: Profile, Grid, K, M, **RX/TX**, **CBF-Crypt** and "Receiver uses", with **Reset tab** and **Receive / Send** in its title bar. Works well on a phone too
 - **Collapsible boxes** – every box can be folded away, and BrAiNVC remembers which ones are open
 - **Fast** – the data rate can be as high as the video frame rate, e.g. a 30 fps video carrying 30 data frames per second
 - **Your own layout** – the **🪛** button in the header (Layout mode) lets you drag and resize every box and saves the arrangement in your browser
@@ -43,7 +43,7 @@
 4. *Optional – password:* tick the encryption confirmation on the **About & disclaimer** page, then enter a key in the **CBF-Crypt** field (sender and receiver need the same key). Empty means *public*: the file is scrambled, but anyone with BrAiNVC can read it.
 5. Header switch **Audio** (A-Link, optional): on **Send** pick a file and press *Create audio* (default profile: WAV, lossless), or choose another profile and format first. A built-in player right below lets you listen to the result or play it from the speaker to another device. On **Receive** load the audio file, or listen live with *Live input*.
 6. **Test Lab** (optional, the **Lab** button in the header): choose transport, codec, file size and number of runs, then press *Run benchmark* to check that your settings transfer the data bit-exactly. To test a real microphone or tab-audio input use *Input Tests*.
-7. **Files** (optional, the **Files** button in the header): *Add files…*, *Create ZIP*, then go to **Send** and press **Use packed ZIP** to send the bundle. The same tab unpacks ZIPs again.
+7. **Toolz** (optional, the **Toolz** button in the header): *Add files…*, *Create ZIP*, then go to **Send** and press **Use packed ZIP** to send the bundle. The same tab unpacks ZIPs again.
 
 
 ## 🔐 CBF-Crypt (scrambling & key)
@@ -84,9 +84,9 @@ A-Link uses the same frames, CRC16 and Reed-Solomon recovery as the optical link
 - **Live input:** pick *Microphone / line in* or *Screen or tab audio* (tick "Share tab audio" in the browser dialog) and press *Start listening*. Start the receiver before the sender, because the preamble at the beginning is needed. Echo cancellation, noise suppression and auto gain are switched off. You see level, spectrum with the tone positions, the link settings read from the header, good / bad frames, Reed-Solomon progress, the tracked clock offset between the two devices and the raw bytes of the last frames. *Keep recording* lets you save the capture as WAV. Over the air use low rates (about 600–1200 baud, 2 tones).
 
 
-## 🗜️ File tools (ZIP)
+## 🗜️ Toolz (ZIP and record)
 
-The **Files** tab works on its own, without the data link: it is a small ZIP packer and unpacker that runs entirely in your browser.
+The **Toolz** tab works on its own, without the data link: it is a small ZIP packer and unpacker that runs entirely in your browser.
 
 **Pack ZIP**
 - *Add files…* can be used several times (handy on a phone, where the picker shows one folder at a time); *Add folder…* (desktop browsers) and drag & drop work too. Single entries can be removed with ×, *Clear* empties the list.
@@ -98,7 +98,7 @@ The **Files** tab works on its own, without the data link: it is a small ZIP pac
 
 **Send tabs**
 - The Send tab tells you when a file does not fit: the *Video export* box shows the expected video length and size (up to 4 GB per video, and the whole video is kept in memory), and a red message appears if the file is too big for one video or for the browser's memory. A-Link checks its audio memory the same way. Then send the data in several smaller ZIPs.
-- Next to *File to send* (Optical and A-Link) the button reads **ZIP / record…** as long as nothing is prepared – it opens the Files tab. After packing it reads **Use packed ZIP**, after a recording **Use recording**; either loads the latest file as the file to send.
+- Next to *File to send* (Optical and A-Link) the button reads **ZIP / record…** as long as nothing is prepared – it opens the Toolz tab. After packing it reads **Use packed ZIP**, after a recording **Use recording**; either loads the latest file as the file to send.
 
 **Record**
 - *Source*: microphone (audio), camera + microphone or camera only (video); *Camera* picks front or back. *Quality* (small / medium / high) sets the audio bitrate (32 / 64 / 128 kbit/s) and the video size and bitrate (240p / 480p / 720p) – small files are much faster to send.
@@ -137,7 +137,7 @@ Checks a real audio input (microphone / line in, or screen / tab audio):
 
 ## 🧱 Layout
 
-Press the **🪛** button in the header, then drag a box to move it or drag its corner to resize it. **Undo changes** takes back everything you moved since you pressed 🪛, **Done** leaves the edit mode. The full **Reset layout** (back to the default arrangement) is on the About page. This works in all tabs, including the Test Lab and File tools. Boxes can also be folded with their title bar (open / closed is remembered per box). Each tab keeps its own arrangement, so boxes no longer jump around when the video window or a status text changes size.
+Press the **🪛** button in the header, then drag a box to move it or drag its corner to resize it. **Undo changes** takes back everything you moved since you pressed 🪛, **Done** leaves the edit mode. The full **Reset layout** (back to the default arrangement) is on the About page. This works in all tabs, including the Test Lab and Toolz. Boxes can also be folded with their title bar (open / closed is remembered per box). Each tab keeps its own arrangement, so boxes no longer jump around when the video window or a status text changes size.
 
 **Reset tab** in the title bar of the Format box resets the Format values and the settings of the tab you are on; **Reset settings** on the About page resets everything (your box layout, saved keys and the encryption confirmation are kept).
 
@@ -146,7 +146,7 @@ Press the **🪛** button in the header, then drag a box to move it or drag its 
 
 | Part | Purpose |
 |---|---|
-| `brainvc.html` | Web edition v7 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, File tools (ZIP, record), Test Lab. |
+| `brainvc.html` | Web edition v7 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, Toolz (ZIP, record), Test Lab. |
 | `old/` | Older versions: **v6.4** (last version without CBF-Crypt scrambling), **v4.0** (16-bit frame counter) and **v2** (including the runtime live-scanner you can try out). Use them to read material made with those versions. |
 
 ---
