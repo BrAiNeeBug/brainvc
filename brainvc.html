@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "7.2";   // <- the only place to change the version number
+const APP_VERSION = "7.3";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -273,7 +273,7 @@ section{position:relative}
   <div class="panel" data-blk="tx-main">
     <div class="panel-row">
       <div class="field grow"><span class="cap">File to send</span><input id="sfile" type="file"></div>
-      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnT" type="button" title="Pick several files: they are zipped in the browser and the ZIP becomes the file to send.">ZIP files&hellip;</button></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnT" type="button" title="Nothing prepared yet: opens File tools to pack files into a ZIP or to record audio / video.">ZIP / record&hellip;</button></div>
       <div class="field"><span class="cap">Send via</span>
         <div class="seg">
           <label><input type="radio" name="txmode" value="video" checked><span>Video file</span></label>
@@ -358,13 +358,14 @@ section{position:relative}
     <p class="dim" style="margin:0 0 12px">Experimental acoustic data link: a file becomes FSK tones in a WAV, MP3 or WebM/Opus file. The receiver reads all settings from the file itself.</p>
     <div class="panel-row">
       <div class="field grow"><span class="cap">File to send</span><input id="aSendFile" type="file"></div>
-      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnA" type="button" title="Pick several files: they are zipped in the browser and the ZIP becomes the file to send.">ZIP files&hellip;</button></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="zipBtnA" type="button" title="Nothing prepared yet: opens File tools to pack files into a ZIP or to record audio / video.">ZIP / record&hellip;</button></div>
       <div class="field"><span class="cap">Audio format</span><select id="aFormat"><option value="wav">WAV (lossless)</option><option value="mp3">MP3</option><option value="webm">WebM / Opus</option></select></div>
       <div class="field"><span class="cap">&nbsp;</span><button id="aMake" class="primary">Create audio</button></div>
     </div>
     <div class="bar"><i id="aBar"></i></div>
     <div id="aSendStatus" class="dim">Choose a file to create an audio transmission.</div>
     <div class="btnrow" style="margin-top:10px"><button id="aDownload" class="primary" disabled>Download audio</button></div>
+    <audio id="aPlayer" controls hidden style="width:100%;margin-top:10px"></audio>
   </div>
   <div class="panel hint" data-blk="a-how">
     <b>How it works:</b> a fixed 1200 baud preamble (sync word, all settings, file name and SHA-256 checksum) leads into the data tones, so the receiver finds the start and the settings itself, even when a codec delays the signal. Frames use the same CRC16 and Reed-Solomon recovery as the optical link. Header and frames are scrambled with a random key per file that is sent in the clear, or protected by the Key field (PBKDF2). Obfuscation, not proven encryption. WebM/Opus is recorded in real time, WAV and MP3 are faster. MP3 loads lamejs from a CDN once.
@@ -402,6 +403,21 @@ section{position:relative}
     <div class="bar" style="margin-top:0"><i id="ftUBar"></i></div>
     <div id="ftUStatus" class="dim">Choose a ZIP file.</div>
     <div class="ft-list" id="ftUList"></div>
+  </div>
+  <div class="panel" data-blk="ft-rec">
+    <h2 style="margin:0 0 6px">Record</h2>
+    <p class="dim" style="margin:0 0 12px">Records the microphone or the camera right in the browser and keeps the result as a file: play it back, download it, add it to the ZIP list or send it directly (the Send tabs offer it as &ldquo;Use recording&rdquo;). Smaller quality means a smaller file, which matters for a slow data link.</p>
+    <div class="panel-row">
+      <div class="field"><span class="cap">Source</span><select id="recSrc"><option value="mic">Microphone (audio)</option><option value="cam">Camera + microphone (video)</option><option value="camsilent">Camera only (video)</option></select></div>
+      <div class="field"><span class="cap">Camera</span><select id="recFace"><option value="user">Front</option><option value="environment">Back</option></select></div>
+      <div class="field"><span class="cap">Quality</span><select id="recQ"><option value="0">Small &ndash; 32 kbit/s audio, 240p video</option><option value="1" selected>Medium &ndash; 64 kbit/s, 480p</option><option value="2">High &ndash; 128 kbit/s, 720p</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="recBtn" class="primary" type="button">Start recording</button></div>
+    </div>
+    <div class="bar" style="margin-top:0"><i id="recLvl"></i></div>
+    <div id="recStatus" class="dim">Choose a source and press Start recording.</div>
+    <video id="recVid" playsinline hidden style="width:100%;max-height:45vh;margin-top:10px;background:#000;border-radius:10px"></video>
+    <audio id="recAud" controls hidden style="width:100%;margin-top:10px"></audio>
+    <div class="btnrow" style="margin-top:10px"><button id="recDl" type="button" disabled>Download</button><button id="recAdd" type="button" disabled>Add to ZIP list</button></div>
   </div>
 </section>
 
@@ -2515,13 +2531,13 @@ for (const id of Object.keys(AUD_IDS)) $(id).onchange = $(id).oninput = () => { 
   audInfo();
 }
 // ---- create / receive
-let audioTxBlob = null, audioRxBlob = null, audioTxName = "brainvc-audio.wav", audioRxName = "brainvc-restored.bin";
+let aPlayUrl = null, audioTxBlob = null, audioRxBlob = null, audioTxName = "brainvc-audio.wav", audioRxName = "brainvc-restored.bin";
 const aSet = (id, msg, kind) => { $(id).textContent = msg; $(id).className = kind || "dim"; };
 $("aMake").onclick = async () => {
   const file = $("aSendFile").files[0]; if (!file) { aSet("aSendStatus", "Choose a file first.", "bad"); return; }
   const s = audSet(), f = userFmt, p = { baud: s.baud, f0: s.f0, df: s.df, bps: s.bps }, rate = s.fmt === "webm" ? 48000 : s.rate;
   const bar = pct => { $("aBar").style.width = pct.toFixed(1) + "%"; };
-  $("aMake").disabled = true; $("aDownload").disabled = true; audioTxBlob = null; bar(0);
+  $("aMake").disabled = true; $("aDownload").disabled = true; audioTxBlob = null; bar(0); $("aPlayer").pause();
   try {
     const est = file.size * (1 + f.M / f.K) * 1.05 * 8 / s.bps * rate / s.baud * 4;   // the audio is built as Float32 samples in memory
     if (est > 1.5e9) throw new Error("this file is too big for A-Link: the audio would need about " + (est / 1e9).toFixed(1) + " GB of memory (" + (est / 4 / rate / 3600).toFixed(1) + " h of sound). With these settings about " + Math.max(1, Math.floor(file.size * 1.5e9 / est / 1048576)) + " MB is the limit - send it in smaller ZIPs.");
@@ -2531,6 +2547,7 @@ $("aMake").onclick = async () => {
     audioTxBlob = s.fmt === "wav" ? amMakeWav(t.pcm, rate) : s.fmt === "mp3" ? await amMakeMp3(t.pcm, rate, s.kbps, bar) : await amMakeWebm(t.pcm, s.kbps, bar);
     audioTxName = file.name.replace(/\.[^.]*$/, "") + "-brainvc." + (s.fmt === "webm" ? "webm" : s.fmt);
     $("aDownload").disabled = false; bar(100);
+    if (aPlayUrl) URL.revokeObjectURL(aPlayUrl); aPlayUrl = URL.createObjectURL(audioTxBlob); $("aPlayer").src = aPlayUrl; $("aPlayer").hidden = false;   // play it right here (e.g. from the speaker to another device)
     const info = s.fmt.toUpperCase() + " ready: " + (audioTxBlob.size / 1048576).toFixed(2) + " MB, " + (t.pcm.length / rate / 60).toFixed(1) + " min playing time.";
     aSet("aSendStatus", info, "ok");
     if ($("aVerify").checked && s.fmt !== "wav") {                       // decode it again exactly like the receiver would
@@ -2968,7 +2985,7 @@ async function unzipEntry(file, e, on) {              // the entry as a Blob, CR
 const ftSize = n => n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(n / 1024, n ? 0.1 : 0).toFixed(1) + " KB";
 const ftSet = (id, msg, kind) => { $(id).textContent = msg; $(id).className = kind || "dim"; };
 function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-let ftList = [], ftPacked = null, ftBusy = false, ftZip = null, ftEntries = [];
+let ftList = [], ftPacked = null, ftOut = null, ftRec = null, ftBusy = false, ftZip = null, ftEntries = [];   // ftOut = last made file (ZIP or recording) offered by the Send tabs
 const ftPaint = () => new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 80); });   // lets the browser draw the status first
 function ftRender() {
   const fr = document.createDocumentFragment();
@@ -3006,11 +3023,11 @@ $("ftCompress").checked = store.get("ftcomp", true);
 $("ftCompress").onchange = () => store.set("ftcomp", $("ftCompress").checked);
 // the Send tabs: the button hands over the packed ZIP, or opens File tools when nothing is packed yet
 const ftSendBtns = [["zipBtnT", "sfile", s => { $("txInfo").textContent = s; }], ["zipBtnA", "aSendFile", (s, k) => aSet("aSendStatus", s, k)]];
-function ftBtnUpdate() { for (const [b] of ftSendBtns) { $(b).textContent = ftPacked ? "Use packed ZIP" : "ZIP files\u2026"; $(b).title = ftPacked ? "Use " + ftPacked.name + " (" + ftSize(ftPacked.size) + ") from File tools as the file to send." : "Nothing packed yet: opens File tools to pack files into a ZIP."; } }
+function ftBtnUpdate() { for (const [b] of ftSendBtns) { $(b).textContent = ftOut ? (ftOut === ftRec ? "Use recording" : "Use packed ZIP") : "ZIP / record\u2026"; $(b).title = ftOut ? "Use " + ftOut.name + " (" + ftSize(ftOut.size) + ") from File tools as the file to send." : "Nothing prepared yet: opens File tools to pack files into a ZIP or to record audio / video."; } }
 for (const [b, inp, set] of ftSendBtns) $(b).onclick = () => {
-  if (!ftPacked) { showTab("ft"); return; }
-  try { const dt = new DataTransfer(); dt.items.add(ftPacked); $(inp).files = dt.files; set("Packed ZIP loaded: " + ftPacked.name + ", " + ftSize(ftPacked.size) + ".", "ok"); $(inp).dispatchEvent(new Event("change", { bubbles: true })); }
-  catch (_) { saveBlob(ftPacked, ftPacked.name); set("This browser cannot hand the ZIP over, so it was downloaded: pick it as the file to send.", "ok"); }
+  if (!ftOut) { showTab("ft"); return; }
+  try { const dt = new DataTransfer(); dt.items.add(ftOut); $(inp).files = dt.files; set((ftOut === ftRec ? "Recording" : "Packed ZIP") + " loaded: " + ftOut.name + ", " + ftSize(ftOut.size) + ".", "ok"); $(inp).dispatchEvent(new Event("change", { bubbles: true })); }
+  catch (_) { saveBlob(ftOut, ftOut.name); set("This browser cannot hand the file over, so it was downloaded: pick it as the file to send.", "ok"); }
 };
 ftBtnUpdate();
 $("ftMake").onclick = async () => {
@@ -3022,7 +3039,7 @@ $("ftMake").onclick = async () => {
     const d = new Date(), p2 = v => String(v).padStart(2, "0");
     let name = $("ftName").value.trim().replace(/[\\/:*?"<>|]+/g, "_") || (ftList.length === 1 ? ftList[0].name.replace(/\.[^.]*$/, "") : "files-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()));
     if (!/\.zip$/i.test(name)) name += ".zip";
-    ftPacked = new File([blob], name, { type: "application/zip" }); ftBtnUpdate(); $("ftDl").disabled = false; $("ftBar").style.width = "100%";
+    ftPacked = ftOut = new File([blob], name, { type: "application/zip" }); ftBtnUpdate(); $("ftDl").disabled = false; $("ftBar").style.width = "100%";
     ftSet("ftStatus", "ZIP ready: " + name + ", " + ftList.length + " file(s), " + ftSize(blob.size) + (packed ? " (" + packed + " compressed)" : "") + ". The Send tabs offer it as \"Use packed ZIP\".", "ok");
   } catch (err) { ftSet("ftStatus", "ZIP failed: " + err.message, "bad"); }
   ftBusy = false; ftRender();
@@ -3064,9 +3081,67 @@ $("ftZipIn").onchange = e => { if (e.target.files[0]) ftOpenZip(e.target.files[0
 $("ftUPacked").onclick = () => { if (ftPacked) ftOpenZip(ftPacked); else ftSet("ftUStatus", "Nothing packed yet.", "dim"); };
 $("ftSaveAll").onclick = () => ftUnpack(ftEntries);
 
+// ---- Record: microphone / camera -> a file to play back, download, add to the ZIP list or send ("Use recording")
+const REC_Q = [{ a: 32, v: 150, h: 240, f: 15 }, { a: 64, v: 500, h: 480, f: 24 }, { a: 128, v: 1500, h: 720, f: 30 }];   // audio kbit/s, video kbit/s, height, fps
+let recObj = null, recBusy = false, recUrl = null;
+function recMime(video) {
+  if (!window.MediaRecorder) return "";
+  return (video ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]).find(t => MediaRecorder.isTypeSupported(t)) || "";
+}
+function recMeter(stream) {                           // level bar for the microphone; returns the stop function
+  try {
+    const ac = new AudioContext(), an = ac.createAnalyser(), buf = new Uint8Array(512); an.fftSize = 512; ac.resume().catch(() => {});
+    ac.createMediaStreamSource(stream).connect(an);
+    let raf = 0; const loop = () => { an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); $("recLvl").style.width = Math.min(100, m / 128 * 140).toFixed(0) + "%"; raf = requestAnimationFrame(loop); }; loop();
+    return () => { cancelAnimationFrame(raf); ac.close().catch(() => {}); $("recLvl").style.width = "0"; };
+  } catch (e) { return () => {}; }
+}
+function recFixDur(el) {                              // MediaRecorder WebM has no duration: this makes the player show it and seek
+  el.onloadedmetadata = () => { if (el.duration === Infinity) { el.currentTime = 1e101; el.ontimeupdate = () => { el.ontimeupdate = null; el.currentTime = 0; }; } };
+}
+async function recStart() {
+  if (recBusy || recObj) return;
+  const src = $("recSrc").value, video = src !== "mic", q = REC_Q[+$("recQ").value] || REC_Q[1];
+  if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ftSet("recStatus", "This browser cannot record (MediaRecorder or camera access missing; the page must be opened with https).", "bad"); return; }
+  recBusy = true; ftSet("recStatus", "Waiting for " + (video ? "the camera" : "the microphone") + " ...");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: src !== "camsilent", video: video ? { facingMode: { ideal: $("recFace").value }, height: { ideal: q.h }, frameRate: { ideal: q.f } } : false }); }
+  catch (err) { recBusy = false; ftSet("recStatus", "No access: " + (err.name === "NotAllowedError" ? "allow the " + (video ? "camera" : "microphone") + " for this page and try again." : err.message), "bad"); return; }
+  const mime = recMime(video), opt = { audioBitsPerSecond: q.a * 1000 }; if (mime) opt.mimeType = mime; if (video) opt.videoBitsPerSecond = q.v * 1000;
+  let mr; try { mr = new MediaRecorder(stream, opt); } catch (err) { stream.getTracks().forEach(t => t.stop()); recBusy = false; ftSet("recStatus", "Cannot record: " + err.message, "bad"); return; }
+  const chunks = [], t0 = Date.now(), stopMeter = recMeter(stream); let size = 0;
+  if (recUrl) { URL.revokeObjectURL(recUrl); recUrl = null; }
+  $("recAud").pause(); $("recAud").hidden = true; $("recDl").disabled = $("recAdd").disabled = true;
+  if (video) { const v = $("recVid"); v.hidden = false; v.controls = false; v.muted = true; v.removeAttribute("src"); v.srcObject = stream; v.play().catch(() => {}); } else $("recVid").hidden = true;
+  const timer = setInterval(() => ftSet("recStatus", "Recording " + mmss((Date.now() - t0) / 1000) + " - " + ftSize(size), "ok"), 500);
+  mr.ondataavailable = e => { if (e.data && e.data.size) { chunks.push(e.data); size += e.data.size; } };
+  mr.onerror = e => ftSet("recStatus", "Recording error: " + ((e.error && e.error.message) || "unknown"), "bad");
+  mr.onstop = () => {
+    clearInterval(timer); stopMeter(); stream.getTracks().forEach(t => t.stop()); recObj = null; recBusy = false;
+    $("recBtn").textContent = "Start recording"; $("recSrc").disabled = $("recFace").disabled = $("recQ").disabled = false; recSrcChanged();
+    if (!size) { ftSet("recStatus", "Nothing was recorded.", "bad"); return; }
+    const type = (mr.mimeType || mime || (video ? "video/webm" : "audio/webm")).split(";")[0], d = new Date(), p2 = v => String(v).padStart(2, "0");
+    const ext = type.includes("mp4") ? (video ? "mp4" : "m4a") : type.includes("ogg") ? "ogg" : "webm";
+    const name = (video ? "video-" : "audio-") + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + "." + ext;
+    ftRec = ftOut = new File(chunks, name, { type }); ftBtnUpdate();
+    recUrl = URL.createObjectURL(ftRec);
+    if (video) { const v = $("recVid"); v.srcObject = null; v.src = recUrl; v.muted = false; v.controls = true; v.hidden = false; recFixDur(v); }
+    else { const a = $("recAud"); a.src = recUrl; a.hidden = false; recFixDur(a); }
+    $("recDl").disabled = $("recAdd").disabled = false;
+    ftSet("recStatus", "Recording ready: " + name + ", " + ftSize(ftRec.size) + ", " + mmss((Date.now() - t0) / 1000) + ". The Send tabs offer it as \"Use recording\".", "ok");
+  };
+  mr.start(1000); recObj = mr; recBusy = false;
+  $("recBtn").textContent = "Stop recording"; $("recSrc").disabled = $("recFace").disabled = $("recQ").disabled = true;
+}
+function recSrcChanged() { $("recFace").disabled = $("recSrc").value === "mic" || !!recObj; }
+$("recSrc").onchange = recSrcChanged; recSrcChanged();
+$("recBtn").onclick = () => { if (recObj) recObj.stop(); else recStart(); };
+$("recDl").onclick = () => { if (ftRec) saveBlob(ftRec, ftRec.name); };
+$("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("recStatus", ftRec.name + " was added to the ZIP list (Pack ZIP).", "ok"); } };
+
 // ===== collapsible boxes: every plain panel becomes a <details>; open / closed is remembered per box
 (function () {
-  const T = { "rx-src": "Source", "rx-player": "Player", "rx-status": "Status", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "tx-video": "Video export", "a-make": "Create audio", "a-recv": "Receive audio",
+  const T = { "rx-src": "Source", "rx-player": "Player", "rx-status": "Status", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "tx-video": "Video export", "a-make": "Create audio", "a-recv": "Receive audio",
     "a-live": "Live input", "a-how": "How it works", "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   document.querySelectorAll("div.panel[data-blk]").forEach(p => {
     const id = p.dataset.blk, d = document.createElement("details"), sm = document.createElement("summary");
@@ -3085,7 +3160,7 @@ $("ftSaveAll").onclick = () => ftUnpack(ftEntries);
 // position, so nothing jumps around any more when the video window, a status text or a field changes size.
 (function () {
   const NAMES = { fmt: "Format", "rx-src": "Source", "rx-stage": "Video", "rx-tools": "Tools", "rx-view": "Scanner view", "rx-stats": "Stats", "rx-bar": "Progress",
-    "rx-player": "Player", "rx-status": "Status", "rx-tip": "Tips", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "tx-code": "Code", "tx-video": "Video export", "tx-tip": "Tip",
+    "rx-player": "Player", "rx-status": "Status", "rx-tip": "Tips", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "tx-code": "Code", "tx-video": "Video export", "tx-tip": "Tip",
     "a-make": "Create audio", "a-set": "A-Link settings", "a-recv": "Receive audio", "a-how": "How it works", "a-live": "Live input",
     "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   try { localStorage.removeItem("bvc_layout"); } catch (e) {}          // old format (offsets), no longer valid

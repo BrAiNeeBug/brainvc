@@ -1,8 +1,8 @@
-# BrAiNVC `v7.2`
+# BrAiNVC `v7.3`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally protected with a password.
 
-[![Web v7.2](https://img.shields.io/badge/Web_v7.2-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![Web v7.3](https://img.shields.io/badge/Web_v7.3-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
 [![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
@@ -28,7 +28,7 @@
 - **File name + verification** – the announced file name (with extension) is shown while receiving and used for the download. When the file is complete, its SHA-256 is compared with the announced one: *SHA-256 matches* or a red *does NOT match* warning. Names from the air are sanitised (no paths or special characters); names longer than 27 bytes are shortened, the extension stays
 - **Format profiles** – ready-made Grid / K / M presets (*VideoHS / MaxK*, *AudioHS / MaxK*) as a starting point; change the values afterwards and the profile switches to *Custom / manual*, which remembers your own values. The selected profile is remembered
 - **Test Lab** – repeatable **Transport Tests** (Optic loopback and A-Link modem, optionally through a real video or audio codec) with 1 / 10 / 100 MB test data, several runs, a bit-exact integrity check and CSV / JSON export, plus **Input Tests** for a real microphone or tab-audio input. The Transport Tests need no camera, microphone or second device
-- **File tools (ZIP)** – the **Files** tab packs several files into one ZIP and unpacks ZIPs again, completely in the browser (nothing is uploaded) and without loading the files into memory. The last packed ZIP is offered by both Send tabs as **Use packed ZIP**, so a phone without a ZIP function can bundle files and send them in one go. Details in [File tools](#️-file-tools-zip)
+- **File tools (ZIP + Record)** – the **Files** tab packs several files into one ZIP, unpacks ZIPs again and records audio or video from the microphone / camera, completely in the browser (nothing is uploaded) and without loading the files into memory. The last packed ZIP or recording is offered by both Send tabs (**Use packed ZIP** / **Use recording**), so a phone without a ZIP function can bundle files and send them in one go. Details in [File tools](#️-file-tools-zip)
 - **Simple navigation** – a header switch picks **Optical**, **Audio** (A-Link), the **Lab** (Test Lab) or **Files** (File tools). On the Optical, Audio and Lab pages the **Format bar** is the same: Profile, Grid, K, M, **RX/TX**, **CBF-Crypt** and "Receiver uses", with **Reset tab** and **Receive / Send** in its title bar. Works well on a phone too
 - **Collapsible boxes** – every box can be folded away, and BrAiNVC remembers which ones are open
 - **Fast** – the data rate can be as high as the video frame rate, e.g. a 30 fps video carrying 30 data frames per second
@@ -41,7 +41,7 @@
 2. Header switch **Optical**, then **Send** in the Format bar: pick a file and choose **Video file** or **Screen**. Changing Grid, K, M or the speed updates the chosen file right away. With Screen, the beacon (logo, then 3-2-1) runs first, so you have time to start the receiver and align it.
 3. **Receive** in the Format bar: choose screen, video file or camera as source and let it decode. The format is taken from the sender automatically (the **RX/TX** switch in the Format box); you can switch that off and set Grid, K and M by hand. Then the sender does not announce its format either, so both sides need the same values.
 4. *Optional – password:* tick the encryption confirmation on the **About & disclaimer** page, then enter a key in the **CBF-Crypt** field (sender and receiver need the same key). Empty means *public*: the file is scrambled, but anyone with BrAiNVC can read it.
-5. Header switch **Audio** (A-Link, optional): on **Send** pick a file and press *Create audio* (default profile: WAV, lossless), or choose another profile and format first. On **Receive** load the audio file, or listen live with *Live input*.
+5. Header switch **Audio** (A-Link, optional): on **Send** pick a file and press *Create audio* (default profile: WAV, lossless), or choose another profile and format first. A built-in player right below lets you listen to the result or play it from the speaker to another device. On **Receive** load the audio file, or listen live with *Live input*.
 6. **Test Lab** (optional, the **Lab** button in the header): choose transport, codec, file size and number of runs, then press *Run benchmark* to check that your settings transfer the data bit-exactly. To test a real microphone or tab-audio input use *Input Tests*.
 7. **Files** (optional, the **Files** button in the header): *Add files…*, *Create ZIP*, then go to **Send** and press **Use packed ZIP** to send the bundle. The same tab unpacks ZIPs again.
 
@@ -98,7 +98,13 @@ The **Files** tab works on its own, without the data link: it is a small ZIP pac
 
 **Send tabs**
 - The Send tab tells you when a file does not fit: the *Video export* box shows the expected video length and size (up to 4 GB per video, and the whole video is kept in memory), and a red message appears if the file is too big for one video or for the browser's memory. A-Link checks its audio memory the same way. Then send the data in several smaller ZIPs.
-- Next to *File to send* (Optical and A-Link) the button reads **ZIP files…** as long as nothing is packed – it opens the Files tab. After packing it reads **Use packed ZIP** and loads the bundle as the file to send.
+- Next to *File to send* (Optical and A-Link) the button reads **ZIP / record…** as long as nothing is prepared – it opens the Files tab. After packing it reads **Use packed ZIP**, after a recording **Use recording**; either loads the latest file as the file to send.
+
+**Record**
+- *Source*: microphone (audio), camera + microphone or camera only (video); *Camera* picks front or back. *Quality* (small / medium / high) sets the audio bitrate (32 / 64 / 128 kbit/s) and the video size and bitrate (240p / 480p / 720p) – small files are much faster to send.
+- While recording the page shows the elapsed time and the file size, the microphone a level bar and the camera a live preview. *Stop recording* ends it.
+- The result is played back right there (audio or video player). *Download* saves it, *Add to ZIP list* puts it into Pack ZIP, and the Send tabs offer it as **Use recording**.
+- The format is chosen by the browser: WebM (Opus / VP9) in Chrome, Edge and Firefox, MP4 / M4A in Safari. Needs microphone / camera permission and an https page.
 
 **Unpack ZIP**
 - Choose a ZIP (or *Use packed ZIP*): the files are listed with their sizes. *Save* extracts one file, *Save all* all of them, each checked against its CRC32. A damaged file is reported instead of being saved silently.
@@ -140,7 +146,7 @@ Press the **🪛** button in the header, then drag a box to move it or drag its 
 
 | Part | Purpose |
 |---|---|
-| `brainvc.html` | Web edition v7 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, File tools (ZIP), Test Lab. |
+| `brainvc.html` | Web edition v7 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, File tools (ZIP, record), Test Lab. |
 | `old/` | Older versions: **v6.4** (last version without CBF-Crypt scrambling), **v4.0** (16-bit frame counter) and **v2** (including the runtime live-scanner you can try out). Use them to read material made with those versions. |
 
 ---
