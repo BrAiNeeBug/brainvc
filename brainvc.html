@@ -266,17 +266,6 @@ section{position:relative}
     <div id="pBody" class="plb idle">
       <audio id="audIdle" class="pli" controls></audio>
       <video id="aud" class="plv aonly" controls playsinline></video>
-      <div id="pStatus" class="dim" style="margin-top:8px">Receiving plays live here. It is also a normal player: open or drop audio / video files.</div>
-      <div class="btnrow" style="margin-top:10px">
-        <button id="pOpen" type="button">Open media&hellip;</button>
-        <button id="pPrev" type="button">Prev</button><button id="pNext" type="button">Next</button>
-        <button id="pRep" type="button" title="What happens at the end of a file: stop at the end of the list / repeat the list / repeat the file">Repeat: off</button>
-        <button id="pShuf" type="button" title="Shuffle plays the list in random order">Shuffle: off</button>
-        <select id="pSpeed" title="Playback speed (not for the live stream)"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
-        <button id="pClear" type="button" disabled>Clear list</button>
-      </div>
-      <div class="ft-list" id="pList" style="display:none"></div>
-      <input id="pFiles" type="file" multiple hidden accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.webm,.mp4,.m4v,.mov,.mkv">
     </div>
     <div class="btnrow" style="margin-top:12px">
       <button id="bPartial" disabled>Save partial</button>
@@ -1919,13 +1908,14 @@ function plNextIdx(cur, n, rep, shuf, rnd) {         // index after cur, -1 at t
   return cur + 1 < n ? cur + 1 : rep ? 0 : -1;
 }
 class MediaPlayer {
-  constructor(sfx, isLive) {
-    this.isLive = isLive; this.items = []; this.i = -1; this.rep = 0; this.shuf = false; this.url = null;   // rep: 0 off, 1 all, 2 one
+  constructor(sfx, isLive) {                         // isLive = the Receive instance: a mini player (no buttons, no list, one file at a time) that also plays the live stream
+    this.isLive = this.mini = isLive; this.items = []; this.i = -1; this.rep = 0; this.shuf = false; this.url = null;   // rep: 0 off, 1 all, 2 one
     const g = this.g = id => $(id + sfx), el = this.el = g("aud");
     (MediaPlayer.all = MediaPlayer.all || []).push(this);
     el.addEventListener("play", () => { for (const o of MediaPlayer.all) if (o !== this) o.el.pause(); });
     el.addEventListener("loadedmetadata", () => el.classList.toggle("aonly", !el.videoWidth));
     el.addEventListener("error", () => { if (this.own()) { const c = el.error; this.msg("This browser cannot play " + (this.items[this.i] ? this.items[this.i].name : "this file") + (c && c.code === 4 ? " (format or codec not supported)." : "."), "bad"); } });
+    if (this.mini) return;
     el.addEventListener("ended", () => {
       if (!this.own()) return;
       if (this.rep === 2) { el.currentTime = 0; el.play().catch(() => {}); return; }
@@ -1947,12 +1937,13 @@ class MediaPlayer {
     g("pSpeed").onchange = () => { el.defaultPlaybackRate = el.playbackRate = +g("pSpeed").value || 1; };
     g("pClear").onclick = () => { this.items = []; this.i = -1; this.render(); this.msg("List cleared."); };
   }
-  msg(t, cls) { this.g("pStatus").textContent = t; this.g("pStatus").className = cls || "dim"; }
+  msg(t, cls) { const s = this.g("pStatus"); if (!s) { if (cls === "bad") setStatus(t, "bad"); return; } s.textContent = t; s.className = cls || "dim"; }   // the mini player shows only errors, in the receiver status line
   idle(on) { this.g("pBody").classList.toggle("idle", on); }   // idle: the plain audio player is shown (looks like the audio pill); once media is loaded the video element takes over
   own() { return !!(this.url && this.el.currentSrc === this.url); }
   stopLive() { if (this.isLive && live.audio) { live.audio.dispose(); live.audio = null; live.unsupported = true; live.ended = true; } }
   liveStart() { if (this.url) { URL.revokeObjectURL(this.url); this.url = null; } this.i = -1; this.render(); this.msg("Playing the live stream."); }   // the live stream takes over the player
   render() {
+    if (this.mini) return;
     const fr = document.createDocumentFragment();
     this.items.forEach((f, i) => {
       const r = document.createElement("div"), nm = document.createElement("span"), sz = document.createElement("span"), x = document.createElement("button");
@@ -1969,12 +1960,14 @@ class MediaPlayer {
     const f = this.items[i], el = this.el; this.i = i;
     if (this.url) URL.revokeObjectURL(this.url);
     this.url = URL.createObjectURL(f);
-    this.idle(false); el.pause(); el.srcObject = null; el.src = this.url; el.defaultPlaybackRate = el.playbackRate = +this.g("pSpeed").value || 1;
+    this.idle(false); el.pause(); el.srcObject = null; el.src = this.url; el.defaultPlaybackRate = el.playbackRate = this.mini ? 1 : +this.g("pSpeed").value || 1;
     this.render(); this.msg((auto === false ? "Loaded " : "Playing ") + f.name + " (" + ftSize(f.size) + ")");
     if (auto !== false) el.play().catch(err => { if (err.name === "AbortError") return; this.msg(err.name === "NotAllowedError" ? "Press play to start " + f.name + "." : "Cannot play " + f.name + ": " + err.message, err.name === "NotAllowedError" ? "dim" : "bad"); });
   }
   add(files, o) {                                    // o.play: start the first new file (default yes), o.auto: really press play
-    o = o || {}; const first = this.items.length;
+    o = o || {};
+    if (this.mini) { if (o.play === false || !files.length) return; this.items = [files[files.length - 1]]; this.i = -1; this.play(0, o.auto); return; }   // mini: the newest file replaces the old one
+    const first = this.items.length;
     for (const f of files) this.items.push(f);
     this.render();
     if (o.play !== false && files.length) this.play(first, o.auto);

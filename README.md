@@ -29,7 +29,7 @@
 - **Format profiles** – ready-made Grid / K / M presets (*VideoHS / MaxK*, *AudioHS / MaxK*) as a starting point; change the values afterwards and the profile switches to *Custom / manual*, which remembers your own values. The selected profile is remembered
 - **Test Lab** – repeatable **Transport Tests** (Optic loopback and A-Link modem, optionally through a real video or audio codec) with 1 / 10 / 100 MB test data, several runs, a bit-exact integrity check and CSV / JSON export, plus **Input Tests** for a real microphone or tab-audio input. The Transport Tests need no camera, microphone or second device
 - **Toolz (ZIP, Record + Player)** – the **Toolz** tab packs several files into one ZIP, unpacks ZIPs again and records audio or video from the microphone / camera and plays media files with its own [player](#-player-live-and-standalone), completely in the browser (nothing is uploaded) and without loading the files into memory. The last packed ZIP or recording is offered by both Send tabs (**Use packed ZIP** / **Use recording**), so a phone without a ZIP function can bundle files and send them in one go. Details in [Toolz](#️-toolz-zip-and-record)
-- **Player (live + standalone)** – one built-in player plays **audio and video**: live while a file is still being received (block by block, depending on the file type) and as a normal media player with a playlist for your own files. Details in [Player](#-player-live-and-standalone)
+- **Player (live + standalone)** – one built-in player plays **audio and video**: live while a file is still being received (block by block, depending on the file type) and as a normal media player with a playlist for your own files. Live in the Receive tab, full media player with a playlist in Toolz. Details in [Player](#-player-live-and-standalone)
 - **Simple navigation** – a header switch picks **Optical**, **Audio** (A-Link), the **Lab** (Test Lab) or **Toolz** (ZIP and record). On the Optical, Audio and Lab pages the **Format bar** is the same: Profile, Grid, K, M, **RX/TX**, **CBF-Crypt** and "Receiver uses", with **Reset tab** and **Receive / Send** in its title bar. Works well on a phone too
 - **Collapsible boxes** – every box can be folded away, and BrAiNVC remembers which ones are open
 - **Fast** – the data rate can be as high as the video frame rate, e.g. a 30 fps video carrying 30 data frames per second
@@ -87,7 +87,7 @@ A-Link uses the same frames, CRC16 and Reed-Solomon recovery as the optical link
 
 ## 🎬 Player (live and standalone)
 
-The player in the **Receive** tab is one module for two jobs: it plays a file **while it is still being received**, and it works as a **normal media player** without receiving anything first. It is one video element, so audio and video both work.
+The built-in player is one module that is used twice. The **Receive** tab has the simple version: it plays a file **while it is still being received** and then keeps the finished file, one file at a time, audio or video. The **Toolz** tab has the full **media player** with a playlist for your own files, independent of any transfer.
 
 **Live while receiving.** The receiver rebuilds the file group by group (a group is the unit of Reed-Solomon recovery) and feeds each finished group to the player in order. How it reacts to a missing group depends on the file type:
 
@@ -101,10 +101,10 @@ The player in the **Receive** tab is one module for two jobs: it plays a file **
 
 - The **pre-buffer** field sets how many seconds are collected before playback starts; if the buffer runs dry the player pauses and refills it, so it does not stutter. The status line shows which codec is streamed and, for files that cannot be streamed, why.
 - The codecs are read from the first group, so a file is streamed with the right settings (for example VP9 + Opus, or the H.264 profile and level).
-- A finished transfer is added to the player list. It starts playing only if it was not already played live and you are not listening to something else.
+- A finished transfer replaces the content of the player. It starts playing in live mode unless it was already played live; if the browser cannot play it, the receiver status line says so.
 - The live stream needs the browser's MediaSource (MP3, AAC, WebM, MP4) or WebAudio (WAV). iPhone Safari has no classic MediaSource, so there only WAV streams live and everything else plays after the transfer.
 
-**As a normal player.** *Open media…* (or drag and drop files onto the player) builds a list: click a name to play it. *Prev* / *Next*, *Repeat* (off / all / one), *Shuffle* and a speed selector (0.5x to 2x) are there, and × removes a file. What plays depends on the browser: MP4 (H.264 / AAC), WebM, MP3, M4A, AAC, WAV, FLAC and Ogg / Opus are usual; MKV, AVI and some HEVC files are not. A file the browser cannot play gives a clear message instead of a black picture. The same player is also in the **Toolz** tab as a second, independent instance (own list, no live stream); starting one of the two players pauses the other.
+**As a normal player (Toolz).** *Open media…* (or drag and drop files onto the player) builds a list: click a name to play it. *Prev* / *Next*, *Repeat* (off / all / one), *Shuffle* and a speed selector (0.5x to 2x) are there, and × removes a file. What plays depends on the browser: MP4 (H.264 / AAC), WebM, MP3, M4A, AAC, WAV, FLAC and Ogg / Opus are usual; MKV, AVI and some HEVC files are not. A file the browser cannot play gives a clear message instead of a black picture. Starting one of the two players (Receive or Toolz) pauses the other.
 
 ## 🗜️ Toolz (ZIP and record)
 
