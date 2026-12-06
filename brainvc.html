@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "7.4";   // <- the only place to change the version number
+const APP_VERSION = "7.5";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -51,7 +51,7 @@ main{max-width:1040px;margin:0 auto;padding:16px 18px 48px}
 .hint{color:var(--dim);font-size:12.5px;margin-top:10px}
 .dim{color:var(--dim)}.ok{color:var(--ok)}.bad{color:var(--bad)}
 
-button,select,input[type=number],input[type=password],input[type=file]{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:0 12px;height:36px}
+button,select,input[type=number],input[type=password],input[type=file]{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:0 6px;height:36px}
 input[type=number]{width:92px}
 input[type=password]{width:120px}
 #fmtBox .panel-row{gap:10px 14px}
@@ -192,14 +192,15 @@ section{position:relative}
     <div class="field"><span class="cap">Profile</span>
       <select id="fmtProfile"><option value="">Custom / manual</option></select></div>
     <div class="field"><span class="cap">Grid (cells)</span>
-      <select id="selGrid"><option>96x54</option><option>128x72</option><option>160x90</option><option selected>192x108</option></select></div>
-    <div class="field"><span class="cap" title="Data frames per group (K)">Data (K)</span><input id="numK" type="number" min="1" max="64" value="8"></div>
-    <div class="field"><span class="cap" title="Parity frames per group (M): a group can lose up to M frames">Parity (M)</span><input id="numM" type="number" min="1" max="8" value="2"></div>
+      <select id="selGrid"><option>96x54</option><option>128x72</option><option>160x90</option><option selected>192x108</option><option>256x144</option><option>320x180</option><option>384x216</option><option>480x270</option><option>640x360</option><option value="custom">Custom&hellip;</option></select></div>
+    <div class="field" id="grpGridW" hidden><span class="cap" title="Grid width in cells, a multiple of 32 (the announce frame needs it). The height follows at 16:9.">Width (cells)</span><span style="display:flex;gap:8px;align-items:center"><input id="numGridW" type="number" min="64" max="960" step="32" value="192" style="width:90px"><span id="gridRows" class="dim"></span></span></div>
+    <div class="field"><span class="cap" title="Data frames per group (K), 1 to 128">Data (K)</span><input id="numK" type="number" min="1" max="128" value="8"></div>
+    <div class="field"><span class="cap" title="Parity frames per group (M), 1 to 32: a group can lose up to M frames">Parity (M)</span><input id="numM" type="number" min="1" max="32" value="2"></div>
     <div class="field"><span class="cap">Format</span><span class="seg"><label title="Optical: the sender shows an announce frame with grid, K, M, file name and checksum before every pass (also in exported videos). With this on, the receiver sets its Format from it and checks the finished file. With it off nothing is announced and both sides need the same values. A-Link: settings and SHA-256 checksum are always in the header; here this switch only decides whether the file name and type are sent too."><input type="checkbox" id="chkAutoFmt" checked><span>RX/TX</span></label></span></div>
     <div class="field"><span class="cap">CBF-Crypt</span><div id="keyWrap" title="Tick the encryption box in About &amp; disclaimer to enable this field"><input id="txtKey" type="password" autocomplete="off" placeholder="public" title="CBF-Crypt (ClaudeBrainFrame Crypt). Sender: empty = public, the file is only scrambled with its random key (anyone with this page can read it). With a key, that random key is protected by it (PBKDF2). Receiver: enter the same key. The longer the key, the safer (short keys can be guessed). The key is never stored."><select id="selKey" hidden title="Saved keys"></select><button id="bKeySave" title="Save this key under a name (stored in plain text in this browser, see About &amp; disclaimer)">&#128190;</button><span id="keyState" class="dim">&#128275; public</span></div></div>
     <div class="field"><span class="cap">Receiver uses</span><span id="fmtActive" class="dim" style="line-height:32px" title="What the receiver decodes with. 🌚 = taken from the sender (RX/TX on, announce frame found), 🌑 = your own Format values.">&ndash;</span></div>
   </div>
-  <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt.</div>
+  <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt. Bigger grids and a K above 64 or an M above 8 need this version on both sides.<span id="fmtCap"></span></div>
 </details>
 
 <!-- ============================ RECEIVE ============================ -->
@@ -1185,7 +1186,7 @@ function annDecode(fmt, lum) {
     if (annKeyCrc(key, p) !== ((p[13] << 8) | p[14])) { if (keyed) return { locked: true, hasKey: true, flip: f }; continue; }
     const pu32 = o => ((p[o] << 24) | (p[o + 1] << 16) | (p[o + 2] << 8) | p[o + 3]) >>> 0;
     const cols = (p[0] << 8) | p[1], K = p[2], M = p[3], N = pu32(4), L = pu32(8);
-    if (cols % ANN_C || K < 1 || K > 64 || M < 1 || M > 8) continue;
+    if (cols % ANN_C || K < 1 || K > 128 || M < 1 || M > 32) continue;
     const rows = cols / ANN_C * ANN_R;
     const S = K + M, g = makeFormat(cols, rows, K, M);
     if (!N || N % S || L > (N / S) * K * g.pay) continue;
@@ -1321,6 +1322,14 @@ const FORMAT_PROFILES = {
   Middle: {
     label: "Middle",
     grid: "192x108", K: 10, M: 2
+  },
+  Large: {
+    label: "Large (320x180)",
+    grid: "320x180", K: 10, M: 2
+  },
+  Huge: {
+    label: "Huge (480x270)",
+    grid: "480x270", K: 12, M: 3
   }
 };
 for (const [id, p] of Object.entries(FORMAT_PROFILES)) {
@@ -1329,6 +1338,30 @@ for (const [id, p] of Object.entries(FORMAT_PROFILES)) {
   $("fmtProfile").appendChild(option);
 }
 
+// ---- Grid: the presets, or "Custom..." with a width. The width is a multiple of 32 (the announce frame is 32 x 18 big cells), the height follows at 16:9.
+const GRID_MIN = 64, GRID_MAX = 960;
+function gridOk(g) { const m = /^(\d+)x(\d+)$/.exec(g); if (!m) return false; const c = +m[1], r = +m[2]; return c % 32 === 0 && c >= GRID_MIN && c <= 1920 && r === c / 32 * 18; }
+function gridValue() {                               // "WxH" of the Grid field
+  if ($("selGrid").value !== "custom") return $("selGrid").value;
+  const w = clamp(Math.round((parseInt($("numGridW").value) || 192) / 32) * 32, GRID_MIN, GRID_MAX);
+  return w + "x" + w / 32 * 18;
+}
+function gridSync() {                                // show the width field for Custom and snap the width to a multiple of 32
+  const cu = $("selGrid").value === "custom"; $("grpGridW").hidden = !cu;
+  if (cu) { const g = gridValue().split("x"); $("numGridW").value = g[0]; $("gridRows").textContent = "\u00d7 " + g[1]; }
+}
+function setGridValue(g) {
+  if (g !== "custom" && [...$("selGrid").options].some(o => o.value === g)) $("selGrid").value = g;
+  else if (gridOk(g) && +g.split("x")[0] <= GRID_MAX) { $("selGrid").value = "custom"; $("numGridW").value = g.split("x")[0]; }
+  else $("selGrid").value = "192x108";
+  gridSync();
+}
+// what the chosen format carries: handy while experimenting with Grid, K and M
+function fmtCapUpdate() {
+  const f = userFmt, dfps = clamp(parseFloat($("numFps").value) || 10, 1, 60), net = f.pay * f.K / f.S, kb = n => n >= 1048576 ? (n / 1048576).toFixed(2) + " MB" : (n / 1024).toFixed(1) + " KB";
+  $("fmtCap").textContent = " " + f.cols + "x" + f.rows + ": " + f.pay + " B per frame, " + Math.round(net) + " B net after parity (" + Math.round(f.K / f.S * 100) + " %), about " + kb(net * dfps) + "/s at " + dfps + " frames/s.";
+}
+$("numFps").addEventListener("input", () => { if (userFmt) fmtCapUpdate(); });
 let fmt, userFmt;   // fmt = what the receiver decodes with (may come from the sender), userFmt = your own Grid / K / M (sender, Test Lab, A-Link)
 function showActiveFmt(auto) {
   const f = fmt;
@@ -1344,23 +1377,23 @@ function applyFormat(auto, selectedProfile, ann) {
     showActiveFmt(true);
     return;
   }
-  const [c, r] = $("selGrid").value.split("x").map(Number);
-  const K = clamp(parseInt($("numK").value) || 8, 1, 64), M = clamp(parseInt($("numM").value) || 2, 1, 8);
+  const [c, r] = gridValue().split("x").map(Number);
+  const K = clamp(parseInt($("numK").value) || 8, 1, 128), M = clamp(parseInt($("numM").value) || 2, 1, 32);
   fmt = userFmt = makeFormat(c, r, K, M);
   $("fmtProfile").value = selectedProfile || "";
-  store.set("fmt", { grid: $("selGrid").value, K, M, profile: selectedProfile || "" });
+  store.set("fmt", { grid: gridValue(), K, M, profile: selectedProfile || "" });
   $("tc").width = c; $("tc").height = r;
   pv.width = c; pv.height = r;
   samplerDirty = true; tpls = beaconTemplates(fmt); beaconCache = {};
   resetReceiver();
-  showActiveFmt(false);
+  showActiveFmt(false); fmtCapUpdate();
   rebuildEnc();
   if (typeof audInfo === "function") audInfo();
 }
 const pv = $("pv"), pvCtx = pv.getContext("2d");
 {
   const f = store.get("fmt", null);
-  if (f) { $("selGrid").value = f.grid; $("numK").value = f.K; $("numM").value = f.M; if (f.profile && FORMAT_PROFILES[f.profile]) $("fmtProfile").value = f.profile;
+  if (f) { setGridValue(f.grid); $("numK").value = f.K; $("numM").value = f.M; if (f.profile && FORMAT_PROFILES[f.profile]) $("fmtProfile").value = f.profile;
     if (!f.profile && !store.get("fmtcustom", null)) store.set("fmtcustom", { grid: f.grid, K: f.K, M: f.M }); }
   else $("fmtProfile").value = "Default";
 }
@@ -1725,7 +1758,7 @@ function onAnnounce(a) {
   const same = a.cols === fmt.cols && a.rows === fmt.rows && a.K === fmt.K && a.M === fmt.M, grid = a.cols + "x" + a.rows;
   let t = "Announce: " + (a.meta ? a.meta.name + ", " : "") + grid + ", K " + a.K + ", M " + a.M + ", " + sizeText(a.L) + ", " + a.N + " frames", cls = "ok";
   if (!same) {
-    if (![...$("selGrid").options].some(o => o.value === grid)) { t += " - this grid is not available here"; cls = "bad"; setStatus("The sender uses " + grid + ", which this page does not offer.", "bad"); }
+    if (!gridOk(grid)) { t += " - this grid is not available here"; cls = "bad"; setStatus("The sender uses " + grid + ", which this page does not offer.", "bad"); }
     else if ($("chkAutoFmt").checked) {
       applyFormat(true, null, a);
       t += " - receiver format set automatically (your Custom values are kept)";
@@ -2080,12 +2113,12 @@ setInterval(() => {
 
 $("fmtProfile").onchange = () => {
   const p = FORMAT_PROFILES[$("fmtProfile").value] || getCustomFmt();
-  $("selGrid").value = p.grid;
+  setGridValue(p.grid);
   $("numK").value = p.K;
   $("numM").value = p.M;
   applyFormat(false, $("fmtProfile").value);
 };
-$("selGrid").onchange = $("numK").onchange = $("numM").onchange = () => { applyFormat(); store.set("fmtcustom", { grid: $("selGrid").value, K: userFmt.K, M: userFmt.M }); };
+$("selGrid").onchange = $("numGridW").onchange = $("numK").onchange = $("numM").onchange = () => { gridSync(); applyFormat(); store.set("fmtcustom", { grid: gridValue(), K: userFmt.K, M: userFmt.M }); };
 $("chkAutoFmt").checked = !!store.get("autofmt", true);
 // ---- CBF-Crypt: switched on only after the user confirmed in About that encryption is allowed where they live.
 // Saved keys are optional and stay in plain text in this browser (said so in About).
@@ -2094,7 +2127,7 @@ let savedKeys = store.get("keys", []); if (!Array.isArray(savedKeys)) savedKeys 
 let keyText = "", keyTimer = 0;
 function showKeyState(msg) {
   const t = $("txtKey").value, weak = PASS && Array.from(t).length < 8;           // protection depends on the length of the key (brute force)
-  $("keyState").textContent = msg || (PASS ? "\uD83D\uDD11 set" + (weak ? " - weak (under 8)" : "") : "\uD83D\uDD13 public");
+  $("keyState").textContent = msg || (PASS ? "\uD83D\uDD11 set" + (weak ? " - (weak < 8)" : "") : "\uD83D\uDD13 public");
   $("keyState").className = !msg && weak ? "bad" : "dim";
 }
 function applyKey() {
