@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "7.3";   // <- the only place to change the version number
+const APP_VERSION = "7.4";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -115,6 +115,13 @@ details.panel .panel-row{margin-top:12px}
 input[type=file]{padding:0 8px;line-height:34px;width:100%;max-width:420px}
 input[type=file]::file-selector-button{margin:5px 10px 5px 0;border:0;border-radius:6px;background:#2a3140;color:var(--txt);padding:5px 12px;cursor:pointer}
 audio{width:100%;max-width:560px}
+video.plv{width:100%;max-width:560px;max-height:50vh;background:#000;border-radius:10px}
+video.plv.aonly{height:54px;background:transparent}
+.plb{padding-top:10px}
+.plb.idle video.plv{display:none}
+.plb:not(.idle) audio.pli{display:none}
+.ft-row.cur{border-color:var(--acc)}
+.ft-row .nm{cursor:pointer}
 #status{margin-top:10px;font-size:13px}
 #tcWrap{background:#222;padding:14px;border-radius:10px;display:flex;justify-content:center;margin-bottom:14px}
 #tcWrap:fullscreen{align-items:center;padding:0;background:#000;margin:0}
@@ -256,7 +263,21 @@ section{position:relative}
   <div class="bar" data-blk="rx-bar" data-lay="w"><i id="barG"></i></div>
 
   <div class="panel" data-blk="rx-player">
-    <audio id="aud" controls></audio>
+    <div id="pBody" class="plb idle">
+      <audio id="audIdle" class="pli" controls></audio>
+      <video id="aud" class="plv aonly" controls playsinline></video>
+      <div id="pStatus" class="dim" style="margin-top:8px">Receiving plays live here. It is also a normal player: open or drop audio / video files.</div>
+      <div class="btnrow" style="margin-top:10px">
+        <button id="pOpen" type="button">Open media&hellip;</button>
+        <button id="pPrev" type="button">Prev</button><button id="pNext" type="button">Next</button>
+        <button id="pRep" type="button" title="What happens at the end of a file: stop at the end of the list / repeat the list / repeat the file">Repeat: off</button>
+        <button id="pShuf" type="button" title="Shuffle plays the list in random order">Shuffle: off</button>
+        <select id="pSpeed" title="Playback speed (not for the live stream)"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+        <button id="pClear" type="button" disabled>Clear list</button>
+      </div>
+      <div class="ft-list" id="pList" style="display:none"></div>
+      <input id="pFiles" type="file" multiple hidden accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.webm,.mp4,.m4v,.mov,.mkv">
+    </div>
     <div class="btnrow" style="margin-top:12px">
       <button id="bPartial" disabled>Save partial</button>
       <button id="bDl" class="primary" disabled>Download</button>
@@ -265,7 +286,7 @@ section{position:relative}
   </div>
   <div class="panel" data-blk="rx-status"><div id="status" class="dim" style="margin:0">&nbsp;</div></div>
   <div class="hint" data-blk="rx-tip" data-lay="w">Tips: with a camera keep the code big and the phone steady, use a low data rate (about 5&ndash;8 frames/s) and avoid reflections.
-  Live play works for MP3 and WebM/Opus streams; other files are saved and, if they are audio, played after the transfer completes.</div>
+  Live play works block by block for MP3, AAC, WAV, WebM (audio and video) and fragmented MP4; other files are saved and, if the browser can play them, played after the transfer completes.</div>
 </section>
 
 <!-- ============================== SEND ============================== -->
@@ -418,6 +439,25 @@ section{position:relative}
     <video id="recVid" playsinline hidden style="width:100%;max-height:45vh;margin-top:10px;background:#000;border-radius:10px"></video>
     <audio id="recAud" controls hidden style="width:100%;margin-top:10px"></audio>
     <div class="btnrow" style="margin-top:10px"><button id="recDl" type="button" disabled>Download</button><button id="recAdd" type="button" disabled>Add to ZIP list</button></div>
+  </div>
+  <div class="panel" data-blk="ft-play">
+    <h2 style="margin:0 0 6px">Player</h2>
+    <p class="dim" style="margin:0 0 12px">The same player as in the Receive tab, here as a plain media player for your own audio and video files (no live stream). Starting one of the two players pauses the other.</p>
+    <div id="pBody2" class="plb idle">
+      <audio id="audIdle2" class="pli" controls></audio>
+      <video id="aud2" class="plv aonly" controls playsinline></video>
+      <div id="pStatus2" class="dim" style="margin-top:8px">Open or drop audio / video files.</div>
+      <div class="btnrow" style="margin-top:10px">
+        <button id="pOpen2" type="button">Open media&hellip;</button>
+        <button id="pPrev2" type="button">Prev</button><button id="pNext2" type="button">Next</button>
+        <button id="pRep2" type="button" title="What happens at the end of a file: stop at the end of the list / repeat the list / repeat the file">Repeat: off</button>
+        <button id="pShuf2" type="button" title="Shuffle plays the list in random order">Shuffle: off</button>
+        <select id="pSpeed2" title="Playback speed"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+        <button id="pClear2" type="button" disabled>Clear list</button>
+      </div>
+      <div class="ft-list" id="pList2" style="display:none"></div>
+      <input id="pFiles2" type="file" multiple hidden accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.webm,.mp4,.m4v,.mov,.mkv">
+    </div>
   </div>
 </section>
 
@@ -898,14 +938,38 @@ function decodeFrame(fmt, lum) {
 // ------------------------------------------------------------ file sniffing
 function sniff(b) {
   const asc = (o, s) => b.length >= o + s.length && [...s].every((c, i) => b[o + i] === c.charCodeAt(0));
-  const bin = { ext: "bin", mime: "application/octet-stream", audio: false, live: null };
+  const find = (s, lim) => { const n = Math.min(b.length, lim || 8192) - s.length; for (let i = 0; i <= n; i++) { let k = 0; while (k < s.length && b[i + k] === s.charCodeAt(k)) k++; if (k === s.length) return i; } return -1; };
+  const hex2 = v => v.toString(16).padStart(2, "0");
+  const bin = { ext: "bin", mime: "application/octet-stream", audio: false, video: false, live: null };
   if (b.length < 4) return bin;
-  if (asc(0, "ID3") || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0)) return { ext: "mp3", mime: "audio/mpeg", audio: true, live: ['audio/mpeg'], seq: true };
-  if (b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) return { ext: "webm", mime: "audio/webm", audio: true, live: ['audio/webm; codecs="opus"', 'audio/webm; codecs="vorbis"'], seq: false };
-  if (asc(0, "OggS")) return { ext: "ogg", mime: "audio/ogg", audio: true, live: null };
-  if (asc(0, "RIFF") && asc(8, "WAVE")) return { ext: "wav", mime: "audio/wav", audio: true, live: null };
-  if (asc(0, "fLaC")) return { ext: "flac", mime: "audio/flac", audio: true, live: null };
-  if (asc(4, "ftyp")) return { ext: "m4a", mime: "audio/mp4", audio: true, live: null };
+  // live = MediaSource types for block by block playback, seq = lost blocks can be skipped (self-synchronising stream),
+  // pcm = streamed through WebAudio, note = why it cannot be streamed, desc = codecs
+  if (asc(0, "ID3") || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0)) {
+    if (!asc(0, "ID3") && ((b[1] >> 1) & 3) === 0) return { ext: "aac", mime: "audio/aac", audio: true, video: false, live: ['audio/aac'], seq: true };   // ADTS: layer bits 00
+    return { ext: "mp3", mime: "audio/mpeg", audio: true, video: false, live: ['audio/mpeg'], seq: true };
+  }
+  if (b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) {
+    if (find("matroska", 64) >= 0) return { ext: "mkv", mime: "video/x-matroska", audio: false, video: true, live: null, note: "MKV cannot be streamed block by block" };
+    const vc = find("V_VP9") >= 0 ? "vp9" : find("V_VP8") >= 0 ? "vp8" : find("V_AV1") >= 0 ? "av01.0.05M.08" : null;
+    const ac = find("A_OPUS") >= 0 ? "opus" : find("A_VORBIS") >= 0 ? "vorbis" : null;
+    if (vc) return { ext: "webm", mime: "video/webm", audio: false, video: true, live: ['video/webm; codecs="' + vc + (ac ? ", " + ac : "") + '"'], seq: false, desc: vc.slice(0, 3) + (ac ? "+" + ac : "") };
+    return { ext: "webm", mime: "audio/webm", audio: true, video: false, live: ac ? ['audio/webm; codecs="' + ac + '"'] : ['audio/webm; codecs="opus"', 'audio/webm; codecs="vorbis"'], seq: false, desc: ac || "" };
+  }
+  if (asc(0, "OggS")) return { ext: "ogg", mime: "audio/ogg", audio: true, video: false, live: null, note: "Ogg cannot be streamed block by block" };
+  if (asc(0, "RIFF") && asc(8, "WAVE")) return { ext: "wav", mime: "audio/wav", audio: true, video: false, live: null, pcm: true, seq: true };
+  if (asc(0, "RIFF") && asc(8, "AVI ")) return { ext: "avi", mime: "video/x-msvideo", audio: false, video: true, live: null, note: "AVI is not supported by most browsers" };
+  if (asc(0, "fLaC")) return { ext: "flac", mime: "audio/flac", audio: true, video: false, live: null, note: "FLAC cannot be streamed block by block" };
+  if (asc(4, "ftyp")) {
+    const m4a = asc(8, "M4A ") || asc(8, "M4B "), mov = asc(8, "qt  "), frag = find("mvex", 262144) >= 0;
+    let live = null, note = "";
+    if (frag) {                                      // fragmented MP4: codecs are read from the init segment
+      const i = find("avcC", 262144), ac = find("mp4a", 262144) >= 0 ? "mp4a.40.2" : find("Opus", 262144) >= 0 ? "opus" : null;
+      if (i >= 0 && i + 8 <= b.length) live = ['video/mp4; codecs="avc1.' + hex2(b[i + 5]) + hex2(b[i + 6]) + hex2(b[i + 7]) + (ac ? ", " + ac : "") + '"'];
+      else if (ac && find("vide", 262144) < 0) live = ['audio/mp4; codecs="' + ac + '"'];
+      else note = "this MP4 codec cannot be streamed block by block";
+    } else note = "an MP4 without fragments (moov / mdat) cannot be streamed block by block";
+    return { ext: m4a ? "m4a" : mov ? "mov" : "mp4", mime: m4a ? "audio/mp4" : mov ? "video/quicktime" : "video/mp4", audio: m4a, video: !m4a, live, seq: false, note };
+  }
   if (b[0] === 0x89 && asc(1, "PNG")) return { ext: "png", mime: "image/png", audio: false, live: null };
   if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return { ext: "jpg", mime: "image/jpeg", audio: false, live: null };
   if (asc(0, "GIF8")) return { ext: "gif", mime: "image/gif", audio: false, live: null };
@@ -1393,7 +1457,7 @@ function resetReceiver() {
   setStatus("Waiting for a code ...");
 }
 function resetLive() {
-  if (live.audio) { live.audio.dispose(); try { aud.pause(); } catch (e) {} aud.removeAttribute("src"); aud.load(); }
+  if (live.audio) { live.audio.dispose(); try { aud.pause(); } catch (e) {} aud.srcObject = null; aud.removeAttribute("src"); aud.load(); plIdle(true); }
   Object.assign(live, { nextG: 0, audio: null, info: null, busy: false, unsupported: false, waitG: -1, waitSince: 0, skipped: 0, ended: false });
 }
 function updateButtons() {
@@ -1716,6 +1780,7 @@ class LiveAudio {
   }
   async init(mime, seq) {
     this.ms = new MediaSource();
+    plIdle(false); this.a.srcObject = null;
     this.a.src = URL.createObjectURL(this.ms);
     await new Promise(r => this.ms.addEventListener("sourceopen", r, { once: true }));
     this.sb = this.ms.addSourceBuffer(mime);
@@ -1766,6 +1831,161 @@ class LiveAudio {
     this.check();
   }
 }
+// ---- live WAV (PCM): decoded block by block with WebAudio and played through a MediaStream, so the player's own controls work
+class LivePcm {
+  constructor(el, preSec) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !window.MediaStream) throw new Error("no WebAudio in this browser");
+    this.a = el; this.pre = preSec; this.label = "WAV"; this.q = []; this.queued = 0; this.playing = false; this.started = false; this.ending = false;
+    this.nextT = 0; this.rem = new Uint8Array(0); this.skip = 0; this.f = null;
+    this.ac = new AC(); this.dest = this.ac.createMediaStreamDestination();
+    plIdle(false); this.a.removeAttribute("src"); this.a.srcObject = this.dest.stream;
+    this.timer = setInterval(() => this.pump(), 200);
+  }
+  header(u8) {                                       // true when the first bytes hold a streamable PCM header
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.length); let o = 12, fmt = null;
+    while (o + 8 <= u8.length) {
+      const id = String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]), sz = dv.getUint32(o + 4, true);
+      if (id === "fmt " && o + 24 <= u8.length) {
+        let tag = dv.getUint16(o + 8, true); if (tag === 0xFFFE && sz >= 40 && o + 34 <= u8.length) tag = dv.getUint16(o + 32, true);
+        fmt = { tag, ch: dv.getUint16(o + 10, true), rate: dv.getUint32(o + 12, true), bits: dv.getUint16(o + 22, true) };
+      } else if (id === "data") {
+        if (!fmt) return false;
+        const ok = ((fmt.tag === 1 && [8, 16, 24, 32].includes(fmt.bits)) || (fmt.tag === 3 && fmt.bits === 32)) && fmt.ch >= 1 && fmt.ch <= 2 && fmt.rate >= 3000 && fmt.rate <= 192000;
+        if (!ok) return false;
+        this.f = fmt; this.bps = fmt.bits / 8; this.fs = this.bps * fmt.ch; this.skip = o + 8; this.label = "WAV " + fmt.bits + "-bit " + (fmt.ch === 1 ? "mono" : "stereo");
+        return true;
+      }
+      o += 8 + sz + (sz & 1);
+    }
+    return false;
+  }
+  push(u8) {
+    if (this.skip) { if (u8.length <= this.skip) { this.skip -= u8.length; return; } u8 = u8.subarray(this.skip); this.skip = 0; }
+    let b = u8; if (this.rem.length) { b = new Uint8Array(this.rem.length + u8.length); b.set(this.rem); b.set(u8, this.rem.length); }
+    const frames = Math.floor(b.length / this.fs); this.rem = b.slice(frames * this.fs);
+    if (frames) this.add(b, frames);
+    this.pump();
+  }
+  add(b, frames) {
+    const f = this.f, ab = this.ac.createBuffer(f.ch, frames, f.rate), dv = new DataView(b.buffer, b.byteOffset, frames * this.fs);
+    for (let c = 0; c < f.ch; c++) {
+      const out = ab.getChannelData(c);
+      for (let i = 0; i < frames; i++) {
+        const o = i * this.fs + c * this.bps;
+        out[i] = f.tag === 3 ? dv.getFloat32(o, true) : f.bits === 8 ? (dv.getUint8(o) - 128) / 128 : f.bits === 16 ? dv.getInt16(o, true) / 32768
+          : f.bits === 24 ? (dv.getUint8(o) | dv.getUint8(o + 1) << 8 | dv.getInt8(o + 2) << 16) / 8388608 : dv.getInt32(o, true) / 2147483648;
+      }
+    }
+    this.q.push(ab); this.queued += ab.duration;
+  }
+  gap(bytes) {                                       // a lost group: silence of the same length keeps the timing
+    const frames = Math.floor(bytes / this.fs);
+    if (frames > 0) { const ab = this.ac.createBuffer(this.f.ch, frames, this.f.rate); this.q.push(ab); this.queued += ab.duration; }
+  }
+  end() { this.ending = true; this.pump(); }
+  ahead() { return this.playing ? Math.max(0, this.nextT - this.ac.currentTime) : this.queued; }
+  pump() {
+    if (!this.f) return;
+    const now = this.ac.currentTime;
+    if (!this.playing && this.q.length && (this.queued >= this.pre || this.ending)) {
+      this.playing = true; this.nextT = now + 0.15; this.ac.resume().catch(() => {});
+      if (!this.started) { this.started = true; this.a.play().catch(() => {}); }
+      setStatus("Live: playing " + this.label + " while receiving", "ok");
+    }
+    if (this.playing) {
+      while (this.q.length) {
+        const ab = this.q.shift(), s = this.ac.createBufferSource(); s.buffer = ab; s.connect(this.dest);
+        this.nextT = Math.max(this.nextT, now); s.start(this.nextT); this.nextT += ab.duration;
+      }
+      this.queued = 0;
+      if (!this.ending && this.pre > 0 && this.nextT - now < 0.05) { this.playing = false; setStatus("Live: buffer ran dry, refilling 0.0 / " + this.pre + " s ...", "ok"); }
+    } else if (!this.started) setStatus("Live: buffering " + this.queued.toFixed(1) + " / " + this.pre + " s before playback starts ...", "ok");
+  }
+  statusText() {
+    const ahead = this.ahead().toFixed(1);
+    if (!this.started) return "pre-buffering " + ahead + " / " + this.pre + " s";
+    if (!this.playing && !this.ending) return "buffer ran dry, refilling " + ahead + " / " + this.pre + " s";
+    return "audio buffered " + ahead + " s";
+  }
+  dispose() { clearInterval(this.timer); try { this.a.pause(); } catch (e) {} this.a.srcObject = null; try { this.ac.close(); } catch (e) {} }
+}
+
+// ---- Player module: a class, used twice - in the Receive tab (also plays the live stream) and in Toolz (plain media player)
+// Ids of the second instance carry the suffix "2" (aud2, pBody2, ...). Starting one player pauses the other.
+function plNextIdx(cur, n, rep, shuf, rnd) {         // index after cur, -1 at the end of the list
+  if (!n) return -1;
+  if (shuf) { if (n === 1) return rep ? 0 : -1; let k; do { k = Math.floor(rnd() * n); } while (k === cur); return k; }
+  return cur + 1 < n ? cur + 1 : rep ? 0 : -1;
+}
+class MediaPlayer {
+  constructor(sfx, isLive) {
+    this.isLive = isLive; this.items = []; this.i = -1; this.rep = 0; this.shuf = false; this.url = null;   // rep: 0 off, 1 all, 2 one
+    const g = this.g = id => $(id + sfx), el = this.el = g("aud");
+    (MediaPlayer.all = MediaPlayer.all || []).push(this);
+    el.addEventListener("play", () => { for (const o of MediaPlayer.all) if (o !== this) o.el.pause(); });
+    el.addEventListener("loadedmetadata", () => el.classList.toggle("aonly", !el.videoWidth));
+    el.addEventListener("error", () => { if (this.own()) { const c = el.error; this.msg("This browser cannot play " + (this.items[this.i] ? this.items[this.i].name : "this file") + (c && c.code === 4 ? " (format or codec not supported)." : "."), "bad"); } });
+    el.addEventListener("ended", () => {
+      if (!this.own()) return;
+      if (this.rep === 2) { el.currentTime = 0; el.play().catch(() => {}); return; }
+      const k = plNextIdx(this.i, this.items.length, this.rep === 1, this.shuf, Math.random);
+      if (k >= 0) this.play(k); else this.msg("End of the list.");
+    });
+    g("pOpen").onclick = () => { g("pFiles").value = ""; g("pFiles").click(); };
+    g("pFiles").onchange = e => { const fs = Array.from(e.target.files); if (fs.length) this.add(fs); };
+    g("pBody").ondragover = e => e.preventDefault();
+    g("pBody").ondrop = e => { e.preventDefault(); const fs = Array.from(e.dataTransfer.files); if (fs.length) this.add(fs); };
+    g("pNext").onclick = () => { const k = plNextIdx(this.i, this.items.length, true, this.shuf, Math.random); if (k >= 0) this.play(k); };
+    g("pPrev").onclick = () => {
+      if (!this.items.length) return;
+      if (this.own() && el.currentTime > 3) { el.currentTime = 0; return; }
+      this.play(this.shuf ? plNextIdx(this.i, this.items.length, true, true, Math.random) : this.i > 0 ? this.i - 1 : this.items.length - 1);
+    };
+    g("pRep").onclick = () => { this.rep = (this.rep + 1) % 3; g("pRep").textContent = "Repeat: " + ["off", "all", "one"][this.rep]; };
+    g("pShuf").onclick = () => { this.shuf = !this.shuf; g("pShuf").textContent = "Shuffle: " + (this.shuf ? "on" : "off"); };
+    g("pSpeed").onchange = () => { el.defaultPlaybackRate = el.playbackRate = +g("pSpeed").value || 1; };
+    g("pClear").onclick = () => { this.items = []; this.i = -1; this.render(); this.msg("List cleared."); };
+  }
+  msg(t, cls) { this.g("pStatus").textContent = t; this.g("pStatus").className = cls || "dim"; }
+  idle(on) { this.g("pBody").classList.toggle("idle", on); }   // idle: the plain audio player is shown (looks like the audio pill); once media is loaded the video element takes over
+  own() { return !!(this.url && this.el.currentSrc === this.url); }
+  stopLive() { if (this.isLive && live.audio) { live.audio.dispose(); live.audio = null; live.unsupported = true; live.ended = true; } }
+  liveStart() { if (this.url) { URL.revokeObjectURL(this.url); this.url = null; } this.i = -1; this.render(); this.msg("Playing the live stream."); }   // the live stream takes over the player
+  render() {
+    const fr = document.createDocumentFragment();
+    this.items.forEach((f, i) => {
+      const r = document.createElement("div"), nm = document.createElement("span"), sz = document.createElement("span"), x = document.createElement("button");
+      r.className = "ft-row" + (i === this.i ? " cur" : ""); nm.className = "nm"; nm.textContent = f.name; nm.title = f.name; nm.onclick = () => this.play(i);
+      sz.className = "sz"; sz.textContent = ftSize(f.size); x.textContent = "\u00d7"; x.title = "Remove from the list";
+      x.onclick = () => { this.items.splice(i, 1); if (i < this.i) this.i--; else if (i === this.i) this.i = -1; this.render(); };
+      r.append(nm, sz, x); fr.appendChild(r);
+    });
+    this.g("pList").replaceChildren(fr); this.g("pList").style.display = this.items.length ? "" : "none"; this.g("pClear").disabled = !this.items.length;
+  }
+  play(i, auto) {
+    if (i < 0 || i >= this.items.length) return;
+    this.stopLive();
+    const f = this.items[i], el = this.el; this.i = i;
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = URL.createObjectURL(f);
+    this.idle(false); el.pause(); el.srcObject = null; el.src = this.url; el.defaultPlaybackRate = el.playbackRate = +this.g("pSpeed").value || 1;
+    this.render(); this.msg((auto === false ? "Loaded " : "Playing ") + f.name + " (" + ftSize(f.size) + ")");
+    if (auto !== false) el.play().catch(err => { if (err.name === "AbortError") return; this.msg(err.name === "NotAllowedError" ? "Press play to start " + f.name + "." : "Cannot play " + f.name + ": " + err.message, err.name === "NotAllowedError" ? "dim" : "bad"); });
+  }
+  add(files, o) {                                    // o.play: start the first new file (default yes), o.auto: really press play
+    o = o || {}; const first = this.items.length;
+    for (const f of files) this.items.push(f);
+    this.render();
+    if (o.play !== false && files.length) this.play(first, o.auto);
+  }
+}
+const PLM = new MediaPlayer("", true), PLT = new MediaPlayer("2", false);   // Receive (live) and Toolz
+function plIdle(on) { PLM.idle(on); }
+function plAdd(files, o) { PLM.add(files, o); }
+function plOwn() { return PLM.own(); }
+function plLiveStart() { PLM.liveStart(); }
+
 const preSec = () => clamp(parseFloat($("numPre").value) || 0, 0, 120);
 async function liveTick() {
   if (mode() !== "live" || !asm || !asm.N || live.busy || live.unsupported || live.ended) return;
@@ -1776,11 +1996,11 @@ async function liveTick() {
       const g = live.nextG;
       let r = asm.groupReady(g) ? asm.recoverGroup(g) : null;
       if (!r) {
-        // MP3 can resync, so a hopeless group is skipped after a few seconds; WebM must wait for the next pass
+        // MP3 / AAC can resync and WAV gets silence, so a hopeless group is skipped after a few seconds; WebM and MP4 must wait for the next pass
         const later = [1, 2, 3].some(k => g + k < asm.G && asm.groupReady(g + k));
         if (live.info && live.info.seq && later) {
           if (live.waitG !== g) { live.waitG = g; live.waitSince = performance.now(); }
-          if (performance.now() - live.waitSince > 3000) { live.skipped++; live.nextG++; continue; }
+          if (performance.now() - live.waitSince > 3000) { if (live.audio && live.audio.gap) live.audio.gap(Math.min(asm.L, (g + 1) * K * pay) - g * K * pay); live.skipped++; live.nextG++; continue; }
         }
         break;
       }
@@ -1789,10 +2009,20 @@ async function liveTick() {
       r.data.forEach((p, i) => { const o = i * pay; if (o < chunk.length) chunk.set(p.subarray(0, Math.min(pay, chunk.length - o)), o); });
       if (g === 0 && !live.audio) {
         const info = sniff(chunk);
-        const mime = info.live && window.MediaSource ? info.live.find(m => MediaSource.isTypeSupported(m)) : null;
-        if (!mime) { live.unsupported = true; setStatus("This file type (" + info.ext + ") cannot be played live. It will be saved, and played after the transfer if it is audio."); break; }
-        live.info = info; live.audio = new LiveAudio(aud, preSec()); live.audio.label = info.ext.toUpperCase();
-        await live.audio.init(mime, info.seq);
+        let eng = null, why = info.note || "";
+        try {
+          if (info.pcm) {                            // WAV: WebAudio
+            const e = new LivePcm(aud, preSec());
+            if (e.header(chunk)) eng = e; else { e.dispose(); plIdle(true); why = "this WAV needs 8 / 16 / 24 / 32-bit PCM or float, mono or stereo"; }
+          } else {                                   // MP3, AAC, WebM, fragmented MP4: MediaSource
+            const mime = info.live && window.MediaSource ? info.live.find(m => MediaSource.isTypeSupported(m)) : null;
+            if (mime) { eng = new LiveAudio(aud, preSec()); await eng.init(mime, info.seq); }
+            else if (info.live) why = "this browser cannot stream " + info.live[0].split(";")[0];
+          }
+        } catch (err) { if (eng) { eng.dispose(); try { aud.removeAttribute("src"); aud.load(); } catch (e2) {} plIdle(true); } eng = null; why = err.message; }
+        if (!eng) { live.unsupported = true; setStatus("Live: " + info.ext + " cannot be streamed" + (why ? " (" + why + ")" : "") + ". It is saved and, if the browser can play it, played after the transfer."); break; }
+        eng.label = (info.ext.toUpperCase() + (info.desc ? " " + info.desc : "")).trim();
+        live.info = info; live.audio = eng; plLiveStart();
       }
       if (!live.audio) break;
       live.audio.push(chunk);
@@ -1817,10 +2047,8 @@ function checkComplete() {
   const info = sniff(r.bytes), v = verifyMeta(r.bytes, fp.ann && fp.ann.meta, fp.ann ? fp.ann.L : undefined);
   result = { bytes: r.bytes, info, fixed: r.fixed, name: v.name };
   setStatus("Complete: " + r.bytes.length + " bytes (" + info.ext + "), " + r.fixed + " frames rebuilt by error correction." + v.text, v.ok === false ? "bad" : "ok");
-  if (info.audio && !live.audio) {
-    resultUrl = URL.createObjectURL(new Blob([r.bytes], { type: info.mime }));
-    aud.src = resultUrl;
-    if (mode() === "live") aud.play().catch(() => {});
+  if (info.audio || info.video) {                    // the received file joins the player list; it plays unless it was already played live or the user is listening to something else
+    plAdd([new File([r.bytes], v.name || "received." + info.ext, { type: info.mime })], { play: !live.audio && !(!aud.paused && plOwn()), auto: mode() === "live" });
   }
   if (mode() === "save") download(r.bytes, v.name || "received." + info.ext, info.mime);
   updateButtons();
@@ -3141,7 +3369,7 @@ $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("re
 
 // ===== collapsible boxes: every plain panel becomes a <details>; open / closed is remembered per box
 (function () {
-  const T = { "rx-src": "Source", "rx-player": "Player", "rx-status": "Status", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "tx-video": "Video export", "a-make": "Create audio", "a-recv": "Receive audio",
+  const T = { "rx-src": "Source", "rx-player": "Player", "rx-status": "Status", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "ft-play": "Player", "tx-video": "Video export", "a-make": "Create audio", "a-recv": "Receive audio",
     "a-live": "Live input", "a-how": "How it works", "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   document.querySelectorAll("div.panel[data-blk]").forEach(p => {
     const id = p.dataset.blk, d = document.createElement("details"), sm = document.createElement("summary");
@@ -3160,7 +3388,7 @@ $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("re
 // position, so nothing jumps around any more when the video window, a status text or a field changes size.
 (function () {
   const NAMES = { fmt: "Format", "rx-src": "Source", "rx-stage": "Video", "rx-tools": "Tools", "rx-view": "Scanner view", "rx-stats": "Stats", "rx-bar": "Progress",
-    "rx-player": "Player", "rx-status": "Status", "rx-tip": "Tips", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "tx-code": "Code", "tx-video": "Video export", "tx-tip": "Tip",
+    "rx-player": "Player", "rx-status": "Status", "rx-tip": "Tips", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "ft-play": "Player", "tx-code": "Code", "tx-video": "Video export", "tx-tip": "Tip",
     "a-make": "Create audio", "a-set": "A-Link settings", "a-recv": "Receive audio", "a-how": "How it works", "a-live": "Live input",
     "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   try { localStorage.removeItem("bvc_layout"); } catch (e) {}          // old format (offsets), no longer valid

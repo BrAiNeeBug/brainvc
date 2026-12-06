@@ -1,8 +1,8 @@
-# BrAiNVC `v7.3`
+# BrAiNVC `v7.4`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally protected with a password.
 
-[![Web v7.3](https://img.shields.io/badge/Web_v7.3-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![Web v7.4](https://img.shields.io/badge/Web_v7.4-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
 [![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
@@ -11,7 +11,7 @@
 > **Please use the web version v7.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
 
-**Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [Toolz](#️-toolz-zip-and-record) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
+**Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [Player](#-player-live-and-standalone) · [Toolz](#️-toolz-zip-and-record) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
 
 ---
 
@@ -28,7 +28,8 @@
 - **File name + verification** – the announced file name (with extension) is shown while receiving and used for the download. When the file is complete, its SHA-256 is compared with the announced one: *SHA-256 matches* or a red *does NOT match* warning. Names from the air are sanitised (no paths or special characters); names longer than 27 bytes are shortened, the extension stays
 - **Format profiles** – ready-made Grid / K / M presets (*VideoHS / MaxK*, *AudioHS / MaxK*) as a starting point; change the values afterwards and the profile switches to *Custom / manual*, which remembers your own values. The selected profile is remembered
 - **Test Lab** – repeatable **Transport Tests** (Optic loopback and A-Link modem, optionally through a real video or audio codec) with 1 / 10 / 100 MB test data, several runs, a bit-exact integrity check and CSV / JSON export, plus **Input Tests** for a real microphone or tab-audio input. The Transport Tests need no camera, microphone or second device
-- **Toolz (ZIP + Record)** – the **Toolz** tab packs several files into one ZIP, unpacks ZIPs again and records audio or video from the microphone / camera, completely in the browser (nothing is uploaded) and without loading the files into memory. The last packed ZIP or recording is offered by both Send tabs (**Use packed ZIP** / **Use recording**), so a phone without a ZIP function can bundle files and send them in one go. Details in [Toolz](#️-toolz-zip-and-record)
+- **Toolz (ZIP, Record + Player)** – the **Toolz** tab packs several files into one ZIP, unpacks ZIPs again and records audio or video from the microphone / camera and plays media files with its own [player](#-player-live-and-standalone), completely in the browser (nothing is uploaded) and without loading the files into memory. The last packed ZIP or recording is offered by both Send tabs (**Use packed ZIP** / **Use recording**), so a phone without a ZIP function can bundle files and send them in one go. Details in [Toolz](#️-toolz-zip-and-record)
+- **Player (live + standalone)** – one built-in player plays **audio and video**: live while a file is still being received (block by block, depending on the file type) and as a normal media player with a playlist for your own files. Details in [Player](#-player-live-and-standalone)
 - **Simple navigation** – a header switch picks **Optical**, **Audio** (A-Link), the **Lab** (Test Lab) or **Toolz** (ZIP and record). On the Optical, Audio and Lab pages the **Format bar** is the same: Profile, Grid, K, M, **RX/TX**, **CBF-Crypt** and "Receiver uses", with **Reset tab** and **Receive / Send** in its title bar. Works well on a phone too
 - **Collapsible boxes** – every box can be folded away, and BrAiNVC remembers which ones are open
 - **Fast** – the data rate can be as high as the video frame rate, e.g. a 30 fps video carrying 30 data frames per second
@@ -84,9 +85,30 @@ A-Link uses the same frames, CRC16 and Reed-Solomon recovery as the optical link
 - **Live input:** pick *Microphone / line in* or *Screen or tab audio* (tick "Share tab audio" in the browser dialog) and press *Start listening*. Start the receiver before the sender, because the preamble at the beginning is needed. Echo cancellation, noise suppression and auto gain are switched off. You see level, spectrum with the tone positions, the link settings read from the header, good / bad frames, Reed-Solomon progress, the tracked clock offset between the two devices and the raw bytes of the last frames. *Keep recording* lets you save the capture as WAV. Over the air use low rates (about 600–1200 baud, 2 tones).
 
 
+## 🎬 Player (live and standalone)
+
+The player in the **Receive** tab is one module for two jobs: it plays a file **while it is still being received**, and it works as a **normal media player** without receiving anything first. It is one video element, so audio and video both work.
+
+**Live while receiving.** The receiver rebuilds the file group by group (a group is the unit of Reed-Solomon recovery) and feeds each finished group to the player in order. How it reacts to a missing group depends on the file type:
+
+| File type | Live? | If a group is missing |
+|---|---|---|
+| MP3, AAC (ADTS) | yes | skipped after about 3 s (the stream resynchronises) |
+| WAV (8 / 16 / 24-bit PCM or float, mono / stereo) | yes | silence of the same length, so the timing stays right |
+| WebM (VP8 / VP9 / AV1 with Opus / Vorbis, audio or video) | yes | waits for the next pass (a WebM cannot skip data) |
+| Fragmented MP4 / M4A (H.264 + AAC) | yes | waits for the next pass |
+| ordinary MP4 / MOV, Ogg, FLAC, MKV, AVI | no | saved, and played after the transfer if the browser can play it |
+
+- The **pre-buffer** field sets how many seconds are collected before playback starts; if the buffer runs dry the player pauses and refills it, so it does not stutter. The status line shows which codec is streamed and, for files that cannot be streamed, why.
+- The codecs are read from the first group, so a file is streamed with the right settings (for example VP9 + Opus, or the H.264 profile and level).
+- A finished transfer is added to the player list. It starts playing only if it was not already played live and you are not listening to something else.
+- The live stream needs the browser's MediaSource (MP3, AAC, WebM, MP4) or WebAudio (WAV). iPhone Safari has no classic MediaSource, so there only WAV streams live and everything else plays after the transfer.
+
+**As a normal player.** *Open media…* (or drag and drop files onto the player) builds a list: click a name to play it. *Prev* / *Next*, *Repeat* (off / all / one), *Shuffle* and a speed selector (0.5x to 2x) are there, and × removes a file. What plays depends on the browser: MP4 (H.264 / AAC), WebM, MP3, M4A, AAC, WAV, FLAC and Ogg / Opus are usual; MKV, AVI and some HEVC files are not. A file the browser cannot play gives a clear message instead of a black picture. The same player is also in the **Toolz** tab as a second, independent instance (own list, no live stream); starting one of the two players pauses the other.
+
 ## 🗜️ Toolz (ZIP and record)
 
-The **Toolz** tab works on its own, without the data link: it is a small ZIP packer and unpacker that runs entirely in your browser.
+The **Toolz** tab works on its own, without the data link: it is a small ZIP packer and unpacker that runs entirely in your browser. It also holds a **Record** box (below) and a **Player** (see the Player section above).
 
 **Pack ZIP**
 - *Add files…* can be used several times (handy on a phone, where the picker shows one folder at a time); *Add folder…* (desktop browsers) and drag & drop work too. Single entries can be removed with ×, *Clear* empties the list.
@@ -146,7 +168,7 @@ Press the **🪛** button in the header, then drag a box to move it or drag its 
 
 | Part | Purpose |
 |---|---|
-| `brainvc.html` | Web edition v7 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, Toolz (ZIP, record), Test Lab. |
+| `brainvc.html` | Web edition v7 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, audio / video player, Toolz (ZIP, record), Test Lab. |
 | `old/` | Older versions: **v6.4** (last version without CBF-Crypt scrambling), **v4.0** (16-bit frame counter) and **v2** (including the runtime live-scanner you can try out). Use them to read material made with those versions. |
 
 ---
