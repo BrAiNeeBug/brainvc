@@ -19,7 +19,7 @@
 - **Encode** a file into pixel frames (header, CRC16, Reed-Solomon error correction)
 - **Show** the frames on a screen or **export** them as a video file
 - **Scan** them back live from a screen, a video file or a camera
-- **CBF-Crypt** – every file is scrambled with its own random key, so **the same file never produces the same video twice**. An optional password protects that key (PBKDF2). Details in [CBF-Crypt](#-cbf-crypt-scrambling--key)
+- **CBF-Crypt** – every file is scrambled with its own random key, so **the same file never produces the same video twice** and you cannot tell from the noise what is being sent. An optional password protects that key (PBKDF2). Details in [CBF-Crypt](#-cbf-crypt-scrambling--key)
 - **A-Link** – the same frames as sound: create **WAV, MP3 or WebM/Opus** files and read them back
 - **A-Link live input** – listen through a **microphone** (webcam mics included) or the **audio of a shared screen / tab** and decode while it arrives: level, spectrum, raw frame bytes (hex), frame counters and clock tracking. No sound is played back
 - **Small videos** – the Auto bitrate adapts to the data rate, so video files stay small
@@ -55,6 +55,7 @@
 **1. Every file is scrambled – always, with or without a key**
 - A new random 32-bit key is made for every file or video. Every frame derives its own seed from it and carries that seed in the clear (the first 4 bytes = 32 cells of the frame).
 - With the seed the receiver rebuilds, for that frame only, a **cell shuffle** and a **whitening mask**. Header, payload and CRC of the frame sit inside the scrambled part, so the picture looks like noise and **every video looks different** – even for the same file and the same settings. (Think of the analog pay-TV scrambling of the old days.)
+- **Why:** without the scrambling the structure of the file shines through the signal. Before CBF-Crypt, an MP3 inside the stream could be recognised as music in the noise (patterns of the audio data were visible / audible in the picture or sound). Now the data looks and sounds like random noise, whatever the file is, so you cannot see or hear what is running.
 - Because every frame is self-contained, a receiver can start at any frame, no announce frame needed.
 - The announce frame and the A-Link header carry the random key in the clear and scramble everything else (grid, K, M, size, file name, checksum) with it.
 - Cost: 4 bytes per frame (about 0.15 % of the capacity at 192×108).
