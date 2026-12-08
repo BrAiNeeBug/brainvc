@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "7.5";   // <- the only place to change the version number
+const APP_VERSION = "7.6";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -61,6 +61,9 @@ input:disabled,select:disabled{opacity:.4;cursor:default}
 #keyWrap{display:flex;align-items:center;gap:6px}
 #keyWrap.off{cursor:pointer}#keyWrap.off>*{pointer-events:none}
 #selKey{width:20px}
+#txtKey.weak,#txtKey.weak:hover{border-color:var(--bad)}
+#profWrap{display:flex;align-items:center;gap:6px}
+#bProfSave,#bProfDel{padding:0 6px}
 #bKeySave{padding:0 6px}
 #keyList .krow{display:flex;align-items:center;gap:10px;margin:4px 0}
 #keyList .krow button{height:28px;padding:0 10px;font-size:12.5px}
@@ -190,14 +193,14 @@ section{position:relative}
     <nav class="seg" id="subNav"><button id="tabRx" class="on">Receive</button><button id="tabTx">Send</button></nav></summary>
   <div class="panel-row">
     <div class="field"><span class="cap">Profile</span>
-      <select id="fmtProfile"><option value="">Custom / manual</option></select></div>
+      <span id="profWrap"><select id="fmtProfile"><option value="">Custom / manual</option></select><button id="bProfSave" title="Save the current Grid, K and M as a profile. Use the name of an existing profile to overwrite it.">&#128190;</button><button id="bProfDel" title="Delete the selected profile (original profiles come back with Reset profiles on the About page)">&#128465;</button></span></div>
     <div class="field"><span class="cap">Grid (cells)</span>
       <select id="selGrid"><option>96x54</option><option>128x72</option><option>160x90</option><option selected>192x108</option><option>256x144</option><option>320x180</option><option>384x216</option><option>480x270</option><option>512x288</option><option value="custom">Custom&hellip;</option></select></div>
     <div class="field" id="grpGridW" hidden><span class="cap" title="Grid width in cells, a multiple of 32 (the announce frame needs it). The height follows at 16:9.">Width (cells)</span><span style="display:flex;gap:8px;align-items:center"><input id="numGridW" type="number" min="64" max="960" step="32" value="192" style="width:90px"><span id="gridRows" class="dim"></span></span></div>
     <div class="field"><span class="cap" title="Data frames per group (K), 1 to 128">Data (K)</span><input id="numK" type="number" min="1" max="128" value="8"></div>
     <div class="field"><span class="cap" title="Parity frames per group (M), 1 to 32: a group can lose up to M frames">Parity (M)</span><input id="numM" type="number" min="1" max="32" value="2"></div>
     <div class="field"><span class="cap">Format</span><span class="seg"><label title="Optical: the sender shows an announce frame with grid, K, M, file name and checksum before every pass (also in exported videos). With this on, the receiver sets its Format from it and checks the finished file. With it off nothing is announced and both sides need the same values. A-Link: settings and SHA-256 checksum are always in the header; here this switch only decides whether the file name and type are sent too."><input type="checkbox" id="chkAutoFmt" checked><span>RX/TX</span></label></span></div>
-    <div class="field"><span class="cap">CBF-Crypt</span><div id="keyWrap" title="Tick the encryption box in About &amp; disclaimer to enable this field"><input id="txtKey" type="password" autocomplete="off" placeholder="public" title="CBF-Crypt (ClaudeBrainFrame Crypt). Sender: empty = public, the file is only scrambled with its random key (anyone with this page can read it). With a key, that random key is protected by it (PBKDF2). Receiver: enter the same key. The longer the key, the safer (short keys can be guessed). The key is never stored."><select id="selKey" hidden title="Saved keys"></select><button id="bKeySave" title="Save this key under a name (stored in plain text in this browser, see About &amp; disclaimer)">&#128190;</button><span id="keyState" class="dim">&#128275; public</span></div></div>
+    <div class="field"><span class="cap">CBF-Crypt</span><div id="keyWrap" title="Tick the encryption box in About &amp; disclaimer to enable this field"><input id="txtKey" type="password" autocomplete="off" placeholder="public" title="CBF-Crypt (ClaudeBrainFrame Crypt). Sender: empty = public, the file is only scrambled with its random key (anyone with this page can read it). With a key, that random key is protected by it (PBKDF2). Receiver: enter the same key. The longer the key, the safer (short keys can be guessed). The key is never stored."><select id="selKey" hidden title="Saved keys"></select><button id="bKeySave" title="Save this key under a name (stored in plain text in this browser, see About &amp; disclaimer)">&#128190;</button><span id="keyState" class="dim"></span></div></div>
     <div class="field"><span class="cap">Receiver uses</span><span id="fmtActive" class="dim" style="line-height:32px" title="What the receiver decodes with. 🌚 = taken from the sender (RX/TX on, announce frame found), 🌑 = your own Format values.">&ndash;</span></div>
   </div>
   <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt. Bigger grids and a K above 64 or an M above 8 need this version on both sides.<span id="fmtCap"></span></div>
@@ -556,6 +559,8 @@ section{position:relative}
     <h2>Settings</h2>
     <p class="dim" style="margin-bottom:12px">Everything you set is remembered in this browser. <b>Reset settings</b> brings back the defaults of all tabs (the Format box has its own <b>Reset tab</b> for just the tab you are on). Defaults: grid 192&times;108, K = 8, M = 2, 15 data frames/s, 3 s beacon, 60 fps video, 5 s live pre-buffer, A-Link profile WAV max. Your box layout is not touched.</p>
     <button id="bResetAll2" class="danger">Reset settings</button>
+    <p class="dim" style="margin:16px 0 12px">Format profiles: the &#128190; and &#128465; buttons next to <b>Profile</b> in the Format box save the current Grid / K / M under a name (an existing name is overwritten, also the original ones) or delete the selected profile. They are kept by <b>Reset settings</b>. <b>Reset profiles</b> brings back exactly the profiles of the website: your own are deleted, deleted ones return, changed ones are restored.</p>
+    <button id="bProfReset" class="danger">Reset profiles</button>
     <p class="dim" style="margin:16px 0 12px">The box layout (the 🪛 button in the header) is reset separately and keeps all your settings. While editing, <b>Undo changes</b> only takes back that edit session.</p>
     <button id="bResetLayout2" class="danger">Reset layout</button>
   </div>
@@ -1310,7 +1315,7 @@ const store = {
 // ---- format settings
 // Add profiles here: give each one a unique key, a label, and Grid / K / M values.
 // The profile is only a preset. You can still edit all three values afterwards.
-const FORMAT_PROFILES = {
+const FORMAT_PROFILES_DEFAULT = {   // the profiles of the website
   Default: {
     label: "Default",
     grid: "192x108", K: 8, M: 2
@@ -1336,11 +1341,30 @@ const FORMAT_PROFILES = {
     grid: "480x270", K: 15, M: 3
   }
 };
-for (const [id, p] of Object.entries(FORMAT_PROFILES)) {
-  const option = document.createElement("option");
-  option.value = id; option.textContent = p.label;
-  $("fmtProfile").appendChild(option);
+// Your changes are stored in "bvc_profiles": { id: {label, grid, K, M} } = own or overwritten profile, { id: null } = deleted original.
+// FORMAT_PROFILES is what the select shows: the originals above with those changes applied. "Reset profiles" (About) removes the changes.
+const FORMAT_PROFILES = {};
+const profOv = () => { const o = store.get("profiles", {}); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; };
+const profValid = p => p && typeof p.label === "string" && p.label && /^\d+x\d+$/.test(p.grid) && p.K >= 1 && p.K <= 128 && p.M >= 1 && p.M <= 32;
+function buildProfiles() {
+  const ov = profOv(), cur = $("fmtProfile").value, sel = $("fmtProfile");
+  for (const k of Object.keys(FORMAT_PROFILES)) delete FORMAT_PROFILES[k];
+  for (const [id, p] of Object.entries(FORMAT_PROFILES_DEFAULT)) {
+    if (ov[id] === null) continue;
+    FORMAT_PROFILES[id] = profValid(ov[id]) ? { label: ov[id].label, grid: ov[id].grid, K: ov[id].K, M: ov[id].M } : { ...p };
+  }
+  for (const [id, p] of Object.entries(ov)) if (!(id in FORMAT_PROFILES_DEFAULT) && profValid(p)) FORMAT_PROFILES[id] = { label: p.label, grid: p.grid, K: p.K, M: p.M };
+  while (sel.options.length > 1) sel.remove(1);
+  for (const [id, p] of Object.entries(FORMAT_PROFILES)) {
+    const option = document.createElement("option");
+    option.value = id; option.textContent = p.label;
+    sel.appendChild(option);
+  }
+  sel.value = FORMAT_PROFILES[cur] ? cur : "";
+  syncProfBtns();
 }
+function syncProfBtns() { $("bProfDel").disabled = !FORMAT_PROFILES[$("fmtProfile").value]; }
+buildProfiles();
 
 // ---- Grid: the presets, or "Custom..." with a width. The width is a multiple of 32 (the announce frame is 32 x 18 big cells), the height follows at 16:9.
 const GRID_MIN = 64, GRID_MAX = 960;
@@ -1384,7 +1408,7 @@ function applyFormat(auto, selectedProfile, ann) {
   const [c, r] = gridValue().split("x").map(Number);
   const K = clamp(parseInt($("numK").value) || 8, 1, 128), M = clamp(parseInt($("numM").value) || 2, 1, 32);
   fmt = userFmt = makeFormat(c, r, K, M);
-  $("fmtProfile").value = selectedProfile || "";
+  $("fmtProfile").value = selectedProfile || ""; syncProfBtns();
   store.set("fmt", { grid: gridValue(), K, M, profile: selectedProfile || "" });
   $("tc").width = c; $("tc").height = r;
   pv.width = c; pv.height = r;
@@ -1399,10 +1423,12 @@ const pv = $("pv"), pvCtx = pv.getContext("2d");
   const f = store.get("fmt", null);
   if (f) { setGridValue(f.grid); $("numK").value = f.K; $("numM").value = f.M; if (f.profile && FORMAT_PROFILES[f.profile]) $("fmtProfile").value = f.profile;
     if (!f.profile && !store.get("fmtcustom", null)) store.set("fmtcustom", { grid: f.grid, K: f.K, M: f.M }); }
-  else $("fmtProfile").value = "Default";
+  else if (FORMAT_PROFILES.Default) { const d = FORMAT_PROFILES.Default; setGridValue(d.grid); $("numK").value = d.K; $("numM").value = d.M; $("fmtProfile").value = "Default"; }
+  else $("fmtProfile").value = "";
+  syncProfBtns();
 }
 // the Custom profile keeps its own Grid / K / M: manual edits are saved there and come back when Custom is selected again (default = Default profile)
-const getCustomFmt = () => store.get("fmtcustom", null) || { grid: FORMAT_PROFILES.Default.grid, K: FORMAT_PROFILES.Default.K, M: FORMAT_PROFILES.Default.M };
+const getCustomFmt = () => store.get("fmtcustom", null) || { grid: FORMAT_PROFILES_DEFAULT.Default.grid, K: FORMAT_PROFILES_DEFAULT.Default.K, M: FORMAT_PROFILES_DEFAULT.Default.M };
 
 // ---- tabs
 let dom = store.get("dom", "opt"), side = "rx";
@@ -1430,8 +1456,8 @@ $("lnkAbout").onclick = e => { e.preventDefault(); showTab("about"); };
 
 // back to the defaults (grid 192x108, K 8, M 2, 15 frames/s, 3 s beacon, 60 fps video, 5 s pre-buffer ...): the store is cleared, so the values of the HTML apply
 function resetAll() {
-  if (!confirm("Reset all settings to their defaults?\n\nGrid, K/M, frame rate, beacon, pre-buffer, file mode and saved corners.\nYour box layout, saved keys and the encryption confirmation are kept. The page reloads.")) return;
-  try { Object.keys(localStorage).filter(k => k.startsWith("bvc_") && k !== "bvc_layout2" && k !== "bvc_keys" && k !== "bvc_cryptok").forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  if (!confirm("Reset all settings to their defaults?\n\nGrid, K/M, frame rate, beacon, pre-buffer, file mode and saved corners.\nYour box layout, saved keys, profiles and the encryption confirmation are kept. The page reloads.")) return;
+  try { Object.keys(localStorage).filter(k => k.startsWith("bvc_") && k !== "bvc_layout2" && k !== "bvc_keys" && k !== "bvc_cryptok" && k !== "bvc_profiles").forEach(k => localStorage.removeItem(k)); } catch (e) {}
   location.reload();
 }
 // Format-box reset: Format values plus the settings of the tab you are on. The reset of everything is on the About page.
@@ -2122,6 +2148,37 @@ $("fmtProfile").onchange = () => {
   $("numM").value = p.M;
   applyFormat(false, $("fmtProfile").value);
 };
+$("fmtProfile").addEventListener("change", syncProfBtns);
+// save the current Grid / K / M as a profile (an existing name is overwritten, originals too)
+$("bProfSave").onclick = () => {
+  const cur = FORMAT_PROFILES[$("fmtProfile").value];
+  const name = prompt("Name for this profile (saves the current Grid, K and M).\nAn existing name is overwritten.", cur ? cur.label : "My profile");
+  const n = name === null ? "" : name.trim().slice(0, 40); if (!n) return;
+  const have = Object.entries(FORMAT_PROFILES).find(([, p]) => p.label.toLowerCase() === n.toLowerCase());
+  if (have && !confirm('Overwrite the profile "' + have[1].label + '"?')) return;
+  const id = have ? have[0] : "u_" + n, K = clamp(parseInt($("numK").value) || 8, 1, 128), M = clamp(parseInt($("numM").value) || 2, 1, 32);
+  const ov = profOv(); ov[id] = { label: n, grid: gridValue(), K, M };
+  store.set("profiles", ov); buildProfiles();
+  $("fmtProfile").value = id; syncProfBtns();
+  store.set("fmt", { grid: gridValue(), K, M, profile: id });
+};
+// delete the selected profile (an original is only hidden, Reset profiles brings it back)
+$("bProfDel").onclick = () => {
+  const id = $("fmtProfile").value, p = FORMAT_PROFILES[id]; if (!p) return;
+  if (!confirm('Delete the profile "' + p.label + '"?' + (id in FORMAT_PROFILES_DEFAULT ? "\n\nIt is an original profile: Reset profiles on the About page brings it back." : ""))) return;
+  const ov = profOv(); if (id in FORMAT_PROFILES_DEFAULT) ov[id] = null; else delete ov[id];
+  store.set("profiles", ov); buildProfiles();
+  const c = { grid: gridValue(), K: userFmt.K, M: userFmt.M };
+  store.set("fmtcustom", c); store.set("fmt", { ...c, profile: "" });
+};
+// back to the profiles of the website
+$("bProfReset").onclick = () => {
+  if (!confirm("Reset the profiles to the originals of the website?\n\nYour own profiles are deleted, deleted originals come back, changed ones are restored. Other settings are kept.")) return;
+  try { localStorage.removeItem("bvc_profiles"); } catch (e) {}
+  const cur = $("fmtProfile").value; buildProfiles();
+  if (FORMAT_PROFILES[cur]) { $("fmtProfile").value = cur; $("fmtProfile").onchange(); }
+  else { const c = { grid: gridValue(), K: userFmt.K, M: userFmt.M }; store.set("fmtcustom", c); store.set("fmt", { ...c, profile: "" }); }
+};
 $("selGrid").onchange = $("numGridW").onchange = $("numK").onchange = $("numM").onchange = () => { gridSync(); applyFormat(); store.set("fmtcustom", { grid: gridValue(), K: userFmt.K, M: userFmt.M }); };
 $("chkAutoFmt").checked = !!store.get("autofmt", true);
 // ---- CBF-Crypt: switched on only after the user confirmed in About that encryption is allowed where they live.
@@ -2129,9 +2186,16 @@ $("chkAutoFmt").checked = !!store.get("autofmt", true);
 const cryptOk = () => $("chkCrypt").checked;
 let savedKeys = store.get("keys", []); if (!Array.isArray(savedKeys)) savedKeys = [];
 let keyText = "", keyTimer = 0;
+// status symbols of the key field (short on purpose, so the Format box keeps its size)
+const KEY_ICON_SET    = "\uD83D\uDD12";   // key is set
+const KEY_ICON_WEAK   = "\u26A0\uFE0F";         // key is set but weak (replaces the lock)
+const KEY_ICON_PUBLIC = "\uD83D\uDD13";   // no key (public)
+// red border while the key has 1 to 7 characters, normal again from 8 (live while typing)
+function keyBorder() { const n = Array.from($("txtKey").value).length; $("txtKey").classList.toggle("weak", n > 0 && n < 8); }
 function showKeyState(msg) {
+  keyBorder();
   const t = $("txtKey").value, weak = PASS && Array.from(t).length < 8;           // protection depends on the length of the key (brute force)
-  $("keyState").textContent = msg || (PASS ? "\uD83D\uDD11 set" + (weak ? " - (weak < 8)" : "") : "\uD83D\uDD13 public");
+  $("keyState").textContent = msg || (PASS ? (weak ? KEY_ICON_WEAK : KEY_ICON_SET) : KEY_ICON_PUBLIC);
   $("keyState").className = !msg && weak ? "bad" : "dim";
 }
 function applyKey() {
@@ -2164,7 +2228,7 @@ function renderKeys(select) {
   if (select) { const i = savedKeys.findIndex(k => k.name === select); if (i >= 0) sel.value = String(i); }
 }
 $("txtKey").onchange = applyKey;
-$("txtKey").oninput = () => { $("selKey").value = ""; };
+$("txtKey").oninput = () => { $("selKey").value = ""; keyBorder(); };
 $("selKey").onchange = () => { const i = $("selKey").value; if (i === "" || !savedKeys[+i]) return; $("txtKey").value = savedKeys[+i].key; applyKey(); };
 $("bKeySave").onclick = () => {
   const k = $("txtKey").value;
@@ -2179,6 +2243,7 @@ $("bKeyClear").onclick = () => { if (!savedKeys.length || !confirm("Delete all s
 $("chkCrypt").onchange = () => { store.set("cryptok", cryptOk()); syncCrypt(); };
 $("keyWrap").onclick = () => { if (cryptOk()) return; showTab("about"); setTimeout(() => $("chkCrypt").scrollIntoView({ block: "center" }), 60); };
 $("chkCrypt").checked = store.get("cryptok", false) === true; syncCrypt(); renderKeys();
+showKeyState();   // start symbol comes from KEY_ICON_PUBLIC, so the HTML span stays empty
 $("chkAutoFmt").onchange = () => {
   store.set("autofmt", $("chkAutoFmt").checked);
   if (!$("chkAutoFmt").checked && (fmt.cols !== userFmt.cols || fmt.rows !== userFmt.rows || fmt.K !== userFmt.K || fmt.M !== userFmt.M)) applyFormat(false, $("fmtProfile").value);
