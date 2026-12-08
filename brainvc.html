@@ -554,7 +554,7 @@ section{position:relative}
 
   <div class="panel">
     <h2>Settings</h2>
-    <p class="dim" style="margin-bottom:12px">Everything you set is remembered in this browser. <b>Reset settings</b> brings back the defaults of all tabs (the Format box has its own <b>Reset tab</b> for just the tab you are on). Defaults: grid 192&times;108, K = 8, M = 2, 15 data frames/s, 3 s beacon, 30 fps video, 5 s live pre-buffer, A-Link profile WAV max. Your box layout is not touched.</p>
+    <p class="dim" style="margin-bottom:12px">Everything you set is remembered in this browser. <b>Reset settings</b> brings back the defaults of all tabs (the Format box has its own <b>Reset tab</b> for just the tab you are on). Defaults: grid 192&times;108, K = 8, M = 2, 15 data frames/s, 3 s beacon, 60 fps video, 5 s live pre-buffer, A-Link profile WAV max. Your box layout is not touched.</p>
     <button id="bResetAll2" class="danger">Reset settings</button>
     <p class="dim" style="margin:16px 0 12px">The box layout (the 🪛 button in the header) is reset separately and keeps all your settings. While editing, <b>Undo changes</b> only takes back that edit session.</p>
     <button id="bResetLayout2" class="danger">Reset layout</button>
@@ -1420,7 +1420,7 @@ $("domLab").onclick = () => showTab("test");
 $("domFt").onclick = () => showTab("ft");
 $("lnkAbout").onclick = e => { e.preventDefault(); showTab("about"); };
 
-// back to the defaults (grid 192x108, K 8, M 2, 15 frames/s, 3 s beacon, 30 fps video, 5 s pre-buffer ...): the store is cleared, so the values of the HTML apply
+// back to the defaults (grid 192x108, K 8, M 2, 15 frames/s, 3 s beacon, 60 fps video, 5 s pre-buffer ...): the store is cleared, so the values of the HTML apply
 function resetAll() {
   if (!confirm("Reset all settings to their defaults?\n\nGrid, K/M, frame rate, beacon, pre-buffer, file mode and saved corners.\nYour box layout, saved keys and the encryption confirmation are kept. The page reloads.")) return;
   try { Object.keys(localStorage).filter(k => k.startsWith("bvc_") && k !== "bvc_layout2" && k !== "bvc_keys" && k !== "bvc_cryptok").forEach(k => localStorage.removeItem(k)); } catch (e) {}
