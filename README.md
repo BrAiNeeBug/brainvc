@@ -3,7 +3,7 @@
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally protected with a password.
 
 [![Web v7.6](https://img.shields.io/badge/Web_v7.6-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
-[![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
+[![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=06w6Fey9J7k)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
