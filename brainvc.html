@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "7.7";   // <- the only place to change the version number
+const APP_VERSION = "7.6";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -163,6 +163,9 @@ section{position:relative}
 .lay.ur>[data-blk]{width:100%;max-width:none}
 .lay.hu:not(.abs){margin-bottom:14px}
 .lay.hu>[data-blk]{height:100%;overflow:auto;margin-bottom:0}
+/* a folded box shrinks to its title bar, also when it was resized in the layout editor (the fixed height only counts while it is open) */
+.lay.hu:has(>details[data-blk]:not([open])){height:auto!important}
+.lay.hu>details[data-blk]:not([open]){height:auto;overflow:visible}
 .lay.ur #tc{width:100%}
 #tcWrap:fullscreen{transform:none!important}
 .lay-grip,.lay-rs{display:none}
