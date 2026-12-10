@@ -1,9 +1,9 @@
-# BrAiNVC `v7.6`
+# BrAiNVC `v7.7`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally protected with a password.
 
-[![Web v7.6](https://img.shields.io/badge/Web_v7.6-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
-[![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=06w6Fey9J7k)
+[![Web v7.7](https://img.shields.io/badge/Web_v7.7-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
@@ -101,6 +101,7 @@ The built-in player is one module that is used twice. The **Receive** tab has th
 | Fragmented MP4 / M4A (H.264 + AAC) | yes | waits for the next pass |
 | ordinary MP4 / MOV, Ogg, FLAC, MKV, AVI | no | saved, and played after the transfer if the browser can play it |
 
+- **Visualizer:** while audio plays, a spectrum (48 bars with falling peak marks) moves under the player. A video shows its picture instead. (There is one more thing when the music has stopped for a moment ...) In Toolz it works in every browser. In the Receive tab it only listens along (so live playback is never touched) and needs a browser with `captureStream` (Chrome, Edge, Firefox); without it the bars stay away.
 - The **pre-buffer** field sets how many seconds are collected before playback starts; if the buffer runs dry the player pauses and refills it, so it does not stutter. The status line shows which codec is streamed and, for files that cannot be streamed, why.
 - The codecs are read from the first group, so a file is streamed with the right settings (for example VP9 + Opus, or the H.264 profile and level).
 - A finished transfer replaces the content of the player. It starts playing in live mode unless it was already played live; if the browser cannot play it, the receiver status line says so.

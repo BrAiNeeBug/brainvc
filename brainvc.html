@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "7.6";   // <- the only place to change the version number
+const APP_VERSION = "7.7";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -122,6 +122,8 @@ video.plv{width:100%;max-width:560px;max-height:50vh;background:#000;border-radi
 video.plv.aonly{height:54px;background:transparent}
 .plb{padding-top:10px}
 .plb.idle video.plv{display:none}
+canvas.vis{display:block;width:100%;max-width:560px;height:72px;margin-top:10px;background:#0a0c10;border:1px solid var(--line);border-radius:10px}
+canvas.vis[hidden]{display:none}
 .plb:not(.idle) audio.pli{display:none}
 .ft-row.cur{border-color:var(--acc)}
 .ft-row .nm{cursor:pointer}
@@ -270,6 +272,7 @@ section{position:relative}
     <div id="pBody" class="plb idle">
       <audio id="audIdle" class="pli" controls></audio>
       <video id="aud" class="plv aonly" controls playsinline></video>
+      <canvas id="vis" class="vis" hidden></canvas>
     </div>
     <div class="btnrow" style="margin-top:12px">
       <button id="bPartial" disabled>Save partial</button>
@@ -297,7 +300,7 @@ section{position:relative}
     </div>
     <div class="panel-row" style="margin-top:14px">
       <div class="field"><span class="cap">Speed (frames/s)</span><input id="numFps" type="number" min="1" max="60" value="15"></div>
-      <div class="field"><span class="cap">Beacon (s, 0 = off)</span><input id="numBeacon" type="number" min="0" max="30" value="3"></div>
+      <div class="field"><span class="cap" title="Total length of the beacon including the 3-2-1 countdown at its end (the countdown is up to 3 s of it)">Beacon (s, 0 = off)</span><input id="numBeacon" type="number" min="0" max="30" value="6"></div>
       <div class="field vonly" hidden><span class="cap">Video frame rate</span>
         <select id="selVFps"><option value="30">30 fps</option><option value="60" selected>60 fps</option></select></div>
       <div class="field vonly" hidden><span class="cap">File repeats</span><input id="numVPass" type="number" min="1" max="5" value="1"></div>
@@ -399,7 +402,7 @@ section{position:relative}
         <div class="field"><span class="cap">Compression</span><span class="seg"><label title="Text-like files are deflated, but only kept compressed when that is smaller. Music, video, images and archives are stored as they are."><input type="checkbox" id="ftCompress" checked><span>Deflate where it helps</span></label></span></div>
         <div class="field"><span class="cap">&nbsp;</span><button id="ftMake" class="primary" type="button" disabled>Create ZIP</button></div>
       </div>
-      <div class="bar" style="margin-top:0"><i id="ftBar"></i></div>
+      <div class="bar" style="margin-top:14px"><i id="ftBar"></i></div>
       <div id="ftStatus" class="dim">Add files, then press Create ZIP. You can also drop files here.</div>
       <div class="btnrow" style="margin-top:10px"><button id="ftDl" class="primary" type="button" disabled>Download ZIP</button></div>
       <div class="ft-list" id="ftList"></div>
@@ -414,7 +417,7 @@ section{position:relative}
       <div class="field"><span class="cap">&nbsp;</span><button id="ftUPacked" type="button" title="Open the ZIP you packed above">Use packed ZIP</button></div>
       <div class="field"><span class="cap">&nbsp;</span><button id="ftSaveAll" class="primary" type="button" disabled>Save all</button></div>
     </div>
-    <div class="bar" style="margin-top:0"><i id="ftUBar"></i></div>
+    <div class="bar" style="margin-top:14px"><i id="ftUBar"></i></div>
     <div id="ftUStatus" class="dim">Choose a ZIP file.</div>
     <div class="ft-list" id="ftUList"></div>
   </div>
@@ -427,7 +430,7 @@ section{position:relative}
       <div class="field"><span class="cap">Quality</span><select id="recQ"><option value="0">Small &ndash; 32 kbit/s audio, 240p video</option><option value="1" selected>Medium &ndash; 64 kbit/s, 480p</option><option value="2">High &ndash; 128 kbit/s, 720p</option></select></div>
       <div class="field"><span class="cap">&nbsp;</span><button id="recBtn" class="primary" type="button">Start recording</button></div>
     </div>
-    <div class="bar" style="margin-top:0"><i id="recLvl"></i></div>
+    <div class="bar" style="margin-top:14px"><i id="recLvl"></i></div>
     <div id="recStatus" class="dim">Choose a source and press Start recording.</div>
     <video id="recVid" playsinline hidden style="width:100%;max-height:45vh;margin-top:10px;background:#000;border-radius:10px"></video>
     <audio id="recAud" controls hidden style="width:100%;margin-top:10px"></audio>
@@ -439,6 +442,7 @@ section{position:relative}
     <div id="pBody2" class="plb idle">
       <audio id="audIdle2" class="pli" controls></audio>
       <video id="aud2" class="plv aonly" controls playsinline></video>
+      <canvas id="vis2" class="vis" hidden></canvas>
       <div id="pStatus2" class="dim" style="margin-top:8px">Open or drop audio / video files.</div>
       <div class="btnrow" style="margin-top:10px">
         <button id="pOpen2" type="button">Open media&hellip;</button>
@@ -1970,6 +1974,109 @@ function plNextIdx(cur, n, rep, shuf, rnd) {         // index after cur, -1 at t
   if (shuf) { if (n === 1) return rep ? 0 : -1; let k; do { k = Math.floor(rnd() * n); } while (k === cur); return k; }
   return cur + 1 < n ? cur + 1 : rep ? 0 : -1;
 }
+// ---- Visualizer: spectrum bars under the player while audio plays. Easter egg: when the music has stopped for a moment, Pac-Man walks through and eats the bars (once), then the visualizer disappears until the next song.
+// A video shows its picture instead (the canvas is hidden then).
+// Toolz player (hijack = true): the element's sound is routed through the analyser (works in every browser).
+// Receive player (hijack = false): the sound is only tapped (captureStream / the live stream), so the live playback is never touched; no tap, no bars.
+class Vis {
+  constructor(el, cv, hijack) {
+    this.el = el; this.cv = cv; this.hijack = hijack; this.ctx = this.an = this.node = this.mes = null; this.key = null; this.raf = 0; this.to = 0; this.wait = 0;
+    this.N = 48; this.h = new Float32Array(this.N); this.pk = new Float32Array(this.N); this.eaten = new Uint8Array(this.N);
+    this.it = 0; this.last = 0; this.skip = 0; this.played = false; this.done = false;   // it = seconds since the music stopped; done = the egg has run
+    if (!cv) return;
+    el.addEventListener("play", () => { this.played = true; this.done = false; this.start(); });
+    el.addEventListener("loadedmetadata", () => { if (this.played && !this.done) this.start(); });
+  }
+  start() {
+    clearTimeout(this.to); this.to = 0;
+    if (!this.raf) this.raf = requestAnimationFrame(() => this.draw());
+  }
+  init() {
+    if (this.ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    try { this.ctx = new AC({ latencyHint: "playback" }); } catch (e) { try { this.ctx = new AC(); } catch (e2) { return false; } }
+    const an = this.an = this.ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.55;
+    this.buf = new Uint8Array(an.frequencyBinCount);
+    const bins = an.frequencyBinCount, nyq = this.ctx.sampleRate / 2;                     // bar edges: log spaced, 40 Hz ... 16 kHz
+    this.edges = Array.from({ length: this.N + 1 }, (_, i) => Math.min(bins - 1, Math.round(bins * 40 * Math.pow(400, i / this.N) / nyq)));
+    this.ctx.onstatechange = () => { if (this.mes && this.ctx.state !== "running") this.ctx.resume().catch(() => {}); };   // a routed element must never be left silent
+    return true;
+  }
+  tap() {                                                      // true when the analyser hears the element
+    if (!this.init()) return false;
+    const el = this.el, ctx = this.ctx;
+    if (ctx.state !== "running") { ctx.resume().catch(() => {}); return false; }   // never route the sound while the context sleeps (it would be silent)
+    try {
+      if (this.hijack) {
+        if (!this.mes) { this.mes = ctx.createMediaElementSource(el); this.mes.connect(this.an); this.an.connect(ctx.destination); }
+        return true;
+      }
+      const key = el.srcObject || el.currentSrc;
+      if (this.node && key === this.key) return true;
+      if (this.wait > 0) { this.wait--; return false; }
+      if (this.node) { try { this.node.disconnect(); } catch (e) {} this.node = null; }
+      let st = el.srcObject;
+      if (!st) { const cs = el.captureStream || el.mozCaptureStream; if (!cs) return false; st = cs.call(el); }
+      if (!st.getAudioTracks().length) { this.wait = 20; return false; }     // tracks show up a moment after the start, try again soon
+      this.node = ctx.createMediaStreamSource(st); this.node.connect(this.an); this.key = key;
+      return true;
+    } catch (e) { this.wait = 60; return false; }
+  }
+  draw() {
+    this.raf = 0;
+    const el = this.el, cv = this.cv, N = this.N, h = this.h, pk = this.pk, eaten = this.eaten;
+    const playing = !el.paused && !el.ended, show = this.played && !this.done && !!(el.currentSrc || el.srcObject) && el.classList.contains("aonly");   // a video file (with a picture) hides the canvas
+    if (cv.hidden === show) cv.hidden = !show;
+    const vis = show && cv.offsetWidth > 0;                    // not while the tab is hidden
+    if (!show) return;                                         // nothing to show; the next "play" starts the loop again
+    if (!vis && !playing) { this.to = setTimeout(() => { this.to = 0; this.start(); }, 400); return; }   // panel hidden (other tab): check again later
+    if (!playing && (this.skip ^= 1)) { this.raf = requestAnimationFrame(() => this.draw()); return; }  // after the music the animation runs at half speed
+    const now = performance.now(), dt = Math.min(0.1, this.last ? (now - this.last) / 1000 : 0.03); this.last = now;
+    const dpr = window.devicePixelRatio || 1, W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+    if (vis && (cv.width !== W || cv.height !== H)) { cv.width = W; cv.height = H; }
+    const gap = Math.max(1, Math.round(2 * dpr)), bw = (W - gap * (N + 1)) / N, base = H - Math.round(4 * dpr), top = Math.round(6 * dpr);
+    const r = Math.min(Math.round(H * 0.27), Math.round(20 * dpr)), speed = W / 5.5, lead = 2.5;   // Pac-Man: radius, px per second, seconds after the music stopped before he starts
+    let data = null;
+    if (playing) { this.it = 0; eaten.fill(0); if (vis && this.tap()) { this.an.getByteFrequencyData(this.buf); data = this.buf; } }
+    else this.it += dt;
+    const px = -r + speed * Math.max(0, this.it - lead), py = base - r - Math.round(2 * dpr), walking = !playing && this.it > lead;
+    if (walking && px > W + r) { this.done = true; cv.hidden = true; h.fill(0); pk.fill(0); return; }   // he has left the stage: the egg is over, the loop ends
+    let peak = 0;
+    for (let i = 0; i < N; i++) {
+      const xc = gap + i * (bw + gap) + bw / 2;
+      if (playing) {
+        let v = 0;
+        if (data) { const a = this.edges[i], b = Math.max(a + 1, this.edges[i + 1]); let m = 0; for (let k = a; k < b; k++) if (data[k] > m) m = data[k]; v = Math.pow(m / 255, 1.4); }
+        h[i] = v > h[i] ? v : h[i] * 0.88;                     // fast rise, slow fall
+        pk[i] = Math.max(h[i], pk[i] - 0.012);
+      } else {
+        if (walking && px + r * 0.6 >= xc) eaten[i] = 1;
+        if (eaten[i]) h[i] *= 0.5; else h[i] += (0.18 + 0.55 * Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.21 + 1)) - h[i]) * 0.12;   // glide into the resting pattern
+        pk[i] = h[i];
+      }
+      peak = Math.max(peak, pk[i]);
+    }
+    if (vis) {
+      const g = cv.getContext("2d"), cs = getComputedStyle(document.documentElement), c1 = cs.getPropertyValue("--acc").trim() || "#4cc2ff", c2 = cs.getPropertyValue("--ok").trim() || "#4cd98a";
+      g.clearRect(0, 0, W, H);
+      const gr = g.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+      for (let i = 0; i < N; i++) {
+        const x = gap + i * (bw + gap);
+        if (playing || h[i] > 0.02) {
+          const bh = Math.max(Math.round(2 * dpr), h[i] * (base - top));
+          g.fillStyle = gr; g.fillRect(x, base - bh, bw, bh);
+        }
+        if (pk[i] > h[i] + 0.005) { g.fillStyle = c2; g.globalAlpha = 0.9; g.fillRect(x, base - pk[i] * (base - top) - Math.round(3 * dpr), bw, Math.max(1, Math.round(2 * dpr))); g.globalAlpha = 1; }
+      }
+      if (walking) {                                           // Pac-Man, mouth chomping, looking right
+        const open = 0.08 + 0.32 * Math.abs(Math.sin(now * 0.012));
+        g.fillStyle = "#ffd23f"; g.beginPath(); g.moveTo(px, py); g.arc(px, py, r, open, Math.PI * 2 - open); g.closePath(); g.fill();
+        g.fillStyle = "#0a0c10"; g.beginPath(); g.arc(px + r * 0.1, py - r * 0.5, Math.max(1.5, r * 0.11), 0, Math.PI * 2); g.fill();
+      }
+    }
+    this.raf = requestAnimationFrame(() => this.draw());
+  }
+}
 class MediaPlayer {
   constructor(sfx, isLive) {                         // isLive = the Receive instance: a mini player (no buttons, no list, one file at a time) that also plays the live stream
     this.isLive = this.mini = isLive; this.items = []; this.i = -1; this.rep = 0; this.shuf = false; this.url = null;   // rep: 0 off, 1 all, 2 one
@@ -1977,6 +2084,7 @@ class MediaPlayer {
     (MediaPlayer.all = MediaPlayer.all || []).push(this);
     el.addEventListener("play", () => { for (const o of MediaPlayer.all) if (o !== this) o.el.pause(); });
     el.addEventListener("loadedmetadata", () => el.classList.toggle("aonly", !el.videoWidth));
+    this.vis = new Vis(el, g("vis"), !isLive);
     el.addEventListener("error", () => { if (this.own()) { const c = el.error; this.msg("This browser cannot play " + (this.items[this.i] ? this.items[this.i].name : "this file") + (c && c.code === 4 ? " (format or codec not supported)." : "."), "bad"); } });
     if (this.mini) return;
     el.addEventListener("ended", () => {
@@ -2263,7 +2371,7 @@ $("numPre").onchange = () => { store.set("pre", $("numPre").value); };
 const tc = $("tc"), tctx = tc.getContext("2d");
 let sendMeta = null;                                   // { name, hash } of the chosen file, announced to the receiver
 const escHtml = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-let enc = null, sendData = null, sendRun = false, t0 = 0, lastIdx = -1, beaconMs = 0, introMs = 0, lastIntro = "", beaconCache = {};
+let enc = null, sendData = null, sendRun = false, t0 = 0, lastIdx = -1, beaconMs = 0, introMs = 0, cdN = 0, lastIntro = "", beaconCache = {};
 function updateTxButtons() {
   if (typeof updateVideoUi === "function") updateVideoUi();
   $("bStart").disabled = !enc || sendRun;
@@ -2302,7 +2410,7 @@ function rebuildEnc() {
 }
 function updateTxInfo(n, pass) {
   if (!enc) return;
-  const fps = clamp(parseFloat($("numFps").value) || 10, 1, 30);
+  const fps = clamp(parseFloat($("numFps").value) || 10, 1, 60);
   const kb = fps * userFmt.pay * userFmt.K / userFmt.S / 1024;
   $("txInfo").innerHTML = "file: " + (sendMeta ? "<b>" + escHtml(sendMeta.name) + "</b> &middot; SHA-256 " + hex8(sendMeta.hash) + "&hellip; &middot; " : "") + "<b>" + enc.L + "</b> bytes &middot; <b>" + enc.N + "</b> frames in " + enc.G + " groups of " + userFmt.S + " &middot; pass <b>" + (pass + 1) + "</b>, frame " + (n + 1) +
     "<br>speed: " + fps + " frames/s &asymp; <b>" + kb.toFixed(1) + " kB/s</b> &middot; one pass takes " + (enc.N / fps).toFixed(1) + " s";
@@ -2323,12 +2431,12 @@ function renderBytes(ctx, f) {
 function paintBytes(f) { renderBytes(tctx, f); }
 const ANN_MS = 600;                                   // the announce frame is shown this long before every pass
 // with RX/TX off nothing is announced: the announce slot just shows the plain logo beacon
-function txAnnounce() { return ($("chkAutoFmt").checked && annFrame(userFmt, enc.N, enc.L, clamp(parseFloat($("numFps").value) || 10, 1, 30), sendMeta, enc.key)) || beaconFrame("BrAiNVC"); }
+function txAnnounce() { return ($("chkAutoFmt").checked && annFrame(userFmt, enc.N, enc.L, clamp(parseFloat($("numFps").value) || 10, 1, 60), sendMeta, enc.key)) || beaconFrame("BrAiNVC"); }
 function sendLoop(now) {
   if (!sendRun) return;
   const t = now - t0;
   if (t < introMs) {                                   // beacon: logo, then 3-2-1
-    const st = t < beaconMs ? (Math.floor(t / 1000) % 2 === 1 ? "ANN" : "BrAiNVC") : String(3 - Math.floor((t - beaconMs) / 1000));   // logo, every 2nd second the announce frame
+    const st = t < beaconMs ? (Math.floor(t / 1000) % 2 === 1 ? "ANN" : "BrAiNVC") : String(cdN - Math.floor((t - beaconMs) / 1000));   // logo, every 2nd second the announce frame
     if (st !== lastIntro) {
       lastIntro = st; paintBytes(st === "ANN" ? txAnnounce() : beaconFrame(st));
       $("txInfo").textContent = st === "BrAiNVC" ? "Beacon: start the receiver and align it now ..." : st === "ANN" ? "Announce frame: the receiver can set its format from it ..." : "Starting in " + st + " ...";
@@ -2336,7 +2444,7 @@ function sendLoop(now) {
     requestAnimationFrame(sendLoop);
     return;
   }
-  const fps = clamp(parseFloat($("numFps").value) || 10, 1, 30);
+  const fps = clamp(parseFloat($("numFps").value) || 10, 1, 60);
   const cyc = ANN_MS + enc.N * 1000 / fps, e = t - introMs, pass = Math.floor(e / cyc), tt = e - pass * cyc;   // every pass: announce frame, then the data frames
   const key = tt < ANN_MS ? -1 - pass : pass * enc.N + Math.min(enc.N - 1, Math.floor((tt - ANN_MS) * fps / 1000));
   if (key !== lastIdx) {
@@ -2349,7 +2457,8 @@ function sendLoop(now) {
 $("bStart").onclick = () => {
   if (!enc) return;
   const bs = clamp(parseFloat($("numBeacon").value) || 0, 0, 30);
-  beaconMs = bs * 1000; introMs = bs > 0 ? beaconMs + 3000 : 0; lastIntro = "";
+  cdN = Math.min(3, Math.floor(bs));                      // the set seconds are the whole beacon: logo / announce first, the 3-2-1 countdown is its last part
+  beaconMs = (bs - cdN) * 1000; introMs = bs * 1000; lastIntro = "";
   sendRun = true; t0 = performance.now(); lastIdx = null; updateTxButtons(); requestAnimationFrame(sendLoop);
 };
 function haltSend() { sendRun = false; updateTxButtons(); }
@@ -2456,7 +2565,7 @@ async function createVideo() {
     });
     encoder.configure(pick.cfg);
 
-    const beaconFrames = beaconS > 0 ? Math.round(beaconS * vfps) + 3 * vfps : 0;
+    const cdN = Math.min(3, Math.floor(beaconS)), beaconFrames = beaconS > 0 ? Math.round((beaconS - cdN) * vfps) + cdN * vfps : 0;
     const dataFrames = Math.round(enc.N * passes * vfps / dfps);
     const annHold = Math.max(3, Math.round(0.6 * vfps)), annF = ($("chkAutoFmt").checked && annFrame(userFmt, enc.N, enc.L, dfps, sendMeta, enc.key)) || beaconFrame("BrAiNVC");
     const total = beaconFrames + dataFrames + passes * annHold;
@@ -2483,10 +2592,10 @@ async function createVideo() {
       }
     };
     if (beaconS > 0) {                                                     // beacon: logo, then 3-2-1
-      for (let left = Math.round(beaconS * vfps), sec = 0; left > 0; sec++) {     // logo, every 2nd second the announce frame
+      for (let left = Math.round((beaconS - cdN) * vfps), sec = 0; left > 0; sec++) {     // logo, every 2nd second the announce frame (the set seconds minus the countdown)
         const cnt = Math.min(vfps, left); await emit(sec % 2 === 1 ? annF : beaconFrame("BrAiNVC"), cnt); left -= cnt;
       }
-      for (const d of ["3", "2", "1"]) await emit(beaconFrame(d), vfps);
+      for (let d = cdN; d >= 1; d--) await emit(beaconFrame(String(d)), vfps);
     }
     let done = 0;
     for (let p = 0; p < passes; p++) {
