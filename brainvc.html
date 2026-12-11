@@ -285,7 +285,8 @@ section{position:relative}
   </div>
   <div class="panel" data-blk="rx-status"><div id="status" class="dim" style="margin:0">&nbsp;</div></div>
   <div class="hint" data-blk="rx-tip" data-lay="w">Tips: with a camera keep the code big and the phone steady, use a low data rate (about 5&ndash;8 frames/s) and avoid reflections.
-  Live play works block by block for MP3, AAC, WAV, WebM (audio and video) and fragmented MP4; other files are saved and, if the browser can play them, played after the transfer completes.</div>
+  Live play works block by block for MP3, AAC, WAV, WebM (audio and video) and fragmented MP4; other files are saved and played after the transfer completes.
+  <b>Keep this tab visible while receiving:</b> browsers pause the optical scanner in a background tab (no video frames), so groups go missing and the live audio skips. A separate window next to your other window works, a window hidden behind another one does not.</div>
 </section>
 
 <!-- ============================== SEND ============================== -->
@@ -1830,6 +1831,23 @@ function drawPreview(show) {
   pvCtx.putImageData(id, 0, 0);
 }
 
+// Length of an MP3: from the Xing / Info tag (exact, also for VBR) or from the bitrate of the first frame (CBR). b starts at the ID3 tag end, rest = bytes from there to the end of the file.
+function mp3Duration(b, rest) {
+  let o = -1;
+  for (let i = 0; i + 4 <= Math.min(b.length, 4096); i++) {
+    if (b[i] === 0xFF && (b[i + 1] & 0xE0) === 0xE0 && ((b[i + 1] >> 1) & 3) === 1 && (b[i + 2] >> 4) !== 15 && (b[i + 2] >> 4) !== 0 && ((b[i + 2] >> 2) & 3) !== 3 && ((b[i + 1] >> 3) & 3) !== 1) { o = i; break; }   // layer III frame header
+  }
+  if (o < 0) return 0;
+  const ver = (b[o + 1] >> 3) & 3, mpeg1 = ver === 3, mono = ((b[o + 3] >> 6) & 3) === 3, spf = mpeg1 ? 1152 : 576;
+  const br = (mpeg1 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[b[o + 2] >> 4] * 1000;
+  const sr = [[11025, 12000, 8000], [0, 0, 0], [22050, 24000, 16000], [44100, 48000, 32000]][ver][(b[o + 2] >> 2) & 3];
+  const x = o + 4 + (mpeg1 ? (mono ? 17 : 32) : (mono ? 9 : 17));
+  if (x + 12 <= b.length && (b[x] === 0x58 || b[x] === 0x49) && b[x + 1] === (b[x] === 0x58 ? 0x69 : 0x6E) && (b[x + 7] & 1)) {   // "Xing" or "Info", flag 1 = frame count present
+    const frames = ((b[x + 8] << 24) | (b[x + 9] << 16) | (b[x + 10] << 8) | b[x + 11]) >>> 0;
+    if (frames && sr) return frames * spf / sr;
+  }
+  return br ? Math.max(0, rest - o) * 8 / br : 0;
+}
 // ---- live audio (Media Source Extensions)
 class LiveAudio {
   constructor(el, preSec) {
@@ -1847,8 +1865,21 @@ class LiveAudio {
     this.sb.addEventListener("updateend", () => this.pump());
     this.ready = true; this.pump();
   }
-  push(u8) { this.q.push(u8); this.pump(); }
+  push(u8, off) { this.q.push(u8); if (off !== undefined) this.scan(u8, off); this.pump(); }
   end() { this.ending = true; this.pump(); }
+  // MP3: find out how long the whole file is, as early as possible, so the player can show an end time while the file is still arriving
+  scan(u8, off) {
+    if (this.est || this.ext !== "mp3" || !this.total) return;
+    if (this.hdr === undefined) {
+      if (off !== 0) { this.ext = ""; return; }
+      this.hdr = 0;
+      if (u8.length > 10 && u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) this.hdr = 10 + (((u8[6] & 127) << 21) | ((u8[7] & 127) << 14) | ((u8[8] & 127) << 7) | (u8[9] & 127)) + ((u8[5] & 16) ? 10 : 0);   // skip the ID3 tag (cover art can be big)
+    }
+    if (this.hdr >= off + u8.length) return;                    // the first frame is in a later chunk
+    if (this.hdr < off) { this.ext = ""; return; }              // missed it
+    this.est = mp3Duration(u8.subarray(this.hdr - off), this.total - this.hdr);
+    if (!(this.est > 0)) { this.est = 0; this.ext = ""; }
+  }
   ahead() { const b = this.a.buffered; return b.length ? Math.max(0, b.end(b.length - 1) - this.a.currentTime) : 0; }
   // Playback starts only after `pre` seconds are buffered; if the buffer runs dry the audio pauses
   // and resumes once it has refilled, so it does not stutter.
@@ -1871,14 +1902,17 @@ class LiveAudio {
     }
   }
   statusText() {
-    const ahead = this.ahead().toFixed(1);
-    if (!this.started) return "pre-buffering " + ahead + " / " + this.pre + " s";
-    if (this.rebuffering) return "buffer ran dry, refilling " + ahead + " / " + this.pre + " s";
-    return "audio buffered " + ahead + " s";
+    const ahead = this.ahead().toFixed(1), len = this.est ? " · length ≈ " + mmss(this.est) : "";
+    if (!this.started) return "pre-buffering " + ahead + " / " + this.pre + " s" + len;
+    if (this.rebuffering) return "buffer ran dry, refilling " + ahead + " / " + this.pre + " s" + len;
+    return "audio buffered " + ahead + " s" + len;
   }
   dispose() { clearInterval(this.timer); }
   pump() {
     if (!this.ready || this.sb.updating) return;
+    if (this.est && !this.durSet && this.ms.readyState === "open") {       // the player shows the estimated end time instead of only what is buffered
+      try { const b = this.a.buffered; if (this.est > (b.length ? b.end(b.length - 1) : 0)) { this.ms.duration = this.est; this.durSet = true; } } catch (e) {}
+    }
     if (this.q.length) {
       // The chunk only leaves the queue once the browser has taken it. A long file arrives faster than it plays, so the browser's buffer
       // (about 12 MB for audio) can fill up: then the chunk waits, what is already played is freed, and check() tries again every 250 ms.
@@ -2120,6 +2154,18 @@ class MediaPlayer {
   msg(t, cls) { const s = this.g("pStatus"); if (!s) { if (cls === "bad") setStatus(t, "bad"); return; } s.textContent = t; s.className = cls || "dim"; }   // the mini player shows only errors, in the receiver status line
   idle(on) { this.g("pBody").classList.toggle("idle", on); }   // idle: the plain audio player is shown (looks like the audio pill); once media is loaded the video element takes over
   own() { return !!(this.url && this.el.currentSrc === this.url); }
+  // The transfer is complete while the live stream still plays: continue with the finished file at the same position, so seeking works (the live stream only knows what is buffered)
+  swapLive(f) {
+    const el = this.el, a = live.audio, t = a.started ? el.currentTime : 0, play = a.started ? (!el.paused && !el.ended) : true, old = el.currentSrc;
+    this.stopLive();
+    this.items = [f]; this.i = 0;
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = URL.createObjectURL(f);
+    el.pause(); el.srcObject = null; el.src = this.url;
+    if (old && old.startsWith("blob:") && old !== this.url) URL.revokeObjectURL(old);
+    const go = () => { el.removeEventListener("loadedmetadata", go); try { if (t > 0) el.currentTime = el.duration ? Math.min(t, el.duration) : t; } catch (e) {} if (play) el.play().catch(() => {}); };
+    el.addEventListener("loadedmetadata", go);
+  }
   stopLive() { if (this.isLive && live.audio) { live.audio.dispose(); live.audio = null; live.unsupported = true; live.ended = true; } }
   liveStart() { if (this.url) { URL.revokeObjectURL(this.url); this.url = null; } this.i = -1; this.render(); this.msg("Playing the live stream."); }   // the live stream takes over the player
   render() {
@@ -2194,11 +2240,11 @@ async function liveTick() {
           }
         } catch (err) { if (eng) { eng.dispose(); try { aud.removeAttribute("src"); aud.load(); } catch (e2) {} plIdle(true); } eng = null; why = err.message; }
         if (!eng) { live.unsupported = true; setStatus("Live: " + info.ext + " cannot be streamed" + (why ? " (" + why + ")" : "") + ". It is saved and, if the browser can play it, played after the transfer."); break; }
-        eng.label = (info.ext.toUpperCase() + (info.desc ? " " + info.desc : "")).trim();
+        eng.label = (info.ext.toUpperCase() + (info.desc ? " " + info.desc : "")).trim(); eng.total = asm.L; eng.ext = info.ext;
         live.info = info; live.audio = eng; plLiveStart();
       }
       if (!live.audio) break;
-      live.audio.push(chunk);
+      live.audio.push(chunk, start);
       live.nextG++;
     }
     if (live.audio && live.nextG >= asm.G && !live.ended) { live.ended = true; live.audio.end(); }
@@ -2221,7 +2267,9 @@ function checkComplete() {
   result = { bytes: r.bytes, info, fixed: r.fixed, name: v.name };
   setStatus("Complete: " + r.bytes.length + " bytes (" + info.ext + "), " + r.fixed + " frames rebuilt by error correction." + v.text, v.ok === false ? "bad" : "ok");
   if (info.audio || info.video) {                    // the received file joins the player list; it plays unless it was already played live or the user is listening to something else
-    plAdd([new File([r.bytes], v.name || "received." + info.ext, { type: info.mime })], { play: !live.audio && !(!aud.paused && plOwn()), auto: mode() === "live" });
+    const file = new File([r.bytes], v.name || "received." + info.ext, { type: info.mime });
+    if (live.audio instanceof LiveAudio && !plOwn()) PLM.swapLive(file);       // a live stream (not WAV) carries on as the finished file, so seeking works
+    else plAdd([file], { play: !live.audio && !(!aud.paused && plOwn()), auto: mode() === "live" });
   }
   if (mode() === "save") download(r.bytes, v.name || "received." + info.ext, info.mime);
   updateButtons();
@@ -2234,6 +2282,19 @@ $("bPartial").onclick = () => {
   setStatus("Saved partial file: " + r.fixed + " frames rebuilt, " + r.lost + " data frames still missing (zero-filled).");
 };
 
+// ---- background tab: browsers send no video frames to a hidden tab, so the optical scanner stands still there. Show it in the tab title and, on return, in the stats.
+let bgNote = "", bgUntil = 0;
+(function () {
+  let since = 0, title = "";
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { if (running) { since = performance.now(); title = document.title; document.title = "\u23F8 " + title; } return; }
+    if (since) {
+      document.title = title; const sec = Math.round((performance.now() - since) / 1000); since = 0;
+      if (running && sec >= 2) { bgNote = "The tab was in the background for " + sec + " s, the browser paused the scanner. Keep this tab visible while receiving."; bgUntil = performance.now() + 20000; }
+    }
+  });
+})();
+
 // ---- stats
 setInterval(() => {
   rateScan = cntScan; rateOk = cntOk; cntScan = 0; cntOk = 0;
@@ -2243,6 +2304,7 @@ setInterval(() => {
   $("barG").style.width = (prog * 100).toFixed(1) + "%";
   const extra = [];
   if (fp.ann) extra.push("announced: " + sizeText(fp.ann.L) + ", " + fp.ann.N + " frames" + (fp.ann.dfps ? " at " + fp.ann.dfps + "/s" : ""));
+  if (bgNote && performance.now() < bgUntil) extra.push("\u26A0 " + bgNote);
   if (live.audio) extra.push(live.audio.statusText() + (live.skipped ? " &middot; skipped groups " + live.skipped : ""));
   if (running && srcType === "file") extra.push(ex.on && ex.phase === "step"
     ? "file: exact stepping, frame " + ex.k + " / " + ex.total + ", step " + ex.lastStep + ", " + ex.h.toFixed(1) + " video frames per data frame, pass " + (ex.pass + 1)
