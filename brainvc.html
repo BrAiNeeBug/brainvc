@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "7.7";   // <- the only place to change the version number
+const APP_VERSION = "7.6";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -3622,7 +3622,7 @@ $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("re
     const s = st.s[sec.id] && st.s[sec.id][id];
     if (!s) return;
     w.classList.add("abs");
-    w.style.left = s.x + "px"; w.style.top = s.y + "px"; w.style.width = s.w + "px";
+    w.style.left = s.x + "px"; w.style.top = (s.y + (s.dy || 0)) + "px"; w.style.width = s.w + "px";   // dy: shift caused by folding a box above (see below)
     if (s.h) { w.style.height = s.h + "px"; w.classList.add("hu"); }
     if (s.u) w.classList.add("ur");
   }
@@ -3713,13 +3713,49 @@ $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("re
   $("bLayout").onclick = () => {
     const on = document.body.classList.toggle("lay-edit");
     $("bLayout").classList.toggle("on", on); $("bLayout").textContent = on ? "Done" : "🪛"; $("bLayReset").hidden = !on;
-    if (on) { snap = JSON.stringify(st); freezeVisible(); return; }
+    if (on) { bakeFold(); snap = JSON.stringify(st); freezeVisible(); return; }
     // leaving edit mode: tabs that were only looked at (nothing moved) go back to the normal flowing layout
     for (const id of fresh) if (!touched.has(id)) {
       delete st.s[id]; const sec = $(id); sec.querySelectorAll(".lay").forEach(apply); fitSec(sec);
     }
     fresh.clear(); touched.clear(); save();
   };
+  // Folding / unfolding a box in a fixed layout: the boxes below it follow (a gap stays as it was but at most 20 px, so old big gaps close up;
+  // a box that also sits below an unchanged neighbour stays where it is). The shift is saved as dy; entering the edit mode bakes it into the position.
+  let foldSnap = null;
+  document.addEventListener("click", e => {
+    const sm = e.target.closest && e.target.closest("details[data-blk] > summary"), w = sm && sm.closest(".lay.abs");
+    if (!w || document.body.classList.contains("lay-edit")) return;
+    const sec = secOf(w), mine = foldSnap = { sec, src: w, list: [...sec.querySelectorAll(".lay.abs")].filter(x => !hiddenNow(x)).map(x => ({ w: x, top: x.offsetTop, h: x.offsetHeight, x: x.offsetLeft, wd: x.offsetWidth })) };
+    setTimeout(() => { if (foldSnap === mine) foldSnap = null; }, 600);      // the click did not fold anything
+  }, true);
+  document.addEventListener("toggle", e => {                               // does not bubble, so it is caught on the way down
+    const f = foldSnap; if (!f || !e.target.matches || !e.target.matches("details[data-blk]")) return;
+    foldSnap = null;
+    const ss = st.s[f.sec.id]; if (!ss) return;
+    const L = f.list.slice().sort((a, b) => a.top - b.top || a.x - b.x), nt = new Map(), af = new Set();
+    for (const b of L) {
+      let t = b.top, any = false, hit = b.w === f.src || Math.abs(b.w.offsetHeight - b.h) > 1;      // the folded box, or any box whose height changed
+      for (const a of L) {
+        if (!nt.has(a) || a.top + a.h > b.top + 2 || a.x >= b.x + b.wd || b.x >= a.x + a.wd) continue;   // only boxes above that overlap sideways
+        if (af.has(a)) hit = true;
+        const v = nt.get(a) + a.w.offsetHeight + Math.min(20, Math.max(0, b.top - (a.top + a.h)));
+        t = any ? Math.max(t, v) : v; any = true;
+      }
+      if (hit) af.add(b); else t = b.top;                                  // boxes that do not depend on the folded one stay put
+      nt.set(b, t);
+    }
+    let changed = false;
+    for (const b of L) {
+      const d = nt.get(b) - b.top, o = ss[b.w.dataset.id];
+      if (d && o) { o.dy = (o.dy || 0) + d; apply(b.w); changed = true; }
+    }
+    if (changed) { fitSec(f.sec); save(); }
+  }, true);
+  function bakeFold() {
+    for (const ss of Object.values(st.s)) for (const o of Object.values(ss)) if (o.dy) { o.y = Math.max(0, o.y + o.dy); delete o.dy; }
+    wraps.forEach(apply); document.querySelectorAll("section").forEach(fitSec); save();
+  }
   let snap = null;                                                       // layout as it was when edit mode started
   function undoChanges() {                                               // soft reset: only what changed in this edit session
     if (snap === null) return;
