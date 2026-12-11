@@ -1854,6 +1854,7 @@ class LiveAudio {
   // and resumes once it has refilled, so it does not stutter.
   check() {
     if (!this.ready) return;
+    if (this.q.length && !this.sb.updating) this.pump();       // a chunk is waiting for room in the browser buffer
     const ahead = this.ahead();
     if (!this.started) {
       if (ahead > 0 && (ahead >= this.pre || this.ending)) {
@@ -1879,9 +1880,14 @@ class LiveAudio {
   pump() {
     if (!this.ready || this.sb.updating) return;
     if (this.q.length) {
-      try { this.sb.appendBuffer(this.q.shift()); }
+      // The chunk only leaves the queue once the browser has taken it. A long file arrives faster than it plays, so the browser's buffer
+      // (about 12 MB for audio) can fill up: then the chunk waits, what is already played is freed, and check() tries again every 250 ms.
+      // (Dropping the chunk here made the music skip, like a lost group, although the file was complete.)
+      try { this.sb.appendBuffer(this.q[0]); this.q.shift(); }
       catch (e) {
-        if (e.name === "QuotaExceededError") { try { this.sb.remove(0, Math.max(0, this.a.currentTime - 10)); } catch (e2) {} }
+        if (e.name === "QuotaExceededError" || e.code === 22) {
+          try { const b = this.a.buffered, t = this.a.currentTime - 5; if (b.length && b.start(0) < t) this.sb.remove(b.start(0), t); } catch (e2) {}
+        } else this.q.shift();                                   // any other error: this chunk cannot be used
         return;
       }
     } else if (this.ending && this.ms.readyState === "open") {
