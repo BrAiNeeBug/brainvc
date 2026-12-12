@@ -6,6 +6,7 @@
 [![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
+[![Debug](https://img.shields.io/badge/Debug-000777?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc_ff_test.html)
 
 > [!IMPORTANT]
 > **Please use the web version v7.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
