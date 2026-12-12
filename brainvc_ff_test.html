@@ -309,7 +309,9 @@ section{position:relative}
         <select id="selVFps"><option value="30">30 fps</option><option value="60" selected>60 fps</option></select></div>
       <div class="field vonly" hidden><span class="cap">File repeats</span><input id="numVPass" type="number" min="1" max="5" value="1"></div>
       <div class="field vonly" hidden><span class="cap">Quality</span>
-        <select id="selVBr"><option value="auto">Auto (small file)</option><option value="2">Tiny (2 Mbit/s)</option><option value="4">Small (4 Mbit/s)</option><option value="8" selected>Normal (8 Mbit/s)</option><option value="16">High (16 Mbit/s)</option><option value="32">Maximum (32 Mbit/s)</option></select></div>
+        <select id="selVBr"><option value="auto">Auto (small file)</option><option value="2">Tiny (2 Mbit/s)</option><option value="4">Small (4 Mbit/s)</option><option value="8" selected>Normal (8 Mbit/s)</option><option value="16">High (16 Mbit/s)</option><option value="32">Maximum (32 Mbit/s)</option><option value="64">Extreme (64 Mbit/s)</option></select></div>
+      <div class="field vonly" hidden><span class="cap">Video size</span>
+        <select id="selVRes" title="Width of the video. A bigger video gives every cell more pixels, which big grids need (cell = width / grid columns, whole pixels)."><option value="1920" selected>1920&times;1080 (Full HD)</option><option value="2560">2560&times;1440 (2K)</option><option value="3840">3840&times;2160 (4K)</option></select></div>
       <div class="field grow"></div>
       <div class="field"><span class="cap">&nbsp;</span>
         <div class="btnrow sonly"><button id="bStart" class="primary" disabled>Start</button><button id="bHalt" disabled>Stop</button><button id="bFull" disabled>Fullscreen</button></div>
@@ -318,7 +320,7 @@ section{position:relative}
     </div>
     <div class="infoline" id="txInfo">Choose a file to send.</div>
     <div class="hint sonly">The beacon (logo, then 3-2-1) gives you time to start and align the receiver; before every pass an announce frame (with RX/TX on) tells it the format, file name and checksum. Choose a speed that divides your screen refresh rate (10, 12, 15, 20, 30 for 60 Hz). In fullscreen the code fills the screen, so a shared fullscreen tab needs no corner adjustment.</div>
-    <div class="hint vonly" hidden>Creates an MP4 (H.264) or WebM in your browser (WebCodecs): 1920&times;1080, faster than real time, with an announce frame before every pass (if RX/TX is on). Ready for YouTube or later decoding. Speed can be up to the video frame rate (30). Needs Chrome, Edge, Opera, Firefox 130+ or Safari 16.4+; without H.264 you get a WebM.</div>
+    <div class="hint vonly" hidden>Creates an MP4 (H.264) or WebM in your browser (WebCodecs): 1920&times;1080 (or 2K / 4K for big grids, see Video size), faster than real time, with an announce frame before every pass (if RX/TX is on). Ready for YouTube or later decoding. Speed can be up to the video frame rate (30). Needs Chrome, Edge, Opera, Firefox 130+ or Safari 16.4+; without H.264 you get a WebM.</div>
   </div>
   <div id="tcWrap" class="sonly" data-blk="tx-code" data-lay="w"><canvas id="tc" width="128" height="72"></canvas></div>
   <div class="panel vonly" hidden data-blk="tx-video">
@@ -919,7 +921,27 @@ function otsu(lum) {
   }
   return { thr: thr + 1, contrast: cF - cB };      // cell is dark when lum < thr
 }
-function decodeFrame(fmt, lum) {
+// Diagnostic only, never changes a result: for a frame whose header looks fine but whose CRC fails, how many wrong cells does it have?
+// The 16 least certain cells (grey, close to the threshold) are flipped one by one and in pairs; if the CRC then fits, the frame had only 1 or 2 wrong cells.
+// Few wrong cells = an inner error correction (small overhead) would rescue those frames; many = damage in patches, it would not.
+// The numbers are a lower bound: a wrong cell that is not among the 16 least certain ones is not found.
+const probeSt = { fail: 0, one: 0, two: 0 };
+function rescueProbe(fmt, lum, thr, bytes, seed) {
+  const skip = SEEDB * 8, K = 16, ci = [], cc = [];
+  for (let i = skip; i < fmt.ncells; i++) {
+    const c = Math.abs(lum[i] - thr);
+    if (ci.length === K && c >= cc[K - 1]) continue;
+    let j = ci.length < K ? ci.length : K - 1; while (j > 0 && cc[j - 1] > c) { ci[j] = ci[j - 1]; cc[j] = cc[j - 1]; j--; }
+    ci[j] = i; cc[j] = c;
+  }
+  const B = (fmt.nbytes - SEEDB) * 8, perm = scrTables(B, seed).perm, inv = new Int32Array(B);
+  for (let i = 0; i < B; i++) inv[perm[i]] = i;
+  const q = ci.map(i => inv[i - skip]), flip = b => { bytes[b >> 3] ^= 0x80 >> (b & 7); }, good = () => frameCrc(bytes, bytes.length) === ((bytes[12] << 8) | bytes[13]);
+  probeSt.fail++;
+  for (const a of q) { flip(a); const ok = good(); flip(a); if (ok) { probeSt.one++; return; } }
+  for (let x = 0; x < q.length; x++) for (let y = x + 1; y < q.length; y++) { flip(q[x]); flip(q[y]); const ok = good(); flip(q[x]); flip(q[y]); if (ok) { probeSt.two++; return; } }
+}
+function decodeFrame(fmt, lum, probe) {
   const { thr, contrast } = otsu(lum);
   const res = { thr, contrast, frame: null };
   if (contrast < 40) return res;
@@ -929,7 +951,10 @@ function decodeFrame(fmt, lum) {
   const n = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
   const N = ((bytes[4] << 24) | (bytes[5] << 16) | (bytes[6] << 8) | bytes[7]) >>> 0;
   if (N === 0 || n >= N || N % fmt.S !== 0) return res;
-  if (frameCrc(bytes, bytes.length) !== ((bytes[12] << 8) | bytes[13])) return res;
+  if (frameCrc(bytes, bytes.length) !== ((bytes[12] << 8) | bytes[13])) {
+    if (probe) rescueProbe(fmt, lum, thr, bytes, ((raw[0] << 24) | (raw[1] << 16) | (raw[2] << 8) | raw[3]) >>> 0);
+    return res;
+  }
   const L = ((bytes[8] << 24) | (bytes[9] << 16) | (bytes[10] << 8) | bytes[11]) >>> 0;
   // sanity: the file length must fit the group count (guards against a rare CRC16 false positive with a huge N)
   const G = N / fmt.S, cap = G * fmt.K * fmt.pay;
@@ -1669,7 +1694,7 @@ function processFrame() {
   rctx.drawImage(vid, sampler.bx, sampler.by, sampler.bw, sampler.bh, 0, 0, sampler.sw, sampler.sh);
   const img = rctx.getImageData(0, 0, sampler.sw, sampler.sh).data;
   sampleLum(sampler, img, lumBuf);
-  const res = decodeFrame(fmt, lumBuf);
+  const res = decodeFrame(fmt, lumBuf, true);
   lastThr = res.thr; cntScan++;
   const now = performance.now();
   if (now - lastPv > 120) { lastPv = now; drawPreview(res.contrast >= 40); }
@@ -2307,6 +2332,7 @@ setInterval(() => {
   const extra = [];
   if (fp.ann) extra.push("announced: " + sizeText(fp.ann.L) + ", " + fp.ann.N + " frames" + (fp.ann.dfps ? " at " + fp.ann.dfps + "/s" : ""));
   if (bgNote && performance.now() < bgUntil) extra.push("\u26A0 " + bgNote);
+  if (probeSt.fail >= 5) extra.push("measurement: " + probeSt.fail + " scans had a bad CRC; at least " + Math.round(100 * probeSt.one / probeSt.fail) + " % of them would be valid with 1 wrong cell corrected, at least " + Math.round(100 * probeSt.two / probeSt.fail) + " % with 2 (the rest: more wrong cells, or not found)");
   if (live.audio) extra.push(live.audio.statusText() + (live.skipped ? " &middot; skipped groups " + live.skipped : ""));
   if (running && srcType === "file") extra.push(ex.on && ex.phase === "step"
     ? "file: exact stepping, frame " + ex.k + " / " + ex.total + ", step " + ex.lastStep + ", " + ex.h.toFixed(1) + " video frames per data frame, pass " + (ex.pass + 1)
@@ -2564,7 +2590,7 @@ function vReady() {
   if (bytes > 4e9) vSet("Too big for one video: about " + len + " of video, up to " + (bytes / 1e9).toFixed(1) + " GB (limit 4 GB, and the whole video is kept in memory). Send fewer files or several smaller ZIPs, or lower the quality / frame rate.", "bad");
   else vSet("Ready, press Create video. About " + len + " of video, up to " + (bytes / 1048576).toFixed(0) + " MB.");
 }
-["selVBr", "numVPass", "selVFps", "numFps"].forEach(id => $(id).addEventListener("change", vReady));
+["selVBr", "numVPass", "selVFps", "numFps", "selVRes"].forEach(id => $(id).addEventListener("change", vReady));
 function updateVideoUi() {
   $("bMkVideo").disabled = !enc || mkBusy;
   $("bMkCancel").disabled = !mkBusy;
@@ -2577,15 +2603,19 @@ const mmss = sec => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec 
 // high value. Budget: about 12 bit per cell for every new data frame, plus one fresh keyframe per second (counted as 1.5 data frames).
 function autoBitrate(dfps) {
   const bps = (dfps + 1.5) * userFmt.ncells * 12;
-  return clamp(Math.round(bps / 1e5) / 10, 1, 32) * 1e6;              // 1 ... 32 Mbit/s, rounded to 0.1
+  return clamp(Math.round(bps / 1e5) / 10, 1, 64) * 1e6;              // 1 ... 64 Mbit/s, rounded to 0.1
 }
+// width of the exported video (Video size setting); a cell is a whole number of pixels: floor(width / columns)
+const vWidth = () => parseInt(($("selVRes") || {}).value) || 1920;
 
 async function pickVideoCodec(w, h, fps, bitrate, only) {
+  // the codec level must allow the picture size: H.264 level 4.2 up to 8704 macroblocks (1080p), 5.0 up to 22080 (2K), 5.1 up to 36864 (4K); VP9 level 4.1 up to 2.2 Mpixel, 5.0 up to 8.9 Mpixel
+  const mb = Math.ceil(w / 16) * Math.ceil(h / 16), lv = mb <= 8704 ? "2A" : mb <= 22080 ? "32" : "33", vlv = w * h <= 2228224 ? "41" : "50";
   const cands = [
-    { codec: "avc1.64002A", avc: { format: "avc" }, kind: "mp4" },       // High, level 4.2
-    { codec: "avc1.4D002A", avc: { format: "avc" }, kind: "mp4" },       // Main
-    { codec: "avc1.42002A", avc: { format: "avc" }, kind: "mp4" },       // Baseline
-    { codec: "vp09.00.41.08", kind: "webm", webm: "V_VP9" },
+    { codec: "avc1.6400" + lv, avc: { format: "avc" }, kind: "mp4" },       // High
+    { codec: "avc1.4D00" + lv, avc: { format: "avc" }, kind: "mp4" },       // Main
+    { codec: "avc1.4200" + lv, avc: { format: "avc" }, kind: "mp4" },       // Baseline
+    { codec: "vp09.00." + vlv + ".08", kind: "webm", webm: "V_VP9" },
     { codec: "vp8", kind: "webm", webm: "V_VP8" }
   ];
   for (const c of cands) {
@@ -2612,7 +2642,7 @@ async function createVideo() {
   const brSel = $("selVBr").value;
   const bitrate = brSel === "auto" ? autoBitrate(dfps) : (parseFloat(brSel) || 8) * 1e6;
   const beaconS = clamp(parseFloat($("numBeacon").value) || 0, 0, 30);
-  const cell = Math.max(1, Math.floor(1920 / userFmt.cols));
+  const cell = Math.max(1, Math.floor(vWidth() / userFmt.cols));
   const W = userFmt.cols * cell, H = userFmt.rows * cell;
   mkBusy = true; mkCancel = false; mkResult = null; updateVideoUi();
   $("barV").style.width = "0%";
@@ -2722,7 +2752,8 @@ $("bVDl").onclick = downloadVideo;
 $("selVFps").onchange = () => store.set("vfps", $("selVFps").value);
 $("numVPass").onchange = () => store.set("vpass", $("numVPass").value);
 $("selVBr").onchange = () => store.set("vbr", $("selVBr").value);
-for (const [id, key] of [["selVFps", "vfps"], ["numVPass", "vpass"], ["selVBr", "vbr"]]) {
+$("selVRes").onchange = () => store.set("vres", $("selVRes").value);
+for (const [id, key] of [["selVFps", "vfps"], ["numVPass", "vpass"], ["selVBr", "vbr"], ["selVRes", "vres"]]) {
   const v = store.get(key, null); if (v !== null) $(id).value = v;
 }
 
@@ -3226,7 +3257,7 @@ async function testOptic(data) {
 }
 async function testOpticVideo(data, kind) {
   if (typeof VideoEncoder === "undefined" || typeof VideoDecoder === "undefined" || typeof VideoFrame === "undefined") throw new Error("This browser has no WebCodecs (video encoder/decoder).");
-  const f = userFmt, vfps = 30, cell = Math.max(1, Math.floor(1920 / f.cols)), W = f.cols * cell, H = f.rows * cell, bitrate = autoBitrate(vfps);
+  const f = userFmt, vfps = 30, cell = Math.max(1, Math.floor(vWidth() / f.cols)), W = f.cols * cell, H = f.rows * cell, bitrate = autoBitrate(vfps);
   const t0 = performance.now(), e = new Encoder(f, data), pick = await pickVideoCodec(W, H, vfps, bitrate, kind);
   if (!pick) throw new Error("No " + kind.toUpperCase() + " encoder in this browser.");
   const small = document.createElement("canvas"); small.width = f.cols; small.height = f.rows; const sctx = small.getContext("2d");
