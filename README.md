@@ -7,7 +7,8 @@
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 [![QuantumVersion](https://img.shields.io/badge/QuantumVersion-000777?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc_ff_test.html)
-<img width="653" height="141" alt="{B972137C-34A1-44D3-A598-D930B0404761}" src="https://github.com/user-attachments/assets/60dcb349-1a23-4d2d-9e20-68ffb30258c3" />
+<img width="653" height="141" alt="image" src="https://github.com/user-attachments/assets/5347e275-f9e3-462c-bc7b-eee71580afc8" />
+
 
 > [!IMPORTANT]
 > **Please use the web version v7.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
