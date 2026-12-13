@@ -1,13 +1,11 @@
-# BrAiNVC `v7.7`
+# BrAiNVC `v7.8`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally protected with a password.
 
-[![Web v7.7](https://img.shields.io/badge/Web_v7.7-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![Web v7.8](https://img.shields.io/badge/Web_v7.8-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
 [![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
-[![QuantumVersion](https://img.shields.io/badge/QuantumVersion-000777?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc_ff_test.html)
-<img width="630" height="178" alt="image" src="https://github.com/user-attachments/assets/cd491528-982f-4936-b9cc-e9773e487600" />
 
 > [!IMPORTANT]
 > **Please use the web version v7.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
@@ -107,6 +105,8 @@ The built-in player is one module that is used twice. The **Receive** tab has th
 - The **pre-buffer** field sets how many seconds are collected before playback starts; if the buffer runs dry the player pauses and refills it, so it does not stutter. The status line shows which codec is streamed and, for files that cannot be streamed, why.
 - The codecs are read from the first group, so a file is streamed with the right settings (for example VP9 + Opus, or the H.264 profile and level).
 - A finished transfer replaces the content of the player. It starts playing in live mode unless it was already played live; if the browser cannot play it, the receiver status line says so.
+- **Video size (export):** *Video size* sets the width of the exported video: 640 to 3840 px (360p up to 4K) or **Custom width** (160 to 3840). A cell is `floor(width / columns)` whole pixels, shown in the status line (for example 3 px at 640 columns in Full HD, 6 px in 4K). Big grids need a big video (4 px per cell or more is safe, under 3 px is marked red); small grids can use a small one for a smaller file. The H.264 level is chosen to fit the size, *Quality* has a 64 Mbit/s step, and the Test Lab's optical video test uses the same setting.
+- **Scan detail (receive):** *Full* reads the code area at its real resolution, which big grids (over 256 columns) and HD video need. *Fast* shrinks it to 1280 px wide like in older versions: less work for a low-end PC, fine for grids up to 256 columns. For small grids both behave the same.
 - **Keep the receiver tab visible.** Browsers send no video frames to a background tab, so the optical scanner (and the *exact* file mode) pauses there; groups go missing and the live audio skips like after a lost group. Use a separate window next to your other window (a window hidden behind another one counts as background too). The tab title shows ⏸ while it is in the background, and after you return the stats line says how long the scanner was paused. A-Link (audio) keeps running in the background.
 - **Seeking after a live transfer:** when the file is complete while the live stream (MP3, AAC, WebM, MP4) is still playing, the player carries on with the finished file at the same position, so you can skip around (there can be a very short pause at that moment). WAV streams are not switched.
 - **End time while receiving:** for MP3 the player shows the expected total length right away (exact from the Xing / Info tag, otherwise from the bitrate, so VBR files without that tag can be off), and the stats line shows it as *length ≈ m:ss*. It is a promise only for the time display: you can only jump within what has already been received.
