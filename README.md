@@ -8,7 +8,7 @@
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
 > [!IMPORTANT]
-> **Please use the web version v7.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
+> **Please use the web version v7+.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7+ cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
 
 **Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [Player](#-player-live-and-standalone) · [Toolz](#️-toolz-zip-and-record) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
