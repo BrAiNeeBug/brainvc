@@ -1,8 +1,8 @@
-# BrAiNVC `v7.8`
+# BrAiNVC `v8.0`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally protected with a password.
 
-[![Web v7.8](https://img.shields.io/badge/Web_v7.8-4c598a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![Web v8.0](https://img.shields.io/badge/Web_v8.0-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
 [![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
@@ -18,7 +18,7 @@
 ## ✨ What it does
 - **Encode** a file into pixel frames (header, CRC16, Reed-Solomon error correction)
 - **Show** the frames on a screen or **export** them as a video file
-- **Scan** them back live from a screen, a video file or a camera
+- **Scan** them back live from a screen, a video file, a **video link** or a camera
 - **CBF-Crypt** – every file is scrambled with its own random key, so **the same file never produces the same video twice** and you cannot tell from the noise what is being sent. An optional password protects that key (PBKDF2). Details in [CBF-Crypt](#-cbf-crypt-scrambling--key)
 - **A-Link** – the same frames as sound: create **WAV, MP3 or WebM/Opus** files and read them back
 - **A-Link live input** – listen through a **microphone** (webcam mics included) or the **audio of a shared screen / tab** and decode while it arrives: level, spectrum, raw frame bytes (hex), frame counters and clock tracking. No sound is played back
@@ -29,7 +29,7 @@
 - **File name + verification** – the announced file name (with extension) is shown while receiving and used for the download. When the file is complete, its SHA-256 is compared with the announced one: *SHA-256 matches* or a red *does NOT match* warning. Names from the air are sanitised (no paths or special characters); names longer than 27 bytes are shortened, the extension stays
 - **Format profiles** – ready-made Grid / K / M presets (*Default*, *Safe*, *Slow*, *Fast*, *Faster*, *Turbo*) as a starting point; change the values afterwards and the profile switches to *Custom / manual*, which remembers your own values. The selected profile is remembered. **Your own profiles:** the 💾 button next to *Profile* saves the current Grid / K / M under a name (an existing name is overwritten, the original profiles too), the 🗑 button deletes the selected profile (originals as well). **Reset profiles** on the About page brings back exactly the profiles of the website: your own are deleted, deleted originals return and changed ones are restored. *Reset settings* keeps your profiles
 - **Test Lab** – repeatable **Transport Tests** (Optic loopback and A-Link modem, optionally through a real video or audio codec) with 1 / 10 / 100 MB test data, several runs, a bit-exact integrity check and CSV / JSON export, plus **Input Tests** for a real microphone or tab-audio input. The Transport Tests need no camera, microphone or second device
-- **Toolz (ZIP, Record + Player)** – the **Toolz** tab packs several files into one ZIP, unpacks ZIPs again and records audio or video from the microphone / camera and plays media files with its own [player](#-player-live-and-standalone), completely in the browser (nothing is uploaded) and without loading the files into memory. The last packed ZIP or recording is offered by both Send tabs (**Use packed ZIP** / **Use recording**), so a phone without a ZIP function can bundle files and send them in one go. Details in [Toolz](#️-toolz-zip-and-record)
+- **Toolz (ZIP, Record, Player, Password generator, Frame dedup)** – the **Toolz** tab also holds a [password generator](#-password-generator-brain-gen-v4) (BrAiN-GEN v4, can fill the CBF-Crypt key) and a [frame dedup](#-frame-dedup-experiment) experiment. It packs several files into one ZIP, unpacks ZIPs again and records audio or video from the microphone / camera and plays media files with its own [player](#-player-live-and-standalone), completely in the browser (nothing is uploaded) and without loading the files into memory. The last packed ZIP or recording is offered by both Send tabs (**Use packed ZIP** / **Use recording**), so a phone without a ZIP function can bundle files and send them in one go. Details in [Toolz](#️-toolz-zip-and-record)
 - **Player (live + standalone)** – one built-in player plays **audio and video**: live while a file is still being received (block by block, depending on the file type) and as a normal media player with a playlist for your own files. Live in the Receive tab, full media player with a playlist in Toolz. Details in [Player](#-player-live-and-standalone)
 - **Simple navigation** – a header switch picks **Optical**, **Audio** (A-Link), the **Lab** (Test Lab) or **Toolz** (ZIP and record). On the Optical, Audio and Lab pages the **Format bar** is the same: Profile, Grid, K, M, **RX/TX**, **CBF-Crypt** and "Receiver uses", with **Reset tab** and **Receive / Send** in its title bar. Works well on a phone too
 - **Collapsible boxes** – every box can be folded away, and BrAiNVC remembers which ones are open
@@ -41,7 +41,7 @@
 
 1. Open **[BrAiNVC](https://braineebug.github.io/brainvc/brainvc.html)** in your browser.
 2. Header switch **Optical**, then **Send** in the Format bar: pick a file and choose **Video file** or **Screen**. Changing Grid, K, M or the speed updates the chosen file right away. With Screen, the beacon (logo, then 3-2-1) runs first, so you have time to start the receiver and align it.
-3. **Receive** in the Format bar: choose screen, video file or camera as source and let it decode. The format is taken from the sender automatically (the **RX/TX** switch in the Format box); you can switch that off and set Grid, K and M by hand. Then the sender does not announce its format either, so both sides need the same values.
+3. **Receive** in the Format bar: pick the **Source** in the dropdown (screen / window, camera, video file or video link) and press **Start**; then let it decode. A **video link** must point straight to a file (.mp4 / .webm) on a server that allows other sites to read it (CORS); YouTube and other video pages cannot be read, and exact mode needs a server that allows seeking. The format is taken from the sender automatically (the **RX/TX** switch in the Format box); you can switch that off and set Grid, K and M by hand. Then the sender does not announce its format either, so both sides need the same values.
 4. *Optional – password:* tick the encryption confirmation on the **About & disclaimer** page, then enter a key in the **CBF-Crypt** field (sender and receiver need the same key). Empty means *public*: the file is scrambled, but anyone with BrAiNVC can read it.
 5. Header switch **Audio** (A-Link, optional): on **Send** pick a file and press *Create audio* (default profile: WAV, lossless), or choose another profile and format first. A built-in player right below lets you listen to the result or play it from the speaker to another device. On **Receive** load the audio file, or listen live with *Live input*.
 6. **Test Lab** (optional, the **Lab** button in the header): choose transport, codec, file size and number of runs, then press *Run benchmark* to check that your settings transfer the data bit-exactly. To test a real microphone or tab-audio input use *Input Tests*.
@@ -114,9 +114,9 @@ The built-in player is one module that is used twice. The **Receive** tab has th
 
 **As a normal player (Toolz).** *Open media…* (or drag and drop files onto the player) builds a list: click a name to play it. *Prev* / *Next*, *Repeat* (off / all / one), *Shuffle* and a speed selector (0.5x to 2x) are there, and × removes a file. What plays depends on the browser: MP4 (H.264 / AAC), WebM, MP3, M4A, AAC, WAV, FLAC and Ogg / Opus are usual; MKV, AVI and some HEVC files are not. A file the browser cannot play gives a clear message instead of a black picture. Starting one of the two players (Receive or Toolz) pauses the other.
 
-## 🗜️ Toolz (ZIP and record)
+## 🗜️ Toolz (ZIP, record and more)
 
-The **Toolz** tab works on its own, without the data link: it is a small ZIP packer and unpacker that runs entirely in your browser. It also holds a **Record** box (below) and a **Player** (see the Player section above).
+The **Toolz** tab works on its own, without the data link: it is a small ZIP packer and unpacker that runs entirely in your browser. It also holds a **Record** box (below), a **Player** (see the Player section above), a **Password generator** and a **Frame dedup** experiment.
 
 **Pack ZIP**
 - *Add files…* can be used several times (handy on a phone, where the picker shows one folder at a time); *Add folder…* (desktop browsers) and drag & drop work too. Single entries can be removed with ×, *Clear* empties the list.
@@ -145,6 +145,19 @@ The **Toolz** tab works on its own, without the data link: it is a small ZIP pac
 - Needs a current browser (Chrome, Edge, Safari 16.4+ or Firefox 113+ for deflate; without it everything is stored).
 - Sending big files is slow: the A-Link manages only a few kB per second, and the encoder loads the file to send into memory, so very large bundles can exhaust the RAM of a phone. Test with a small ZIP first.
 
+
+
+## 🔑 Password generator (BrAiN-GEN v4)
+
+A deterministic password generator in Toolz: **the same input, PrivateKey and counter always give the same password**, so nothing has to be stored. It is the v4 algorithm of the standalone [BrAiN-GEN](https://github.com/BrAiNeeBug/BrAiN-GEN) 4.1 (PBKDF2-SHA256 with 600,000 rounds, then an HMAC-SHA256 stream; the older v2 / v3 modes are not included) and gives identical passwords. Everything runs in your browser, nothing is uploaded.
+- *What is the password for?* (for example `myWifiRouter`, case is ignored), *PrivateKey* (your master secret), *Length* (8 to 64), *Special characters* (only printable ASCII symbols are used, empty = none) and *Counter* (raise it to get a new password for the same input).
+- *Use PrivateKey* off makes a shareable password that anyone who knows the input can calculate.
+- *Remember key* keeps the PrivateKey encrypted in this browser (IndexedDB, non-extractable key); switching it off forgets it.
+- The result stays hidden: **Show (5 s)**, **Copy** (the clipboard is cleared after 30 seconds) or **Use as CBF-Crypt key**, which puts it into the CBF-Crypt field of the format bar (needs the encryption confirmation on the About page). *Clear* wipes it from the page.
+
+## 🎞️ Frame dedup (experiment)
+
+A lossless video experiment in Toolz: every frame gets a SHA-256 checksum, identical frames are stored only once and referenced by index in a small container (`.bdv`). Pick a video, set FPS, width and the frame format (PNG, WebP lossless / lossy, JPEG), press *Compress* and see the frames, duplicates and the saved size; the result is verified frame by frame (bit-exact for the lossless formats). *Download .bdv* saves it, *Open .bdv* plays one again, and a second player shows only the removed duplicates. It pays off for screens, slides and animations with long still parts, and fits BrAiNVC, whose optical frames repeat several times in a row. Camera footage has hardly any exact duplicates.
 
 ## 🧪 Test Lab
 

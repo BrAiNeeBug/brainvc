@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "7.8";   // <- the only place to change the version number
+const APP_VERSION = "8.0";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -124,6 +124,17 @@ video.plv.aonly{height:54px;background:transparent}
 .plb.idle video.plv{display:none}
 canvas.vis{display:block;width:100%;max-width:560px;height:72px;margin-top:10px;background:#0a0c10;border:1px solid var(--line);border-radius:10px}
 canvas.vis[hidden]{display:none}
+.masked{-webkit-text-security:disc;text-security:disc}
+.gen-grid{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin-top:12px;align-items:baseline}
+.gen-val{color:var(--txt);word-break:break-all}
+#genPw{display:block;margin-top:12px;font:600 18px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.04em;word-break:break-all;background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.dd-tab{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+.dd-tab td{padding:4px 0;border-bottom:1px solid var(--line)}
+.dd-tab td:last-child{text-align:right;font-weight:600}
+.dd-tab .ok{color:var(--ok)}.dd-tab .bad{color:var(--bad)}
+#ddStrip{display:flex;gap:1px;height:26px;margin-top:10px;border-radius:4px;overflow:hidden;background:var(--line)}
+#ddStrip b{flex:1;min-width:1px}
+canvas.ddc{display:block;max-width:100%;height:auto;background:#000;border-radius:8px;margin-top:10px}
 .plb:not(.idle) audio.pli{display:none}
 .ft-row.cur{border-color:var(--acc)}
 .ft-row .nm{cursor:pointer}
@@ -185,7 +196,7 @@ section{position:relative}
     <button id="domOpt" class="optical on" title="Optical data link: pixel frames on a screen, in a video or from a camera">Optical</button>
     <button id="domAud" class="audio" title="A-Link: the same data as sound (WAV, MP3, WebM/Opus, microphone)">Audio</button>
     <button id="domLab" class="lab" title="Test Lab: benchmarks and input tests">Lab</button>
-    <button id="domFt" class="files" title="Toolz: pack and unpack ZIP files, record audio / video (independent of the data link)">Toolz</button>
+    <button id="domFt" class="files" title="Toolz: ZIP packer / unpacker, recorder, player, password generator, frame dedup (independent of the data link)">Toolz</button>
   </div>
   <button id="bLayout" title="Move and resize the boxes: drag a box to move it, drag its corner to resize it">🪛</button>
   <button id="bLayReset" hidden title="Undo everything you moved or resized since you pressed 🪛 (the full reset is on the About page)">Undo changes</button>
@@ -216,12 +227,14 @@ section{position:relative}
   <div class="panel" data-blk="rx-src">
     <div class="panel-row">
       <div class="field"><span class="cap">Source</span>
-        <div class="seg">
-          <button id="bScreen" title="Share a screen, window or browser tab">Screen / window</button>
-          <button id="bCam" title="Use the camera">Camera</button>
-          <button id="bFile" title="Read a video file">Video file&hellip;</button>
+        <div style="display:flex;gap:6px;align-items:center">
+          <select id="selSrc" title="Where the code comes from: share a screen / window / tab, use the camera, read a video file or load a video from a link"><option value="screen">Screen / window</option><option value="camera">Camera</option><option value="file">Video file&hellip;</option><option value="link">Video link&hellip;</option></select>
+          <button id="bSrcGo" type="button" class="primary" title="Start the chosen source">Start</button>
         </div>
         <input id="vfile" type="file" accept="video/*" hidden>
+      </div>
+      <div class="field grow" id="grpLink" hidden><span class="cap">Video link</span>
+        <input id="txtLink" type="url" inputmode="url" placeholder="https://example.com/video.mp4" autocomplete="off" spellcheck="false" title="Direct link to a video file (mp4 / webm). The server must allow other sites to read it (CORS); YouTube and other video pages do not work. Exact mode also needs a server that allows seeking.">
       </div>
       <div class="field"><span class="cap">Mode</span>
         <div class="seg" title="Live play starts the music while the data is still arriving. Save file collects everything and downloads it at the end.">
@@ -465,6 +478,64 @@ section{position:relative}
       <div class="ft-list" id="pList2" style="display:none"></div>
       <input id="pFiles2" type="file" multiple hidden accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.webm,.mp4,.m4v,.mov,.mkv">
     </div>
+  </div>
+  <div class="panel" data-blk="ft-gen">
+    <h2 style="margin:0 0 6px">Password generator</h2>
+    <p class="dim" style="margin:0 0 12px">BrAiN-GEN v4: the same input, PrivateKey and counter always give the same password, so nothing has to be stored (PBKDF2-SHA256 with 600,000 rounds, everything runs in your browser, nothing is uploaded). Good for a strong CBF-Crypt key: press &ldquo;Use as CBF-Crypt key&rdquo;.</p>
+    <div class="panel-row">
+      <div class="field grow"><span class="cap">What is the password for? (e.g. myWifiRouter)</span><input id="genIn" type="text" placeholder="myWifiRouter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></div>
+      <div class="field grow"><span class="cap">PrivateKey (your master secret)</span><input id="genKey" class="masked" type="text" placeholder="your master secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></div>
+    </div>
+    <div class="panel-row">
+      <div class="field"><span class="cap">Length</span><input id="genLen" type="number" min="8" max="64" value="16" style="width:80px" autocomplete="off" data-lpignore="true" data-1p-ignore="true"></div>
+      <div class="field"><span class="cap">Special characters (empty = none)</span><input id="genSym" type="text" value="!" style="width:150px" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"></div>
+      <div class="field"><span class="cap">Counter (raise it for a new password)</span><input id="genCnt" type="number" min="1" max="9999" value="1" style="width:80px" autocomplete="off" data-lpignore="true" data-1p-ignore="true"></div>
+      <div class="field"><span class="cap">&nbsp;</span><label class="chk" title="Off: no key, the password can be calculated by anyone who knows the input (fine for sharing, not for private accounts)"><input type="checkbox" id="genUse" checked><span>Use PrivateKey</span></label></div>
+      <div class="field" id="genRemWrap"><span class="cap">&nbsp;</span><label class="chk" title="Keeps the PrivateKey encrypted in this browser (IndexedDB, non-extractable key). Off forgets it."><input type="checkbox" id="genRem"><span>Remember key</span></label></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="genGo" class="primary" type="button">Generate</button></div>
+    </div>
+    <div id="genStatus" class="dim" style="margin-top:12px">Enter what the password is for and press Generate.</div>
+    <div id="genOut" hidden>
+      <span id="genPw"></span>
+      <div class="btnrow" style="margin-top:10px"><button id="genShow" type="button">Show (5 s)</button><button id="genCopy" type="button">Copy</button><button id="genUseKey" type="button" title="Puts the password into the CBF-Crypt field of the format bar">Use as CBF-Crypt key</button><button id="genClear" type="button">Clear</button></div>
+      <div id="genRows" class="gen-grid"></div>
+    </div>
+  </div>
+  <div class="panel" data-blk="ft-dedup">
+    <h2 style="margin:0 0 6px">Frame dedup (experiment)</h2>
+    <p class="dim" style="margin:0 0 12px">Lossless video experiment: every frame gets a SHA-256 checksum, identical frames are stored only once and referenced by index (the .bdv container). It pays off for screens, slides and animations with long still parts, and it fits BrAiNVC: its optical frames repeat several times in a row. Camera footage hardly has exact duplicates.</p>
+    <div class="panel-row">
+      <div class="field grow"><span class="cap">Video file</span><input id="ddVid" type="file" accept="video/*"></div>
+      <div class="field"><span class="cap">FPS (auto)</span><input id="ddFps" type="number" value="30" min="1" max="240" step="any" style="width:80px"></div>
+      <div class="field"><span class="cap">Width (auto)</span><input id="ddW" type="number" value="640" min="64" max="7680" style="width:90px"></div>
+      <div class="field"><span class="cap">Frame format</span><select id="ddFmt"><option value="png">PNG (lossless)</option><option value="webp1">WebP lossless (Chrome)</option><option value="webp">WebP lossy</option><option value="jpeg">JPEG lossy</option></select></div>
+      <div class="field"><span class="cap">Quality % (lossy)</span><input id="ddQ" type="number" value="80" min="1" max="99" style="width:80px"></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="ddGo" class="primary" type="button" disabled>Compress</button></div>
+    </div>
+    <div class="bar" style="margin-top:14px"><i id="ddBar"></i></div>
+    <div id="ddLog" class="dim">Pick a video to start.</div>
+    <div id="ddStrip" title="Green = stored frame, empty = reference to an earlier frame"></div>
+    <table class="dd-tab">
+      <tr><td>Frames total</td><td id="ddS1">-</td></tr>
+      <tr><td>Unique frames stored</td><td id="ddS2">-</td></tr>
+      <tr><td>Duplicates removed</td><td id="ddS3">-</td></tr>
+      <tr><td>Raw RGBA size (uncompressed)</td><td id="ddS4">-</td></tr>
+      <tr><td>Raw size after dedup</td><td id="ddS5">-</td></tr>
+      <tr><td>Container file (unique frames encoded)</td><td id="ddS6">-</td></tr>
+      <tr><td>Estimate: all frames encoded, no dedup</td><td id="ddS7">-</td></tr>
+      <tr><td>Saved by dedup (same format)</td><td id="ddS8">-</td></tr>
+      <tr><td>Lossless check</td><td id="ddS9">-</td></tr>
+    </table>
+    <div class="panel-row" style="margin-top:14px">
+      <div class="field"><span class="cap">&nbsp;</span><button id="ddDl" type="button" disabled>Download .bdv</button></div>
+      <div class="field grow"><span class="cap">Open .bdv</span><input id="ddBdv" type="file" accept=".bdv"></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="ddPlay" type="button" disabled>Play / Stop</button></div>
+    </div>
+    <p class="dim" style="margin:10px 0 0">Playback: each reference frame is copied from its stored original.</p>
+    <canvas id="ddCv" class="ddc" width="320" height="180"></canvas>
+    <div class="panel-row" style="margin-top:14px"><div class="field"><button id="ddPlay2" type="button" disabled>Play / Stop removed duplicates</button></div><span id="ddLab2" class="dim"></span></div>
+    <p class="dim" style="margin:10px 0 0">Only the frames that were removed as duplicates (replaced by a reference), played one after another.</p>
+    <canvas id="ddCv2" class="ddc" width="320" height="180"></canvas>
   </div>
 </section>
 
@@ -1475,7 +1546,7 @@ function resetAll() {
   location.reload();
 }
 // Format-box reset: Format values plus the settings of the tab you are on. The reset of everything is on the About page.
-const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass"], arx: [], atx: ["aud"], ft: ["ftcomp"], test: [], about: [] };
+const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_", "srcsel", "link", "scanres"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass", "vres", "vw"], arx: [], atx: ["aud"], ft: ["ftcomp", "gen"], test: [], about: [] };
 function resetTab() {
   const tab = ["rx", "tx", "arx", "atx", "ft", "test", "about"].find(id => !$(id).hidden) || "rx", keys = ["fmt", "fmtcustom", "autofmt"].concat(TAB_KEYS[tab]);
   const name = { rx: "Receive", tx: "Send", arx: "Audio Receive", atx: "Audio Send", ft: "Toolz", test: "Test Lab", about: "About" }[tab];
@@ -1548,8 +1619,7 @@ async function startSource(k) {
   if (stream) stream.getVideoTracks()[0].addEventListener("ended", stopSource);
 }
 function markSource(k) {
-  const ids = { screen: "bScreen", camera: "bCam", file: "bFile" };
-  for (const n of Object.keys(ids)) $(ids[n]).classList.toggle("on", n === k);
+  $("bSrcGo").classList.toggle("on", !!k);
   document.querySelector(".stage").classList.toggle("live", !!k);
 }
 function stopSource() {
@@ -1560,16 +1630,27 @@ function stopSource() {
   vid.pause(); vid.srcObject = null;
   updateButtons();
 }
-$("bScreen").onclick = () => startSource("screen");
-$("bCam").onclick = () => startSource("camera");
-$("bFile").onclick = () => $("vfile").click();
-$("vfile").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
+// a video file or a video link: both play in the video element and are read like a live stream (Play) or frame by frame (Exact)
+async function startVideo(src, link) {
   stopSource(); srcType = "file"; kind = "screen";
   Object.assign(fp, { passes: 0, lastMedia: 0, beacon: null, seen: 0, beaconSeq: 0, annSeq: 0, ann: null, annText: "", annT: 0 });
   Object.assign(ex, { on: false, phase: "off", fps: 0, total: 0, k: 0, expect: 0, h: 2, lastN: -1, lastK: -1, needBack: false, seqAtSeek: 0, annAtSeek: 0, probe: [], pass: 0, stalls: 0, gotOk: false, noOk: 0, lastStep: 1 });
   const exact = fileMode() === "exact" && "requestVideoFrameCallback" in vid;
-  vid.srcObject = null; vid.src = URL.createObjectURL(f); vid.muted = true; vid.loop = !exact;
+  vid.srcObject = null; vid.muted = true; vid.loop = !exact;
+  if (link) {
+    vid.crossOrigin = "anonymous";                                       // without it the browser would paint the video but forbid reading its pixels
+    setStatus("Loading the video link ...");
+    vid.src = src;
+    const ok = await new Promise(res => {
+      const done = r => { clearTimeout(t); vid.removeEventListener("loadedmetadata", on); vid.removeEventListener("error", off); res(r); }, on = () => done(true), off = () => done(false), t = setTimeout(() => done(false), 20000);
+      vid.addEventListener("loadedmetadata", on); vid.addEventListener("error", off);
+    });
+    if (!ok) {
+      vid.removeAttribute("src"); vid.load();
+      setStatus("Could not load the video. Check the link, that the server allows other sites to read it (CORS: Access-Control-Allow-Origin) and that the browser can play the format (mp4 / webm).", "bad");
+      return;
+    }
+  } else { vid.removeAttribute("crossorigin"); vid.src = src; }
   vid.playbackRate = exact ? 1 : (parseFloat($("selSpeed").value) || 1);
   loadQuad();
   running = true; updateButtons(); markSource("file");
@@ -1577,8 +1658,28 @@ $("vfile").onchange = async e => {
   try { await vid.play(); } catch (err) {}
   if (!exact) vid.currentTime = 0;
   loop();                                  // callback is registered right at the start, so the beginning is not lost
-  setStatus(exact ? "Exact mode: measuring the frame rate, then stepping through every frame ..." : "Playing the file like a live stream (loops until everything has arrived).");
-};
+  setStatus(exact ? "Exact mode: measuring the frame rate, then stepping through every frame ..." : "Playing the video like a live stream (loops until everything has arrived).");
+}
+function startLink() {
+  const raw = $("txtLink").value.trim();
+  if (!raw) { setStatus("Paste a direct link to a video file first.", "bad"); $("txtLink").focus(); return; }
+  let u; try { u = new URL(raw); } catch (e) { setStatus("That is not a valid link.", "bad"); return; }
+  if (!/^https?:$/.test(u.protocol)) { setStatus("Only http / https links work.", "bad"); return; }
+  if (/(^|\.)(youtube\.com|youtu\.be|vimeo\.com|twitch\.tv|tiktok\.com|instagram\.com|facebook\.com|dailymotion\.com)$/.test(u.hostname)) {
+    setStatus("That is a video page, not a video file. Sites like YouTube cannot be read (their player does not give out the pixels): use a direct link to the file itself (.mp4 / .webm).", "bad"); return;
+  }
+  if (location.protocol === "https:" && u.protocol === "http:") { setStatus("This page is https, so the browser blocks an http link. Use an https link.", "bad"); return; }
+  store.set("link", raw);
+  startVideo(u.href, true);
+}
+const srcSel = () => $("selSrc").value;
+function syncSrcUi() { $("grpLink").hidden = srcSel() !== "link"; $("bSrcGo").textContent = srcSel() === "file" ? "Open file\u2026" : "Start"; }
+$("selSrc").onchange = () => { store.set("srcsel", srcSel()); syncSrcUi(); if (srcSel() === "link") $("txtLink").focus(); };
+$("bSrcGo").onclick = () => { const k = srcSel(); if (k === "file") $("vfile").click(); else if (k === "link") startLink(); else startSource(k); };
+$("txtLink").addEventListener("keydown", e => { if (e.key === "Enter") startLink(); });
+$("txtLink").onchange = () => store.set("link", $("txtLink").value.trim());
+{ const v = store.get("srcsel", null); if (v && [...$("selSrc").options].some(o => o.value === v)) $("selSrc").value = v; const l = store.get("link", null); if (l) $("txtLink").value = l; syncSrcUi(); }
+$("vfile").onchange = async e => { const f = e.target.files[0]; if (f) { await startVideo(URL.createObjectURL(f), false); e.target.value = ""; } };
 $("bStop").onclick = stopSource;
 $("bRestart").onclick = () => {
   if (srcType !== "file" || !running) return;
@@ -3860,6 +3961,290 @@ $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("re
   }
   $("bLayReset").onclick = undoChanges;
   $("bResetLayout2").onclick = () => { if (confirm("Put all boxes back to their original place and size?\n\nYour settings are kept.")) resetLayout(); };
+})();
+
+// ===== Toolz: password generator (BrAiN-GEN v4). Same algorithm as the standalone BrAiN-GEN 4.1: the same input, PrivateKey and counter always give the same password =====
+const BGEN = (function () {
+  const ITER = 600000, LOWER = "abcdefghijklmnopqrstuvwxyz", UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", DIGITS = "0123456789", te = new TextEncoder();
+  const lp = s => te.encode(s).length + ":" + s;                      // length prefix: ("ab","c") and ("a","bc") never collide
+  async function deriveKey(input, privateKey, counter) {              // slow step, once per password: PBKDF2 -> HMAC key
+    const km = await crypto.subtle.importKey("raw", te.encode("BrAiN-GEN/v4/key|" + privateKey), "PBKDF2", false, ["deriveBits"]);
+    const salt = te.encode("BrAiN-GEN/v4|" + lp(input) + "|" + counter);
+    const seed = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITER }, km, 256);
+    return crypto.subtle.importKey("raw", seed, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  }
+  function makeStream(hmacKey) {                                      // deterministic byte stream: HMAC(seed, counter) blocks
+    let ctr = 0, buf = new Uint8Array(0), pos = 0;
+    return async function nextByte() {
+      if (pos >= buf.length) {
+        const c = new Uint8Array(4); new DataView(c.buffer).setUint32(0, ctr++);
+        buf = new Uint8Array(await crypto.subtle.sign("HMAC", hmacKey, c)); pos = 0;
+      }
+      return buf[pos++];
+    };
+  }
+  async function pick(nextByte, n) { const limit = 256 - (256 % n); while (true) { const b = await nextByte(); if (b < limit) return b % n; } }   // unbiased
+  const cleanSymbols = s => [...new Set(Array.from(s).filter(ch => /[!-\/:-@\[-`{-~]/.test(ch)))].join("");    // printable ASCII symbols only, no duplicates
+  async function generate(input, privateKey, counter, length, symbols) {
+    const classes = [LOWER, UPPER, DIGITS]; if (symbols) classes.push(symbols);
+    const alphabet = classes.join(""), nextByte = makeStream(await deriveKey(input, privateKey, counter));
+    for (let attempt = 0; attempt < 1000; attempt++) {                // draw until every character class is present
+      let pw = ""; for (let i = 0; i < length; i++) pw += alphabet[await pick(nextByte, alphabet.length)];
+      if (classes.every(c => Array.from(pw).some(ch => c.includes(ch)))) return { pw, bits: length * Math.log2(alphabet.length), alphabetSize: alphabet.length };
+    }
+    throw new Error("could not satisfy character classes");
+  }
+  return { generate, cleanSymbols };
+})();
+
+(function () {
+  // optional: remember the PrivateKey, encrypted with a non-extractable AES-GCM key (IndexedDB), this browser only
+  const KS = {
+    open() { return new Promise((res, rej) => { const r = indexedDB.open("brainvc-gen", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+    async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+    async set(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+    async del(k) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+  };
+  const te = new TextEncoder();
+  async function saveKey(pk) {
+    let wrap = await KS.get("wrap");
+    if (!wrap) { wrap = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); await KS.set("wrap", wrap); }
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    await KS.set("pk", { iv, ct: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, wrap, te.encode(pk)) });
+  }
+  async function loadKey() {
+    const rec = await KS.get("pk"), wrap = await KS.get("wrap"); if (!rec || !wrap) return null;
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: rec.iv }, wrap, rec.ct));
+  }
+  async function forgetKey() { await KS.del("pk"); await KS.del("wrap"); }
+
+  let pw = "", hideT = 0, clipT = 0;
+  const st = (t, cls) => { const e = $("genStatus"); e.textContent = t; e.className = cls || "dim"; };
+  // the key field is a normal text input masked by CSS, so password managers do not offer to save it; browsers without CSS masking get a real password field
+  { const k = $("genKey"); if (!(window.CSS && CSS.supports && (CSS.supports("-webkit-text-security", "disc") || CSS.supports("text-security", "disc")))) { k.type = "password"; k.classList.remove("masked"); } }
+  const save = () => store.set("gen", { len: $("genLen").value, sym: $("genSym").value, use: $("genUse").checked, rem: $("genRem").checked });
+  { const s = store.get("gen", null); if (s) { if (s.len) $("genLen").value = s.len; if (typeof s.sym === "string") $("genSym").value = s.sym; $("genUse").checked = s.use !== false; $("genRem").checked = !!s.rem; } }
+  const sync = () => { $("genKey").disabled = !$("genUse").checked; $("genRemWrap").style.display = $("genUse").checked ? "" : "none"; };
+  ["genLen", "genSym", "genUse", "genRem"].forEach(id => $(id).addEventListener("change", () => { save(); sync(); }));
+  sync();
+  if ($("genRem").checked) loadKey().then(k => { if (k) $("genKey").value = k; }).catch(() => {});
+  $("genRem").addEventListener("change", () => { if (!$("genRem").checked) forgetKey().catch(() => {}); });
+
+  function clearOut() { pw = ""; clearTimeout(hideT); $("genOut").hidden = true; $("genPw").textContent = ""; }
+  function row(label, value) {
+    const l = document.createElement("span"), v = document.createElement("span");
+    l.className = "cap"; l.textContent = label; v.textContent = value; v.className = "gen-val";
+    $("genRows").append(l, v);
+  }
+  async function go() {
+    const input = $("genIn").value.trim(), useKey = $("genUse").checked, key = useKey ? $("genKey").value : "";
+    if (!input) { st("Enter what the password is for (e.g. myWifiRouter).", "bad"); return; }
+    if (useKey && !key) { st("PrivateKey missing. Switch it off for a shareable password.", "bad"); return; }
+    if (useKey && key && $("genRem").checked) { try { await saveKey(key); } catch (e) {} }
+    clearOut(); $("genGo").disabled = true; st("Deriving the key (600,000 rounds) ...");
+    await new Promise(r => setTimeout(r, 30));                           // let the status paint
+    const inputNorm = input.toLowerCase(), length = clamp(parseInt($("genLen").value) || 20, 8, 64), counter = clamp(parseInt($("genCnt").value) || 1, 1, 9999), symbols = BGEN.cleanSymbols($("genSym").value);
+    try {
+      const r = await BGEN.generate(inputNorm, key, counter, length, symbols);
+      pw = r.pw;
+      $("genRows").textContent = "";
+      row("For", inputNorm); row("Length", String(length)); row("Special characters", symbols || "none"); row("PrivateKey", key ? "used, remember it" : "none, shareable password");
+      row("Counter", String(counter)); row("Alphabet", r.alphabetSize + " symbols, about " + Math.floor(r.bits) + " bit");
+      $("genPw").textContent = "\u2022".repeat(length); $("genOut").hidden = false;
+      st("Done. The password is hidden: Copy it, show it for a moment or use it as CBF-Crypt key.");
+    } catch (e) { st("Error: " + e.message, "bad"); }
+    $("genGo").disabled = false;
+  }
+  $("genGo").onclick = go;
+  ["genIn", "genKey", "genSym", "genLen", "genCnt"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") go(); }));
+  $("genShow").onclick = () => {
+    if (!pw) return;
+    $("genPw").textContent = pw; clearTimeout(hideT);
+    hideT = setTimeout(() => { $("genPw").textContent = "\u2022".repeat(pw.length); }, 5000);
+  };
+  $("genCopy").onclick = async () => {
+    if (!pw) return;
+    try { await navigator.clipboard.writeText(pw); } catch (e) { st("Could not copy (the browser blocks the clipboard here).", "bad"); return; }
+    st("Copied. The clipboard is cleared after 30 seconds."); const copied = pw; clearTimeout(clipT);
+    clipT = setTimeout(() => { navigator.clipboard.readText().then(x => { if (x === copied) navigator.clipboard.writeText(""); }).catch(() => {}); }, 30000);
+  };
+  $("genUseKey").onclick = () => {
+    if (!pw) return;
+    const k = $("txtKey");
+    if (k.disabled) { st("The CBF-Crypt field is switched off: tick the encryption box in About & disclaimer first.", "bad"); return; }
+    k.value = pw; k.dispatchEvent(new Event("input")); k.dispatchEvent(new Event("change"));
+    st("Copied into the CBF-Crypt key field. Send and receive with this key.");
+  };
+  $("genClear").onclick = () => { clearOut(); st("Cleared."); };
+})();
+
+// ===== Toolz: Frame dedup (experiment). Lossless: every frame gets a SHA-256, identical frames are stored once and referenced by index (.bdv container) =====
+(function () {
+  const size = b => b > 1048576 ? (b / 1048576).toFixed(2) + " MB" : (b / 1024).toFixed(1) + " KB";
+  const sha = async buf => [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const log = t => { $("ddLog").textContent = t; };
+  const prog = p => { $("ddBar").style.width = (p * 100) + "%"; };
+  let file = null, result = null, player = null, player2 = null;
+
+  $("ddVid").onchange = async e => {
+    file = e.target.files[0]; $("ddGo").disabled = true;
+    if (!file) return log("Pick a video to start.");
+    log("Reading video info ...");
+    try {
+      const m = await probe(file);
+      $("ddW").value = m.w; $("ddFps").value = m.fps;
+      log(file.name + ": " + m.w + "x" + m.h + ", " + m.fps + " fps, " + m.dur.toFixed(1) + " s (about " + Math.floor(m.dur * m.fps) + " frames)");
+    } catch (er) { log("Could not read the video info, set the values by hand. " + er.message); }
+    $("ddGo").disabled = false;
+  };
+
+  // size from the metadata, fps measured from real frame timestamps (median step, snapped to common rates)
+  async function probe(f) {
+    const v = document.createElement("video"), url = URL.createObjectURL(f);
+    v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+    await new Promise((ok, err) => { v.onloadedmetadata = ok; v.onerror = () => err(new Error("Cannot decode the video")); });
+    const info = { w: v.videoWidth, h: v.videoHeight, dur: v.duration, fps: 30 };
+    if ("requestVideoFrameCallback" in v) {
+      const t = [];
+      await new Promise(done => {
+        const stop = setTimeout(done, 3000);
+        const cb = (now, md) => { t.push(md.mediaTime); if (t.length >= 30) { clearTimeout(stop); done(); } else v.requestVideoFrameCallback(cb); };
+        v.requestVideoFrameCallback(cb);
+        v.play().catch(() => { clearTimeout(stop); done(); });
+      });
+      v.pause();
+      const d = t.slice(1).map((x, i) => x - t[i]).filter(x => x > 0).sort((a, b) => a - b);
+      if (d.length >= 3) {
+        const raw = 1 / d[d.length >> 1], hit = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 120].find(c => Math.abs(c - raw) / c < 0.01);
+        info.fps = hit || Math.round(raw * 100) / 100;
+      }
+    }
+    URL.revokeObjectURL(url);
+    return info;
+  }
+
+  function pack(hdr, blobs) {
+    const h = new TextEncoder().encode(JSON.stringify(hdr));
+    const pre = new Uint8Array(8); pre.set([66, 68, 86, 49]); new DataView(pre.buffer).setUint32(4, h.length);   // "BDV1" + header length
+    return new Blob([pre, h, ...blobs], { type: "application/octet-stream" });
+  }
+  async function unpack(blob) {                                        // slices the blob instead of copying it into one big ArrayBuffer (saves RAM)
+    const dv = new DataView(await blob.slice(0, 8).arrayBuffer());
+    if (dv.getUint32(0) !== 0x42445631) throw new Error("Not a BDV1 file");
+    const hl = dv.getUint32(4), hdr = JSON.parse(await blob.slice(8, 8 + hl).text());
+    let off = 8 + hl; const blobs = [];
+    for (const s of hdr.sizes) { blobs.push(blob.slice(off, off + s, hdr.mime || "image/png")); off += s; }
+    return { hdr, blobs };
+  }
+
+  // "seeked" fires before the new frame is painted: wait for the real frame, otherwise drawImage returns the previous one (fake duplicates)
+  async function seekTo(v, t) {
+    const hasRvfc = "requestVideoFrameCallback" in v;
+    let id, fr = Promise.resolve();
+    if (hasRvfc) fr = new Promise(r => { id = v.requestVideoFrameCallback(r); });
+    await new Promise(r => { v.onseeked = r; v.currentTime = Math.min(t, v.duration - 0.001); });
+    if (hasRvfc) { await Promise.race([fr, new Promise(r => setTimeout(r, 200))]); v.cancelVideoFrameCallback(id); }
+    else await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+
+  $("ddGo").onclick = async () => {
+    $("ddGo").disabled = true; $("ddDl").disabled = true; $("ddPlay").disabled = true;
+    try { await compress(); } catch (e) { log("Error: " + e.message); }
+    $("ddGo").disabled = false;
+  };
+
+  async function compress() {
+    const v = document.createElement("video");
+    v.muted = true; v.preload = "auto"; v.src = URL.createObjectURL(file);
+    await new Promise((ok, err) => { v.onloadedmetadata = ok; v.onerror = () => err(new Error("Cannot decode the video")); });
+    const fps = +$("ddFps").value, mw = +$("ddW").value, sc = Math.min(1, mw / v.videoWidth);
+    const w = Math.round(v.videoWidth * sc), h = Math.round(v.videoHeight * sc), n = Math.floor(v.duration * fps);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    const seen = new Map(), map = [], origHashes = [], blobs = [], uniqHash = [];
+    const f = $("ddFmt").value, q = +$("ddQ").value / 100, mime = f === "png" ? "image/png" : f === "jpeg" ? "image/jpeg" : "image/webp", lossy = f === "webp" || f === "jpeg";
+    const enc = () => new Promise(r => c.toBlob(r, mime, f === "webp1" ? 1 : lossy ? q : undefined));
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) {
+      await seekTo(v, (i + 0.5) / fps);
+      x.drawImage(v, 0, 0, w, h);
+      const hash = await sha(x.getImageData(0, 0, w, h).data.buffer);
+      origHashes.push(hash);
+      if (seen.has(hash)) map.push(seen.get(hash));
+      else { const id = blobs.length; seen.set(hash, id); map.push(id); blobs.push(await enc()); uniqHash.push(hash); }
+      if (i % 5 === 0) { prog(i / n); log("Frame " + (i + 1) + "/" + n + ", unique so far: " + blobs.length); }
+    }
+    prog(1);
+    const hdr = { w, h, fps, n, map, mime: blobs[0].type, sizes: blobs.map(b => b.size) };
+    const out = pack(hdr, blobs);
+    result = { out, hdr, name: file.name.replace(/\.[^.]+$/, "") + ".bdv" };
+
+    const raw = n * w * h * 4, u = blobs.length, encSum = hdr.sizes.reduce((a, b) => a + b, 0), estAll = encSum / u * n;
+    $("ddS1").textContent = n; $("ddS2").textContent = u; $("ddS3").textContent = (n - u) + " (" + ((n - u) / n * 100).toFixed(1) + "%)";
+    $("ddS4").textContent = size(raw); $("ddS5").textContent = size(u * w * h * 4);
+    $("ddS6").textContent = size(out.size); $("ddS7").textContent = size(estAll);
+    $("ddS8").textContent = ((1 - out.size / estAll) * 100).toFixed(1) + "%";
+    const stp = $("ddStrip"); stp.textContent = "";
+    const firstSeen = new Set();
+    map.forEach(id => { const b = document.createElement("b"); const isNew = !firstSeen.has(id); firstSeen.add(id); b.style.background = isNew ? "var(--ok)" : "transparent"; stp.appendChild(b); });
+
+    log("Verifying: unpacking the own container and re-hashing every frame ...");
+    const re = await unpack(out);
+    let bad = 0;
+    for (let j = 0; j < re.blobs.length; j++) {
+      const bm = await createImageBitmap(re.blobs[j]); x.clearRect(0, 0, w, h); x.drawImage(bm, 0, 0); bm.close();
+      if (j % 5 === 0) { prog(j / re.blobs.length); log("Verifying unique frame " + (j + 1) + "/" + re.blobs.length); await new Promise(r => setTimeout(r)); }
+      if (await sha(x.getImageData(0, 0, w, h).data.buffer) !== uniqHash[j]) bad++;
+    }
+    for (let i = 0; i < n; i++) if (uniqHash[re.hdr.map[i]] !== origHashes[i]) bad++;
+    const note = blobs[0].type !== mime ? " (the browser fell back to " + blobs[0].type + ")" : "";
+    const r9 = $("ddS9");
+    r9.className = lossy || bad ? "bad" : "ok";
+    r9.textContent = lossy ? "lossy format, not bit-exact by design" : bad ? bad + " mismatches" + note : "bit-exact, all " + n + " frames" + note;
+    log("Done in " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
+    $("ddDl").disabled = false;
+    await load(re);
+  }
+
+  $("ddDl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(result.out); a.download = result.name; a.click(); };
+  $("ddBdv").onchange = async e => { if (e.target.files[0]) { try { await load(await unpack(e.target.files[0])); log("Container loaded."); } catch (er) { log("Error: " + er.message); } } };
+
+  async function load({ hdr, blobs }) {
+    stop();
+    const cv = $("ddCv"); cv.width = hdr.w; cv.height = hdr.h;
+    const g = cv.getContext("2d"); let i = 0, busy = false;
+    const cache = new Map();                                           // decode lazily with a small cache: decoding every unique frame at once eats gigabytes of RAM
+    const get = id => {
+      if (cache.has(id)) { const p = cache.get(id); cache.delete(id); cache.set(id, p); return p; }
+      const p = createImageBitmap(blobs[id]); cache.set(id, p);
+      if (cache.size > 12) { const k = cache.keys().next().value; cache.get(k).then(b => b.close()); cache.delete(k); }
+      return p;
+    };
+    const draw = async () => { if (busy) return; busy = true; const bm = await get(hdr.map[i]); g.drawImage(bm, 0, 0); i = (i + 1) % hdr.n; busy = false; };
+    draw();
+    player = { start: () => { player.t = setInterval(draw, 1000 / hdr.fps); }, t: null };
+    $("ddPlay").disabled = false;
+
+    // second player: only the removed duplicates (frames that are just a reference to an earlier stored frame)
+    const dups = [], firstSeen = new Set();
+    hdr.map.forEach((id, idx) => { if (firstSeen.has(id)) dups.push(idx); else firstSeen.add(id); });
+    const cv2 = $("ddCv2"); cv2.width = hdr.w; cv2.height = hdr.h;
+    const g2 = cv2.getContext("2d"); let k = 0, busy2 = false;
+    const draw2 = async () => {
+      if (busy2 || !dups.length) return; busy2 = true;
+      const idx = dups[k], bm = await get(hdr.map[idx]); g2.drawImage(bm, 0, 0);
+      $("ddLab2").textContent = "Removed duplicate " + (k + 1) + " / " + dups.length + " (frame " + idx + " = copy of stored #" + hdr.map[idx] + ")";
+      k = (k + 1) % dups.length; busy2 = false;
+    };
+    g2.clearRect(0, 0, hdr.w, hdr.h);
+    if (dups.length) draw2(); else $("ddLab2").textContent = "No duplicates found";
+    player2 = { start: () => { player2.t = setInterval(draw2, 1000 / hdr.fps); }, t: null };
+    $("ddPlay2").disabled = !dups.length;
+  }
+  function stop() { for (const p of [player, player2]) if (p && p.t) { clearInterval(p.t); p.t = null; } }
+  function toggle(p) { if (!p) return; if (p.t) { clearInterval(p.t); p.t = null; } else p.start(); }
+  $("ddPlay").onclick = () => toggle(player);
+  $("ddPlay2").onclick = () => toggle(player2);
 })();
 
 // ---- start
