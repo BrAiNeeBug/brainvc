@@ -1,14 +1,14 @@
-# BrAiNVC `v8.0`
+# BrAiNVC `v9+`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally encrypted with a password (AES-256-GCM).
 
-[![Web v8.0](https://img.shields.io/badge/Web_v8.0-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![Web v9+](https://img.shields.io/badge/Web_v9%2B-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
 [![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
 > [!IMPORTANT]
-> **Please use the web version v7.** Older versions (v6.4, v4.0, v2) are kept in the `old/` folder to read old videos – **v7 cannot read videos or audio made with v6.4 or older** (see [Components](#-components)).
+> **Please use the current web version (v9 or newer).** Older versions are kept in the `old/` folder to read old videos and audio. Versions are **not compatible with each other**: v9+ still reads public (key-less) streams of v7 and v8, but anything older, and every password-protected stream made before v9, needs the matching old version – and old versions cannot read v9+ material (see [Components](#-components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
 
 **Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [Player](#-player-live-and-standalone) · [Toolz](#️-toolz-zip-and-record) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
@@ -55,7 +55,7 @@
 **1. Every file is scrambled – always, with or without a key**
 - A new random 32-bit key is made for every file or video. Every frame derives its own seed from it and carries that seed in the clear (the first 4 bytes = 32 cells of the frame).
 - With the seed the receiver rebuilds, for that frame only, a **cell shuffle** and a **whitening mask**. Header, payload and CRC of the frame sit inside the scrambled part, so the picture looks like noise and **every video looks different** – even for the same file and the same settings. (Think of the analog pay-TV scrambling of the old days.)
-- **Why:** without the scrambling the structure of the file shines through the signal. Before CBF-Crypt, an MP3 inside the stream could be recognised as music in the noise (patterns of the audio data were visible / audible in the picture or sound). Now the data looks and sounds like random noise, whatever the file is, so you cannot see or hear what is running.
+- **Why:** without the scrambling the structure of the file shines through the signal: an MP3 inside the stream could be recognised as music in the noise (patterns of the audio data would be visible / audible in the picture or sound). With it the data looks and sounds like random noise, whatever the file is, so you cannot see or hear what is running.
 - Because every frame is self-contained, a receiver can start at any frame, no announce frame needed.
 - The announce frame and the A-Link header carry the random key in the clear and scramble everything else (grid, K, M, size, file name, checksum) with it.
 - Cost: 4 bytes per frame (about 0.15 % of the capacity at 192×108).
@@ -63,7 +63,7 @@
 **2. Optional password – the CBF-Crypt field**
 - **Empty = public.** The random key is sent in the clear: anyone with BrAiNVC can read the file. It is only obfuscation.
 - **With a key** two things happen, with two independent keys: the file is **encrypted with AES-256-GCM** (the browser's Web Crypto), and the frame scrambling is locked with the password. The password goes through **PBKDF2-HMAC-SHA256** (600 000 rounds, fixed app salt, because the receiver needs the key before it can read a single frame). From the result two keys are made with HMAC and a label: one for the scrambling (shuffle, mask, header), one - together with a random 16-byte salt per file - for AES. So the AES key is unique for every file, and the layers never share a key. Without the same key the frames cannot be read at all.
-- **Container (new in 9.0):** every transfer, public or with a key, starts with a small container *inside* the frames: `BVC4`, a flag, and the **SHA-256 of the file** (public), or a random salt followed by AES-GCM blocks of 64 KiB that hold the checksum and the file (with a key). The checksum is therefore always there, also with RX/TX off, and with a key it is encrypted too. File name and format (RX/TX on) still travel in the announce frame / A-Link header. The container is not compatible with older versions: use the files in `old/` for older material.
+- **Container:** every transfer, public or with a key, starts with a small container *inside* the frames: `BVC4`, a flag, and the **SHA-256 of the file** (public), or a random salt followed by AES-GCM blocks of 64 KiB that hold the checksum and the file (with a key). The checksum is therefore always there, also with RX/TX off, and with a key it is encrypted too. File name and format (RX/TX on) still travel in the announce frame / A-Link header.
 - **Needs a secure page:** AES and PBKDF2 come from Web Crypto, which works on https, localhost and local files. If it is missing, a typed key is refused and nothing is sent unprotected.
 - A small **marker** tells the receiver that a key is needed (bit in every frame, announce frame version 3, A-Link header `BV5`). The receiver then says *key protected* instead of failing silently, and *key does not match* for a wrong key. Public files stay readable whatever is entered.
 - The field shows its state with a symbol: **🔓** public, **🔒** key set, **⚠️** key set but *weak*. Keys under 8 characters are weak – the protection depends on the key length, because a short key can be guessed offline. While you type, the border of the field turns **red** for 1 to 7 characters and back to normal from 8.
@@ -72,10 +72,6 @@
 
 > [!WARNING]
 > The building blocks (AES-GCM, PBKDF2, SHA-256) are standard, but the **way they are put together is home-made and not audited**. Known limits: the PBKDF2 salt is fixed (identical passwords give identical stretched keys, and a guess can be tested against the scrambled frames, so the password is the whole protection - use a **long random one**, 32 characters from a password manager is fine), the file name in the announce frame is protected by the scrambling layer only, and a 31-bit seed field per frame means the same seed can repeat after roughly 46 000 frames (about 120 MB) in one file (harmless for the AES layer, which has its own per-file key). Do **not** rely on BrAiNVC for anything that really has to stay secret - see the [security notice](#-security-notice). If you need that, encrypt the file with an established tool (AES-256 / age / GPG) before sending it.
-
-> [!NOTE]
-> Because of the new frame format **v7 cannot read material made with v6.4 or older**, and the old versions cannot read v7 – use the matching version from `old/`.
-
 
 ## 🔊 A-Link (acoustic data link)
 
@@ -108,7 +104,7 @@ The built-in player is one module that is used twice. The **Receive** tab has th
 - The codecs are read from the first group, so a file is streamed with the right settings (for example VP9 + Opus, or the H.264 profile and level).
 - A finished transfer replaces the content of the player. It starts playing in live mode unless it was already played live; if the browser cannot play it, the receiver status line says so.
 - **Video size (export):** *Video size* sets the width of the exported video: 640 to 3840 px (360p up to 4K) or **Custom width** (160 to 3840). A cell is `floor(width / columns)` whole pixels, shown in the status line (for example 3 px at 640 columns in Full HD, 6 px in 4K). Big grids need a big video (4 px per cell or more is safe, under 3 px is marked red); small grids can use a small one for a smaller file. The H.264 level is chosen to fit the size, *Quality* has a 64 Mbit/s step, and the Test Lab's optical video test uses the same setting.
-- **Scan detail (receive):** *Full* reads the code area at its real resolution, which big grids (over 256 columns) and HD video need. *Fast* shrinks it to 1280 px wide like in older versions: less work for a low-end PC, fine for grids up to 256 columns. For small grids both behave the same.
+- **Scan detail (receive):** *Full* reads the code area at its real resolution, which big grids (over 256 columns) and HD video need. *Fast* shrinks it to 1280 px wide: less work for a low-end PC, fine for grids up to 256 columns. For small grids both behave the same.
 - **Keep the receiver tab visible.** Browsers send no video frames to a background tab, so the optical scanner (and the *exact* file mode) pauses there; groups go missing and the live audio skips like after a lost group. Use a separate window next to your other window (a window hidden behind another one counts as background too). The tab title shows ⏸ while it is in the background, and after you return the stats line says how long the scanner was paused. A-Link (audio) keeps running in the background.
 - **Seeking after a live transfer:** when the file is complete while the live stream (MP3, AAC, WebM, MP4) is still playing, the player carries on with the finished file at the same position, so you can skip around (there can be a very short pause at that moment). WAV streams are not switched.
 - **End time while receiving:** for MP3 the player shows the expected total length right away (exact from the Xing / Info tag, otherwise from the bitrate, so VBR files without that tag can be off), and the stats line shows it as *length ≈ m:ss*. It is a promise only for the time display: you can only jump within what has already been received.
@@ -191,8 +187,8 @@ Press the **🪛** button in the header, then drag a box to move it or drag its 
 
 | Part | Purpose |
 |---|---|
-| `brainvc.html` | Web edition v9 – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, audio / video player, Toolz (ZIP, record), Test Lab. |
-| `old/` | Older versions: **v6.4** (last version without CBF-Crypt scrambling), **v4.0** (16-bit frame counter) and **v2** (including the runtime live-scanner you can try out). Use them to read material made with those versions. |
+| `brainvc.html` | Web edition (v9+) – live scanner, encoder, video export, A-Link audio (files and live input), CBF-Crypt, audio / video player, Toolz (ZIP, record), Test Lab. |
+| `old/` | Older versions (v8 and earlier). Use them to read material made with those versions; v9+ is not compatible with them (see the note at the top). |
 
 ---
 
