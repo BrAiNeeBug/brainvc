@@ -2,7 +2,7 @@
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally encrypted with a password (AES-256-GCM).
 
-[![Web v9+](https://img.shields.io/badge/Web_v9%2B-4cfa8a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
+[![Web v9+](https://img.shields.io/badge/Web_v9%2B-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
 [![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=UhubciVsYZs)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
@@ -47,6 +47,16 @@
 6. **Test Lab** (optional, the **Lab** button in the header): choose transport, codec, file size and number of runs, then press *Run benchmark* to check that your settings transfer the data bit-exactly. To test a real microphone or tab-audio input use *Input Tests*.
 7. **Toolz** (optional, the **Toolz** button in the header): *Add files…*, *Create ZIP*, then go to **Send** and press **Use packed ZIP** to send the bundle. The same tab unpacks ZIPs again.
 
+
+## 🖥️ Hardware
+
+Optical mode needs a reasonably fast graphics card for large grids and resolutions:
+
+- The video is created and read with the browser's video encoder and decoder (WebCodecs), which run on the GPU's hardware video engine where the browser offers it. At large grids and at 2K / 4K this is the heavy part.
+- **Rough experience** (author's own observation, not a benchmark): on a GTX 970-class card a 480 grid in HD uses about half of the GPU; 2K and 4K are the end of the line there. A card like an RTX 3060 or better carries on. Treat the 970 as a rough minimum.
+- Without a hardware video encoder / decoder the browser falls back to the CPU, and high resolutions become slow.
+- Scrambling, error correction and the scanning of the frames run on the CPU and are noticeable too: on an i7-4770 the load is around 25-50 % at normal settings. Very large grids have not been tried there and may well reach 100 %.
+- Smaller grids and the default profiles are far less demanding, and **A-Link (audio)** has no video part at all.
 
 ## 🔐 CBF-Crypt (scrambling & key)
 
