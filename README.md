@@ -55,7 +55,7 @@ Optical mode needs a reasonably fast graphics card for large grids and resolutio
 - The video is created and read with the browser's video encoder and decoder (WebCodecs), which run on the GPU's hardware video engine where the browser offers it. At large grids and at 2K / 4K this is the heavy part.
 - **Rough experience** (author's own observation, not a benchmark): on a GTX 970-class card a 480 grid in HD uses about half of the GPU; 2K and 4K are the end of the line there. A card like an RTX 3060 or better carries on. Treat the 970 as a rough minimum.
 - Without a hardware video encoder / decoder the browser falls back to the CPU, and high resolutions become slow.
-- Scrambling, error correction and the scanning of the frames run on the CPU and are noticeable too: on an i7-4770 the load is around 25-50 % at normal settings. Very large grids have not been tried there and may well reach 100 %.
+- Scrambling, error correction and the scanning of the frames run on the CPU and are noticeable too: on an i7-4770 the load is around 25-50 % at normal settings.
 - Smaller grids and the default profiles are far less demanding, and **A-Link (audio)** has no video part at all.
 
 ## 🔐 CBF-Crypt (scrambling & key)
