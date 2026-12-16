@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "8.0";   // <- the only place to change the version number
+const APP_VERSION = "9.0";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -209,7 +209,7 @@ section{position:relative}
     <nav class="seg" id="subNav"><button id="tabRx" class="on">Receive</button><button id="tabTx">Send</button></nav></summary>
   <div class="panel-row">
     <div class="field"><span class="cap">Profile</span>
-      <span id="profWrap"><select id="fmtProfile"><option value="">Custom / manual</option></select><button id="bProfSave" title="Save the current Grid, K and M as a profile. Use the name of an existing profile to overwrite it.">&#128190;</button><button id="bProfDel" title="Delete the selected profile (original profiles come back with Reset profiles on the About page)">&#128465;</button></span></div>
+      <span id="profWrap"><select id="fmtProfile"><option value="">Custom / manual</option></select><button id="bProfSave" title="Save the current Grid, K and M plus the video export and A-Link audio settings as a profile. Use the name of an existing profile to overwrite it.">&#128190;</button><button id="bProfDel" title="Delete the selected profile (original profiles come back with Reset profiles on the About page)">&#128465;</button></span></div>
     <div class="field"><span class="cap">Grid (cells)</span>
       <select id="selGrid"><option>96x54</option><option>128x72</option><option>160x90</option><option selected>192x108</option><option>256x144</option><option>320x180</option><option>384x216</option><option>480x270</option><option>512x288</option><option value="custom">Custom&hellip;</option></select></div>
     <div class="field" id="grpGridW" hidden><span class="cap" title="Grid width in cells, a multiple of 32 (the announce frame needs it). The height follows at 16:9.">Width (cells)</span><span style="display:flex;gap:8px;align-items:center"><input id="numGridW" type="number" min="64" max="960" step="32" value="192" style="width:90px"><span id="gridRows" class="dim"></span></span></div>
@@ -341,7 +341,7 @@ section{position:relative}
   </div>
   <div id="tcWrap" class="sonly" data-blk="tx-code" data-lay="w"><canvas id="tc" width="128" height="72"></canvas></div>
   <div class="panel vonly" hidden data-blk="tx-video">
-    <div class="bar" style="margin-top:0"><i id="barV"></i></div>
+    <div class="bar"><i id="barV"></i></div>
     <div id="vStatus" class="dim">Choose a file above, then press Create video.</div>
     <div class="btnrow" style="margin-top:10px"><button id="bVDl" class="primary" disabled>Download video</button></div>
   </div>
@@ -408,7 +408,7 @@ section{position:relative}
     <audio id="aPlayer" controls hidden style="width:100%;margin-top:10px"></audio>
   </div>
   <div class="panel hint" data-blk="a-how">
-    <b>How it works:</b> a fixed 1200 baud preamble (sync word, all settings, file name and SHA-256 checksum) leads into the data tones, so the receiver finds the start and the settings itself, even when a codec delays the signal. Frames use the same CRC16 and Reed-Solomon recovery as the optical link. Header and frames are scrambled with a random key per file that is sent in the clear, or protected by the Key field (PBKDF2). Obfuscation, not proven encryption. WebM/Opus is recorded in real time, WAV and MP3 are faster. MP3 loads lamejs from a CDN once.
+    <b>How it works:</b> a fixed 1200 baud preamble (sync word, all settings, file name and SHA-256 checksum) leads into the data tones, so the receiver finds the start and the settings itself, even when a codec delays the signal. Frames use the same CRC16 and Reed-Solomon recovery as the optical link. Every file starts with a small container (SHA-256 checksum). Header and frames are scrambled with a random key per file that is sent in the clear; with a CBF-Crypt key the file is also AES-256-GCM encrypted and the scrambling is locked with the password. Custom design, not audited. WebM/Opus is recorded in real time, WAV and MP3 are faster. MP3 loads lamejs from a CDN once.
   </div>
 </section>
 
@@ -631,8 +631,8 @@ section{position:relative}
     <p><b>By using BrAiNVC, you acknowledge and accept these limitations and usage restrictions.</b></p>
     <p>If you represent a company, military organization, government agency, or other institution and wish to use BrAiNVC, please contact the project author for prior authorization.</p>
     <h3>Encryption (CBF-Crypt)</h3>
-    <p>The optional <b>CBF-Crypt</b> field protects the random key of a file with a password (PBKDF2). Some countries restrict or prohibit the use, import or export of encryption. Until you confirm below, the field stays switched off and every file is only scrambled with its public random key.</p>
-    <p>CBF-Crypt is a custom design that has not been reviewed or audited by third parties and therefore has no security rating. It is meant to keep casual observers out, not to resist a determined attacker. For truly confidential files, encrypt them with an established tool first and send the encrypted file through BrAiNVC.</p>
+    <p>The optional <b>CBF-Crypt</b> field protects a file with a password. The file is encrypted with <b>AES-256-GCM</b> (the browser's own Web Crypto) and the scrambling of the frames, which is the CBF layer, is locked with a second key made from the same password. Some countries restrict or prohibit the use, import or export of encryption. Until you confirm below, the field stays switched off and every file is only scrambled with its public random key.</p>
+    <p>The building blocks (AES-GCM, PBKDF2, SHA-256) are standard, but the way BrAiNVC puts them together (container, key derivation, scrambled frames) is a custom design that has not been reviewed or audited by third parties and therefore has no security rating. Use a long random password (32 characters from a password manager): everything depends on it, because the password is stretched with a fixed salt. For truly confidential files, encrypt them with an established tool first and send the encrypted file through BrAiNVC.</p>
     <label class="chk"><input type="checkbox" id="chkCrypt"><span><b>I confirm that I am allowed to use encryption where I live and that I am responsible for following the laws that apply to me.</b></span></label>
     <h3>Saved keys</h3>
     <p class="dim">Optional: the &#128190; button in the Format box saves a key under a name. Saved keys are stored <b>in plain text in this browser</b>, so anyone who can use this browser profile can read them. Do not save keys that must stay secret from other users of this computer.</p>
@@ -644,7 +644,7 @@ section{position:relative}
     <h2>Settings</h2>
     <p class="dim" style="margin-bottom:12px">Everything you set is remembered in this browser. <b>Reset settings</b> brings back the defaults of all tabs (the Format box has its own <b>Reset tab</b> for just the tab you are on). Defaults: grid 192&times;108, K = 8, M = 2, 15 data frames/s, 3 s beacon, 60 fps video, 5 s live pre-buffer, A-Link profile WAV max. Your box layout is not touched.</p>
     <button id="bResetAll2" class="danger">Reset settings</button>
-    <p class="dim" style="margin:16px 0 12px">Format profiles: the &#128190; and &#128465; buttons next to <b>Profile</b> in the Format box save the current Grid / K / M under a name (an existing name is overwritten, also the original ones) or delete the selected profile. They are kept by <b>Reset settings</b>. <b>Reset profiles</b> brings back exactly the profiles of the website: your own are deleted, deleted ones return, changed ones are restored.</p>
+    <p class="dim" style="margin:16px 0 12px">Format profiles: the &#128190; and &#128465; buttons next to <b>Profile</b> in the Format box save the current Grid / K / M <b>plus the video export settings</b> (Optical Send: speed, video frame rate, file repeats, quality, video size) <b>and the A-Link audio settings</b> (format, sample rate, baud, tones, level, codec bitrate, verify) under a name (an existing name is overwritten, also the original ones) or delete the selected profile. Selecting a profile sets all of them again; profiles saved before this version (and the original ones) only set Grid / K / M and leave your export settings alone. They are kept by <b>Reset settings</b>. <b>Reset profiles</b> brings back exactly the profiles of the website: your own are deleted, deleted ones return, changed ones are restored.</p>
     <button id="bProfReset" class="danger">Reset profiles</button>
     <p class="dim" style="margin:16px 0 12px">The box layout (the 🪛 button in the header) is reset separately and keeps all your settings. While editing, <b>Undo changes</b> only takes back that edit session.</p>
     <button id="bResetLayout2" class="danger">Reset layout</button>
@@ -799,8 +799,8 @@ function gfInvMat(A, d) {
 
 // ---------------------------------------------------------------- encoder
 class Encoder {
-  constructor(fmt, data, key) {
-    this.fmt = fmt; this.data = data; this.L = data.length;
+  constructor(fmt, data, key, head) {                             // head: optional prefix (the container header), sent in front of data without copying data
+    this.fmt = fmt; this.data = data; this.head = head || new Uint8Array(0); this.hl = this.head.length; this.L = this.hl + data.length;
     this.key = key === undefined ? randomKey() : key >>> 0;       // random per file; every frame derives its own seed from it
     this._cn = -1; this._cf = null; this._cp = 0;
     const D = Math.max(1, Math.ceil(this.L / fmt.pay));
@@ -810,8 +810,12 @@ class Encoder {
     this.pg = -1; this.par = null;
   }
   payload(d) {
-    const out = new Uint8Array(this.fmt.pay), s = d * this.fmt.pay;
-    if (s < this.L) out.set(this.data.subarray(s, Math.min(this.L, s + this.fmt.pay)));
+    const out = new Uint8Array(this.fmt.pay), s = d * this.fmt.pay, hl = this.hl;
+    if (s < this.L) {
+      const e = Math.min(this.L, s + this.fmt.pay);
+      if (s < hl) { out.set(this.head.subarray(s, Math.min(e, hl))); if (e > hl) out.set(this.data.subarray(0, e - hl), hl - s); }
+      else out.set(this.data.subarray(s - hl, e - hl));
+    }
     return out;
   }
   calcParity(g) {
@@ -1157,8 +1161,11 @@ function sha256(data) {
   for (let i = 0; i < 8; i++) { out[i * 4] = h[i] >>> 24; out[i * 4 + 1] = h[i] >>> 16; out[i * 4 + 2] = h[i] >>> 8; out[i * 4 + 3] = h[i]; }
   return out;
 }
-// PBKDF2-HMAC-SHA256, synchronous like sha256 above (crypto.subtle is async and needs a secure page). One 32-byte block, fixed app salt.
-const KDF_ITER = 100000;
+// Key stretching: PBKDF2-HMAC-SHA256 with 600,000 rounds (browser Web Crypto: needs https, localhost or a local file).
+// The salt is fixed on purpose: the receiver needs the key before it can read a single frame, so no per-file salt can be sent in the clear.
+// From the stretched password M two independent keys are made with HMAC and a label: PASS.k scrambles the frames (CBF layer, used all over the code),
+// the AES key of a file is made from M, a label and the random salt of that file (see the container below). The layers never share a key.
+const KDF_ITER = 600000;
 function hmac256(key, msg) {
   const ip = new Uint8Array(64 + msg.length), op = new Uint8Array(96);
   ip.fill(0x36, 0, 64); op.fill(0x5C, 0, 64);
@@ -1167,13 +1174,114 @@ function hmac256(key, msg) {
   return sha256(op);
 }
 let _passId = 0;
-function makePass(text) {
-  let pw = new TextEncoder().encode(text); if (pw.length > 64) pw = sha256(pw);
-  const salt = new TextEncoder().encode("BrAiNVC-key-v1"), m = new Uint8Array(salt.length + 4); m.set(salt); m[m.length - 1] = 1;
-  let u = hmac256(pw, m); const t = Uint8Array.from(u);
-  for (let i = 1; i < KDF_ITER; i++) { u = hmac256(pw, u); for (let j = 0; j < 32; j++) t[j] ^= u[j]; }
-  return { k: t, id: ++_passId };
+async function makePass(text) {
+  if (!(window.crypto && crypto.subtle)) throw new Error("CBF-Crypt needs a secure page (https, localhost or a local file)");
+  const te = new TextEncoder(), norm = String(text).normalize("NFC");
+  const km = await crypto.subtle.importKey("raw", te.encode(norm), "PBKDF2", false, ["deriveBits"]);
+  const m = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: te.encode("BrAiNVC-v4-key"), iterations: KDF_ITER }, km, 256));
+  return { k: hmac256(m, te.encode("BrAiNVC cbf v1")), m, id: ++_passId, text: norm };
 }
+
+// ===== CONTAINER START =====
+// Every transfer carries a small container in front of the file (inside the frames, so it is protected by Reed-Solomon like the rest):
+//   public:    "BVC4" | flags 0 | SHA-256 of the file (32) | file bytes
+//   with key:  "BVC4" | flags 1 | random salt (16)         | AES-256-GCM blocks of ( SHA-256 of the file (32) | file bytes ), 64 KiB each + 16 byte tag
+// The file is encrypted first, the CBF scramble (frame layer, its own key) goes on top. Block i uses the nonce i; the key is unique per file (random salt),
+// so no key / nonce pair is used twice. The last block is marked in the authenticated data, so a cut-off stream does not verify.
+const CT = { MAGIC: [0x42, 0x56, 0x43, 0x34], HASH: 32, SALT: 16, CHUNK: 65536, TAG: 16 };
+CT.HEAD_PUB = 5 + CT.HASH; CT.HEAD_ENC = 5 + CT.SALT;
+const ctNonce = i => { const n = new Uint8Array(12); n[8] = i >>> 24; n[9] = i >>> 16; n[10] = i >>> 8; n[11] = i; return n; };
+const ctAad = last => Uint8Array.of(last ? 1 : 0);
+const eqBytes = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
+async function aesKeyFor(salt) {
+  if (!PASS) throw new Error("no key is set");
+  if (!(window.crypto && crypto.subtle)) throw new Error("encryption needs a secure page (https, localhost or a local file)");
+  const lab = new TextEncoder().encode("BrAiNVC aes v1"), m = new Uint8Array(lab.length + salt.length); m.set(lab); m.set(salt, lab.length);
+  return crypto.subtle.importKey("raw", hmac256(PASS.m, m), "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+// -> { head, body }: the Encoder sends head, then body (public: body is the file itself, nothing is copied)
+async function wrapForSend(plain, hash) {
+  if (!PASS) { const head = new Uint8Array(CT.HEAD_PUB); head.set(CT.MAGIC); head[4] = 0; head.set(hash.subarray(0, CT.HASH), 5); return { head, body: plain }; }
+  const salt = crypto.getRandomValues(new Uint8Array(CT.SALT)), key = await aesKeyFor(salt);
+  const head = new Uint8Array(CT.HEAD_ENC); head.set(CT.MAGIC); head[4] = 1; head.set(salt, 5);
+  const total = CT.HASH + plain.length, n = Math.max(1, Math.ceil(total / CT.CHUNK)), body = new Uint8Array(total + n * CT.TAG), buf = new Uint8Array(CT.CHUNK);
+  for (let i = 0; i < n; i++) {
+    const a = i * CT.CHUNK, b = Math.min(total, a + CT.CHUNK), pt = buf.subarray(0, b - a);          // the plain stream is: hash, then the file
+    if (a < CT.HASH) { pt.set(hash.subarray(a, Math.min(b, CT.HASH))); if (b > CT.HASH) pt.set(plain.subarray(0, b - CT.HASH), CT.HASH - a); }
+    else pt.set(plain.subarray(a - CT.HASH, b - CT.HASH));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: ctNonce(i), additionalData: ctAad(i === n - 1), tagLength: 128 }, key, pt));
+    body.set(ct, i * (CT.CHUNK + CT.TAG));
+  }
+  return { head, body };
+}
+// whole stream -> { kind: "pub" | "enc" | "legacy" | "needkey" | "bad", data, hash, ok, err, lost }
+// legacy = no container (a stream from an older version): the bytes are returned as they are. partial: blocks that fail stay zero (for saving an unfinished file).
+async function unwrapContainer(bytes, opts) {
+  const partial = !!(opts && opts.partial);
+  if (bytes.length < 5 || !CT.MAGIC.every((b, i) => bytes[i] === b)) return { kind: "legacy", data: bytes };
+  if (!(bytes[4] & 1)) {
+    if (bytes.length < CT.HEAD_PUB) return { kind: "bad", err: "the file header is damaged.", data: null };
+    const hash = bytes.slice(5, CT.HEAD_PUB), data = bytes.subarray(CT.HEAD_PUB);
+    return { kind: "pub", data, hash, ok: eqBytes(sha256(data), hash) };
+  }
+  if (!PASS) return { kind: "needkey", data: null };
+  if (bytes.length < CT.HEAD_ENC + CT.TAG) return { kind: "bad", err: "the file header is damaged.", data: null };
+  const key = await aesKeyFor(bytes.subarray(5, CT.HEAD_ENC)), B = bytes.length - CT.HEAD_ENC, CH = CT.CHUNK + CT.TAG, n = Math.max(1, Math.ceil(B / CH)), plainLen = B - n * CT.TAG - CT.HASH;
+  if (plainLen < 0) return { kind: "bad", err: "the encrypted data is damaged.", data: null };
+  const out = new Uint8Array(plainLen); let hash = null, lost = 0;
+  for (let i = 0; i < n; i++) {
+    const a = CT.HEAD_ENC + i * CH, b = Math.min(bytes.length, a + CH);
+    let pt = null;
+    try { pt = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ctNonce(i), additionalData: ctAad(i === n - 1), tagLength: 128 }, key, bytes.subarray(a, b))); } catch (e) { pt = null; }
+    if (!pt) { lost++; if (!partial) break; continue; }
+    if (i === 0) { hash = pt.slice(0, CT.HASH); out.set(pt.subarray(CT.HASH), 0); } else out.set(pt, i * CT.CHUNK - CT.HASH);
+    if ((i & 63) === 63) await tick();
+  }
+  if (lost && !partial) return { kind: "bad", err: "the encrypted data does not verify (wrong key or damaged data).", data: null };
+  return { kind: "enc", data: out, hash, ok: hash ? eqBytes(sha256(out), hash) : null, lost };
+}
+// the result of unwrapContainer as { name, ok, text } for the status lines (meta = the announced name / checksum, or null)
+function chkOf(u, meta, len) {
+  if (u.kind === "legacy") return verifyMeta(u.data, meta, len);
+  const name = meta ? safeName(meta.name) : "", nm = meta && meta.name ? ' "' + meta.name + '"' : "";
+  if (u.ok === true) return { name, ok: true, text: " File" + nm + ": SHA-256 matches (" + hex8(u.hash) + ")." + (u.kind === "enc" ? " Decrypted." : "") };
+  if (u.ok === false) return { name, ok: false, text: " WARNING" + nm + ": SHA-256 does NOT match (the file is damaged)." };
+  return { name, ok: null, text: "" };
+}
+// live receiver: takes the stream group by group (in order) and hands out the plain file bytes as { u8, off } or { gap } (a lost / damaged part)
+class LiveCont {
+  constructor(L) { this.L = L; this.mode = ""; this.recv = 0; this.hl = 0; this.q = []; this.qn = 0; this.ci = 0; this.used = 0; this.key = null; }
+  plainTotal() {
+    if (this.mode === "pub") return this.L - this.hl;
+    if (this.mode === "enc") { const B = this.L - this.hl, n = Math.max(1, Math.ceil(B / (CT.CHUNK + CT.TAG))); return Math.max(0, B - n * CT.TAG - CT.HASH); }
+    return this.L;
+  }
+  take(n) { const o = new Uint8Array(n); let p = 0; while (p < n) { const c = this.q[0], k = Math.min(c.length, n - p); o.set(c.subarray(0, k), p); p += k; if (k === c.length) this.q.shift(); else this.q[0] = c.subarray(k); } this.qn -= n; return o; }
+  async feed(u8, lost) {
+    const out = [], off0 = this.recv; this.recv += u8.length;
+    if (!this.mode) {
+      if (!(u8.length >= CT.HEAD_ENC && CT.MAGIC.every((b, i) => u8[i] === b))) this.mode = "raw";
+      else if (u8[4] & 1) { if (!PASS) throw new Error("this transfer is encrypted and no CBF-Crypt key is set"); this.mode = "enc"; this.hl = CT.HEAD_ENC; this.key = await aesKeyFor(u8.slice(5, CT.HEAD_ENC)); }
+      else { this.mode = "pub"; this.hl = CT.HEAD_PUB; }
+    }
+    if (this.mode === "raw") { out.push(lost ? { gap: u8.length } : { u8, off: off0 }); return out; }
+    let body = u8, bo = off0;
+    if (off0 < this.hl) { const cut = this.hl - off0; if (cut >= u8.length) return out; body = u8.subarray(cut); bo = this.hl; }     // the header sits in the first group
+    if (this.mode === "pub") { out.push(lost ? { gap: body.length } : { u8: body, off: bo - this.hl }); return out; }
+    this.q.push(body); this.qn += body.length;                      // lost bytes come as zeros and fail the tag, so they become a gap
+    const bodyLen = this.L - this.hl, CH = CT.CHUNK + CT.TAG;
+    while (this.qn >= CH || (this.recv >= this.L && this.qn > 0)) {
+      const n = Math.min(this.qn, CH), ct = this.take(n), last = this.used + n >= bodyLen; this.used += n;
+      let pt = null;
+      try { pt = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ctNonce(this.ci), additionalData: ctAad(last), tagLength: 128 }, this.key, ct)); } catch (e) { pt = null; }
+      const first = this.ci === 0, plen = n - CT.TAG - (first ? CT.HASH : 0), foff = first ? 0 : this.ci * CT.CHUNK - CT.HASH; this.ci++;
+      if (!pt) { if (plen > 0) out.push({ gap: plen }); }
+      else { const d = first ? pt.subarray(CT.HASH) : pt; if (d.length) out.push({ u8: d, off: foff }); }
+    }
+    return out;
+  }
+}
+// ===== CONTAINER END =====
 const META_NAME = 27, META_BYTES = 38;                  // flag+length(1) hash(8) name(27) crc16(2)  (22 + 38 = the 60 bytes of the announce frame)
 const hex8 = h => Array.from(h.subarray(0, 8), x => x.toString(16).padStart(2, "0")).join("");
 // the name as sent: at most 27 UTF-8 bytes; a longer name loses the end of its base name, the extension stays ("long-na~.mp3")
@@ -1431,14 +1539,25 @@ const FORMAT_PROFILES_DEFAULT = {   // the profiles of the website
 const FORMAT_PROFILES = {};
 const profOv = () => { const o = store.get("profiles", {}); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; };
 const profValid = p => p && typeof p.label === "string" && p.label && /^\d+x\d+$/.test(p.grid) && p.K >= 1 && p.K <= 128 && p.M >= 1 && p.M <= 32;
+// Optional export settings saved with a profile (old profiles simply do not have them and then leave the export settings alone):
+//   video: Speed + the Video export fields of the Optical Send tab, audio: the A-Link Settings box.
+const PROF_VIDEO = { numFps: "fps", selVFps: "vfps", numVPass: "vpass", selVBr: "vbr", selVRes: "vres", numVW: "vw" };   // field id -> key
+const PROF_AUDIO = ["fmt", "rate", "baud", "f0", "df", "bps", "kbps", "amp", "prof", "verify"];
+const profCopy = p => {
+  const o = { label: p.label, grid: p.grid, K: p.K, M: p.M };
+  const pick = (src, keys) => { const r = {}; if (src && typeof src === "object") for (const k of keys) if (typeof src[k] === "string" || typeof src[k] === "number" || typeof src[k] === "boolean") r[k] = src[k]; return Object.keys(r).length ? r : null; };
+  const v = pick(p.video, Object.values(PROF_VIDEO)), a = pick(p.audio, PROF_AUDIO);
+  if (v) o.video = v; if (a) o.audio = a;
+  return o;
+};
 function buildProfiles() {
   const ov = profOv(), cur = $("fmtProfile").value, sel = $("fmtProfile");
   for (const k of Object.keys(FORMAT_PROFILES)) delete FORMAT_PROFILES[k];
   for (const [id, p] of Object.entries(FORMAT_PROFILES_DEFAULT)) {
     if (ov[id] === null) continue;
-    FORMAT_PROFILES[id] = profValid(ov[id]) ? { label: ov[id].label, grid: ov[id].grid, K: ov[id].K, M: ov[id].M } : { ...p };
+    FORMAT_PROFILES[id] = profValid(ov[id]) ? profCopy(ov[id]) : { ...p };
   }
-  for (const [id, p] of Object.entries(ov)) if (!(id in FORMAT_PROFILES_DEFAULT) && profValid(p)) FORMAT_PROFILES[id] = { label: p.label, grid: p.grid, K: p.K, M: p.M };
+  for (const [id, p] of Object.entries(ov)) if (!(id in FORMAT_PROFILES_DEFAULT) && profValid(p)) FORMAT_PROFILES[id] = profCopy(p);
   while (sel.options.length > 1) sel.remove(1);
   for (const [id, p] of Object.entries(FORMAT_PROFILES)) {
     const option = document.createElement("option");
@@ -1572,7 +1691,7 @@ let stream = null, running = false, kind = "screen", quadN = null, sampler = nul
 let lumBuf = null, asm = null, completed = false, result = null, resultUrl = null;
 let cntScan = 0, cntOk = 0, rateScan = 0, rateOk = 0, lastPv = 0, lastThr = 128;
 let drag = -1, tpls = null, lastBeacon = 0, lastAnn = 0;
-const live = { nextG: 0, audio: null, info: null, busy: false, unsupported: false, waitG: -1, waitSince: 0, skipped: 0, ended: false };
+const live = { cont: null, nextG: 0, audio: null, info: null, busy: false, unsupported: false, waitG: -1, waitSince: 0, skipped: 0, ended: false };
 
 const defaultQuad = k => k === "camera" ? [[0.15, 0.2], [0.85, 0.2], [0.85, 0.8], [0.15, 0.8]]
                                          : [[0, 0], [1, 0], [1, 1], [0, 1]];          // screen / file: the code fills the whole frame
@@ -1595,7 +1714,7 @@ function resetReceiver() {
 }
 function resetLive() {
   if (live.audio) { live.audio.dispose(); try { aud.pause(); } catch (e) {} aud.srcObject = null; aud.removeAttribute("src"); aud.load(); plIdle(true); }
-  Object.assign(live, { nextG: 0, audio: null, info: null, busy: false, unsupported: false, waitG: -1, waitSince: 0, skipped: 0, ended: false });
+  Object.assign(live, { cont: null, nextG: 0, audio: null, info: null, busy: false, unsupported: false, waitG: -1, waitSince: 0, skipped: 0, ended: false });
 }
 function updateButtons() {
   $("bPartial").disabled = !(asm && asm.N);
@@ -2330,36 +2449,49 @@ async function liveTick() {
         const later = [1, 2, 3].some(k => g + k < asm.G && asm.groupReady(g + k));
         if (live.info && live.info.seq && later) {
           if (live.waitG !== g) { live.waitG = g; live.waitSince = performance.now(); }
-          if (performance.now() - live.waitSince > 3000) { if (live.audio && live.audio.gap) live.audio.gap(Math.min(asm.L, (g + 1) * K * pay) - g * K * pay); live.skipped++; live.nextG++; continue; }
+          if (performance.now() - live.waitSince > 3000) { if (!(await liveGive(g, null))) break; live.skipped++; live.nextG++; continue; }
         }
         break;
       }
       const start = g * K * pay, end = Math.min(asm.L, start + K * pay);
       const chunk = new Uint8Array(end - start);
       r.data.forEach((p, i) => { const o = i * pay; if (o < chunk.length) chunk.set(p.subarray(0, Math.min(pay, chunk.length - o)), o); });
-      if (g === 0 && !live.audio) {
-        const info = sniff(chunk);
-        let eng = null, why = info.note || "";
-        try {
-          if (info.pcm) {                            // WAV: WebAudio
-            const e = new LivePcm(aud, preSec());
-            if (e.header(chunk)) eng = e; else { e.dispose(); plIdle(true); why = "this WAV needs 8 / 16 / 24 / 32-bit PCM or float, mono or stereo"; }
-          } else {                                   // MP3, AAC, WebM, fragmented MP4: MediaSource
-            const mime = info.live && window.MediaSource ? info.live.find(m => MediaSource.isTypeSupported(m)) : null;
-            if (mime) { eng = new LiveAudio(aud, preSec()); await eng.init(mime, info.seq); }
-            else if (info.live) why = "this browser cannot stream " + info.live[0].split(";")[0];
-          }
-        } catch (err) { if (eng) { eng.dispose(); try { aud.removeAttribute("src"); aud.load(); } catch (e2) {} plIdle(true); } eng = null; why = err.message; }
-        if (!eng) { live.unsupported = true; setStatus("Live: " + info.ext + " cannot be streamed" + (why ? " (" + why + ")" : "") + ". It is saved and, if the browser can play it, played after the transfer."); break; }
-        eng.label = (info.ext.toUpperCase() + (info.desc ? " " + info.desc : "")).trim(); eng.total = asm.L; eng.ext = info.ext;
-        live.info = info; live.audio = eng; plLiveStart();
-      }
-      if (!live.audio) break;
-      live.audio.push(chunk, start);
+      if (!(await liveGive(g, chunk))) break;
       live.nextG++;
     }
     if (live.audio && live.nextG >= asm.G && !live.ended) { live.ended = true; live.audio.end(); }
   } finally { live.busy = false; }
+}
+// one group of the stream (chunk = null: lost) goes through the container reader; what comes out (plain file bytes) feeds the live player.
+// false = live playback is not possible (it is then played after the transfer)
+async function liveGive(g, chunk) {
+  const { K, pay } = fmt, start = g * K * pay, len = Math.min(asm.L, start + K * pay) - start;
+  if (!live.cont) { if (!chunk) return true; live.cont = new LiveCont(asm.L); }
+  let ps;
+  try { ps = await live.cont.feed(chunk || new Uint8Array(len), !chunk); }
+  catch (err) { live.unsupported = true; setStatus("Live: " + err.message + ". The file is saved and played after the transfer."); return false; }
+  for (const p of ps) {
+    if (p.gap) { if (live.audio && live.audio.gap) live.audio.gap(p.gap); continue; }
+    if (!live.audio) {
+      const info = sniff(p.u8);
+      let eng = null, why = info.note || "";
+      try {
+        if (info.pcm) {                            // WAV: WebAudio
+          const e = new LivePcm(aud, preSec());
+          if (e.header(p.u8)) eng = e; else { e.dispose(); plIdle(true); why = "this WAV needs 8 / 16 / 24 / 32-bit PCM or float, mono or stereo"; }
+        } else {                                   // MP3, AAC, WebM, fragmented MP4: MediaSource
+          const mime = info.live && window.MediaSource ? info.live.find(m => MediaSource.isTypeSupported(m)) : null;
+          if (mime) { eng = new LiveAudio(aud, preSec()); await eng.init(mime, info.seq); }
+          else if (info.live) why = "this browser cannot stream " + info.live[0].split(";")[0];
+        }
+      } catch (err) { if (eng) { eng.dispose(); try { aud.removeAttribute("src"); aud.load(); } catch (e2) {} plIdle(true); } eng = null; why = err.message; }
+      if (!eng) { live.unsupported = true; setStatus("Live: " + info.ext + " cannot be streamed" + (why ? " (" + why + ")" : "") + ". It is saved and, if the browser can play it, played after the transfer."); return false; }
+      eng.label = (info.ext.toUpperCase() + (info.desc ? " " + info.desc : "")).trim(); eng.total = live.cont.plainTotal(); eng.ext = info.ext;
+      live.info = info; live.audio = eng; plLiveStart();
+    }
+    live.audio.push(p.u8, p.off);
+  }
+  return true;
 }
 
 // ---- completion / saving
@@ -2373,23 +2505,32 @@ function checkComplete() {
   if (completed || !asm.allReady()) return;
   completed = true;
   if (srcType === "file") vid.pause();
-  const r = asm.assemble();
-  const info = sniff(r.bytes), v = verifyMeta(r.bytes, fp.ann && fp.ann.meta, fp.ann ? fp.ann.L : undefined);
-  result = { bytes: r.bytes, info, fixed: r.fixed, name: v.name };
-  setStatus("Complete: " + r.bytes.length + " bytes (" + info.ext + "), " + r.fixed + " frames rebuilt by error correction." + v.text, v.ok === false ? "bad" : "ok");
+  const r = asm.assemble(), meta = fp.ann && fp.ann.meta, annL = fp.ann ? fp.ann.L : undefined;
+  setStatus("Frames complete, checking the file ...");
+  unwrapContainer(r.bytes).then(u => finishComplete(r, u, meta, annL)).catch(err => setStatus("Could not open the received data: " + err.message, "bad"));
+}
+function finishComplete(r, u, meta, annL) {
+  if (u.kind === "needkey") { setStatus("All frames arrived, but the file is encrypted and no CBF-Crypt key is set. Enter the key in the Format box and scan it again.", "bad"); return; }
+  if (u.kind === "bad") { setStatus("All frames arrived, but " + u.err, "bad"); return; }
+  const data = u.data, info = sniff(data), v = chkOf(u, meta, annL);
+  result = { bytes: data, info, fixed: r.fixed, name: v.name };
+  setStatus("Complete: " + data.length + " bytes (" + info.ext + "), " + r.fixed + " frames rebuilt by error correction." + v.text, v.ok === false ? "bad" : "ok");
   if (info.audio || info.video) {                    // the received file joins the player list; it plays unless it was already played live or the user is listening to something else
-    const file = new File([r.bytes], v.name || "received." + info.ext, { type: info.mime });
+    const file = new File([data], v.name || "received." + info.ext, { type: info.mime });
     if (live.audio instanceof LiveAudio && !plOwn()) PLM.swapLive(file);       // a live stream (not WAV) carries on as the finished file, so seeking works
     else plAdd([file], { play: !live.audio && !(!aud.paused && plOwn()), auto: mode() === "live" });
   }
-  if (mode() === "save") download(r.bytes, v.name || "received." + info.ext, info.mime);
+  if (mode() === "save") download(data, v.name || "received." + info.ext, info.mime);
   updateButtons();
 }
 $("bDl").onclick = () => { if (result) download(result.bytes, result.name || "received." + result.info.ext, result.info.mime); };
-$("bPartial").onclick = () => {
+$("bPartial").onclick = async () => {
   if (!asm || !asm.N) return;
-  const r = asm.assemble(), info = sniff(r.bytes);
-  download(r.bytes, "received_partial." + info.ext, info.mime);
+  const r = asm.assemble();
+  let u; try { u = await unwrapContainer(r.bytes, { partial: true }); } catch (err) { setStatus("Cannot open the partial data: " + err.message, "bad"); return; }
+  if (u.kind === "needkey" || u.kind === "bad") { setStatus(u.kind === "bad" ? "Cannot save: " + u.err : "This transfer is encrypted: enter the CBF-Crypt key first.", "bad"); return; }
+  const info = sniff(u.data);
+  download(u.data, "received_partial." + info.ext, info.mime);
   setStatus("Saved partial file: " + r.fixed + " frames rebuilt, " + r.lost + " data frames still missing (zero-filled).");
 };
 
@@ -2431,23 +2572,50 @@ setInterval(() => {
   if (running && asm.N && !completed && mode() === "live") liveTick();
 }, 1000);
 
+// export settings of the current screen <-> profile
+function profGetExport() {
+  const video = {}, audio = {};
+  for (const [id, k] of Object.entries(PROF_VIDEO)) video[k] = $(id).value;
+  for (const [id, k] of Object.entries(AUD_IDS)) audio[k] = $(id).value;
+  audio.prof = $("aProf").value; audio.verify = $("aVerify").checked;
+  return { video, audio };
+}
+function profSetField(id, v) {                       // set a field, ignore values the field does not offer
+  const el = $(id); v = String(v);
+  if (el.tagName === "SELECT") { if (![...el.options].some(o => o.value === v)) return false; }
+  el.value = v; return true;
+}
+function profApplyExport(p) {
+  if (p.video) for (const [id, k] of Object.entries(PROF_VIDEO)) {
+    if (p.video[k] === undefined || !profSetField(id, p.video[k])) continue;
+    $(id).dispatchEvent(new Event("change"));        // the normal handlers save it, update the size / info lines
+  }
+  if (p.audio) {
+    const webmOk = window.MediaRecorder && MediaRecorder.isTypeSupported("audio/webm;codecs=opus");
+    for (const [id, k] of Object.entries(AUD_IDS)) if (p.audio[k] !== undefined && !(k === "fmt" && p.audio[k] === "webm" && !webmOk)) profSetField(id, p.audio[k]);
+    if (!profSetField("aProf", p.audio.prof !== undefined ? p.audio.prof : "custom")) $("aProf").value = "custom";
+    if (typeof p.audio.verify === "boolean") $("aVerify").checked = p.audio.verify;
+    audInfo(); audSave();
+  }
+}
 $("fmtProfile").onchange = () => {
   const p = FORMAT_PROFILES[$("fmtProfile").value] || getCustomFmt();
   setGridValue(p.grid);
   $("numK").value = p.K;
   $("numM").value = p.M;
+  profApplyExport(p);
   applyFormat(false, $("fmtProfile").value);
 };
 $("fmtProfile").addEventListener("change", syncProfBtns);
 // save the current Grid / K / M as a profile (an existing name is overwritten, originals too)
 $("bProfSave").onclick = () => {
   const cur = FORMAT_PROFILES[$("fmtProfile").value];
-  const name = prompt("Name for this profile (saves the current Grid, K and M).\nAn existing name is overwritten.", cur ? cur.label : "My profile");
+  const name = prompt("Name for this profile (saves the current Grid, K and M, the video export settings and the A-Link audio settings).\nAn existing name is overwritten.", cur ? cur.label : "My profile");
   const n = name === null ? "" : name.trim().slice(0, 40); if (!n) return;
   const have = Object.entries(FORMAT_PROFILES).find(([, p]) => p.label.toLowerCase() === n.toLowerCase());
   if (have && !confirm('Overwrite the profile "' + have[1].label + '"?')) return;
   const id = have ? have[0] : "u_" + n, K = clamp(parseInt($("numK").value) || 8, 1, 128), M = clamp(parseInt($("numM").value) || 2, 1, 32);
-  const ov = profOv(); ov[id] = { label: n, grid: gridValue(), K, M };
+  const ov = profOv(); ov[id] = { label: n, grid: gridValue(), K, M, ...profGetExport() };
   store.set("profiles", ov); buildProfiles();
   $("fmtProfile").value = id; syncProfBtns();
   store.set("fmt", { grid: gridValue(), K, M, profile: id });
@@ -2488,12 +2656,16 @@ function showKeyState(msg) {
   $("keyState").textContent = msg || (PASS ? (weak ? KEY_ICON_WEAK : KEY_ICON_SET) : KEY_ICON_PUBLIC);
   $("keyState").className = !msg && weak ? "bad" : "dim";
 }
+// the key field must never be ignored silently: while a typed key is not derived yet (or failed), nothing is built or sent
+let keyTok = 0, keyReady = Promise.resolve();
+const keyBlocked = () => { const t = $("txtKey").value; return t !== "" && (!PASS || PASS.text !== t.normalize("NFC")); };
 function applyKey() {
   const t = $("txtKey").value; if (t === keyText) return; keyText = t;
-  const done = () => { showKeyState(); rebuildEnc(); };
-  if (!t) { PASS = null; done(); return; }
-  $("keyState").textContent = "deriving ...";
-  setTimeout(() => { PASS = makePass(t); done(); }, 30);
+  const tok = ++keyTok, done = () => { showKeyState(); if (sendPlain) rewrap(); else rebuildEnc(); };
+  haltSend(); enc = null; updateTxButtons();                          // Start / Create stay off until the new key is ready
+  if (!t) { PASS = null; keyReady = Promise.resolve(); done(); return; }
+  PASS = null; $("keyState").textContent = "deriving ...";
+  keyReady = makePass(t).then(p => { if (tok === keyTok) { PASS = p; done(); } }, err => { if (tok === keyTok) { PASS = null; showKeyState("\u26A0 " + err.message); } });
 }
 function syncCrypt() {
   const on = cryptOk();
@@ -2553,7 +2725,7 @@ $("numPre").onchange = () => { store.set("pre", $("numPre").value); };
 const tc = $("tc"), tctx = tc.getContext("2d");
 let sendMeta = null;                                   // { name, hash } of the chosen file, announced to the receiver
 const escHtml = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-let enc = null, sendData = null, sendRun = false, t0 = 0, lastIdx = -1, beaconMs = 0, introMs = 0, cdN = 0, lastIntro = "", beaconCache = {};
+let enc = null, sendData = null, sendPlain = null, sendHead = null, wrapTok = 0, sendRun = false, t0 = 0, lastIdx = -1, beaconMs = 0, introMs = 0, cdN = 0, lastIntro = "", beaconCache = {};
 function updateTxButtons() {
   if (typeof updateVideoUi === "function") updateVideoUi();
   $("bStart").disabled = !enc || sendRun;
@@ -2563,27 +2735,42 @@ function updateTxButtons() {
 function txFail(msg) { $("txInfo").textContent = msg; vSet(msg, "bad"); }
 $("sfile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  haltSend(); enc = null; sendData = null; sendMeta = null; mkResult = null; updateTxButtons();
+  haltSend(); enc = null; sendData = null; sendPlain = null; sendHead = null; sendMeta = null; mkResult = null; updateTxButtons();
   try {
     const say = t => { $("txInfo").textContent = t; vSet(t); };
     say("Loading " + f.name + " (" + ftSize(f.size) + ") ..."); await ftPaint();
-    sendData = new Uint8Array(await f.arrayBuffer());
+    const bytes = new Uint8Array(await f.arrayBuffer());
     say("Computing SHA-256 of " + ftSize(f.size) + " (big files take a while) ..."); await ftPaint();
-    sendMeta = { name: f.name, hash: sha256(sendData) };
+    sendMeta = { name: f.name, hash: sha256(bytes) }; sendPlain = bytes;
     say("Building frames ..."); await ftPaint();
-    rebuildEnc();
+    await rewrap();
   } catch (err) {
-    sendData = null; sendMeta = null; enc = null; updateTxButtons();
+    sendData = null; sendPlain = null; sendHead = null; sendMeta = null; enc = null; updateTxButtons();
     txFail("Cannot use " + f.name + " (" + ftSize(f.size) + "): " + err.message + ". The file is probably too big for the memory of this browser - send it in several smaller ZIPs.");
   }
 };
 // (re)build the encoder from the chosen file with the current format; also called when Grid / K / M change
+// the container (checksum, and AES with a key) for the chosen file; again whenever the file or the key changes. The format (Grid / K / M) does not matter for it.
+async function rewrap() {
+  const tok = ++wrapTok; haltSend(); enc = null; sendData = null; sendHead = null; mkResult = null; updateTxButtons();
+  if (!sendPlain) return;
+  try {
+    await keyReady;
+    if (tok !== wrapTok) return;
+    if (keyBlocked()) throw new Error("the CBF-Crypt key could not be prepared, so nothing is built (it would be sent unprotected)");
+    if (PASS) { const t = "Encrypting " + ftSize(sendPlain.length) + " ..."; $("txInfo").textContent = t; vSet(t); await ftPaint(); }
+    const w = await wrapForSend(sendPlain, sendMeta.hash);
+    if (tok !== wrapTok) return;
+    sendHead = w.head; sendData = w.body;
+  } catch (err) { if (tok === wrapTok) txFail("Cannot prepare the file: " + err.message); return; }
+  rebuildEnc();
+}
 function rebuildEnc() {
   haltSend(); enc = null;
-  if (sendData) {
+  if (sendData && sendHead) {
     mkResult = null;                                   // a video made with the old format would not match anymore
     let en = null;
-    try { en = new Encoder(userFmt, sendData); }
+    try { en = new Encoder(userFmt, sendData, undefined, sendHead); }
     catch (err) { txFail("Cannot build the frames for this file (" + err.message + "). It is probably too big for the memory of this browser - send it in several smaller ZIPs."); updateTxButtons(); return; }
     if (en.L > 0xFFFFFFFF || en.N > 0xFFFFFFFF) txFail("File too large for this format (" + en.N + " frames, max 4294967295). Send it in several smaller ZIPs.");
     else { enc = en; updateTxInfo(0, 0); drawTxFrame(0); vReady(); }
@@ -2594,7 +2781,7 @@ function updateTxInfo(n, pass) {
   if (!enc) return;
   const fps = clamp(parseFloat($("numFps").value) || 10, 1, 60);
   const kb = fps * userFmt.pay * userFmt.K / userFmt.S / 1024;
-  $("txInfo").innerHTML = "file: " + (sendMeta ? "<b>" + escHtml(sendMeta.name) + "</b> &middot; SHA-256 " + hex8(sendMeta.hash) + "&hellip; &middot; " : "") + "<b>" + enc.L + "</b> bytes &middot; <b>" + enc.N + "</b> frames in " + enc.G + " groups of " + userFmt.S + " &middot; pass <b>" + (pass + 1) + "</b>, frame " + (n + 1) +
+  $("txInfo").innerHTML = "file: " + (sendMeta ? "<b>" + escHtml(sendMeta.name) + "</b> &middot; SHA-256 " + hex8(sendMeta.hash) + "&hellip; &middot; " : "") + "<b>" + (sendPlain ? sendPlain.length : enc.L) + "</b> bytes &middot; <b>" + enc.N + "</b> frames in " + enc.G + " groups of " + userFmt.S + " &middot; pass <b>" + (pass + 1) + "</b>, frame " + (n + 1) +
     "<br>speed: " + fps + " frames/s &asymp; <b>" + kb.toFixed(1) + " kB/s</b> &middot; one pass takes " + (enc.N / fps).toFixed(1) + " s";
 }
 function beaconFrame(text) {
@@ -2904,10 +3091,10 @@ function amSynth(segs, rate, amp) {
   }
   return pcm;
 }
-function amModulate(data, f, p, rate, amp, meta) {
+function amModulate(data, f, p, rate, amp, meta, pre) {          // pre: container header in front of data
   if (amFreqs(p)[(1 << p.bps) - 1] > rate * 0.45) throw new Error("Highest tone " + amFreqs(p)[(1 << p.bps) - 1] + " Hz is too high for " + rate + " Hz sample rate.");
   if (rate / p.baud < 2) throw new Error("Baud rate is too high for this sample rate (need at least 2 samples per symbol).");
-  const enc = new Encoder(f, data), head = amHeader(p, f, enc.N, enc.L, meta, enc.key);
+  const enc = new Encoder(f, data, undefined, pre), head = amHeader(p, f, enc.N, enc.L, meta, enc.key);
   const body = new Uint8Array(enc.N * f.nbytes);
   for (let n = 0; n < enc.N; n++) body.set(enc.frame(n), n * f.nbytes);
   const hh = new Uint8Array(head.length * 2); hh.set(head); hh.set(head, head.length);
@@ -3048,7 +3235,11 @@ class AmLive {
     }
     if (this.frameDone >= N) {
       if (!this.asm.allReady()) { this.err = "Not enough valid frames: " + this.bad + " of " + N + " damaged. Lower the baud rate or raise the level."; this.st = "err"; return; }
-      const r = this.asm.assemble(); this.fixed = r.fixed; this.done = r; this.chk = verifyMeta(r.bytes, this.meta, this.L); this.st = "done";
+      const r = this.asm.assemble(); this.fixed = r.fixed; this.st = "unwrap";                // checksum / decryption run async, step() ignores this state
+      unwrapContainer(r.bytes).then(u => {
+        if (u.kind === "needkey" || u.kind === "bad") { this.err = u.kind === "bad" ? "All frames arrived, but " + u.err : "All frames arrived, but the file is encrypted and no CBF-Crypt key is set."; this.st = "err"; return; }
+        this.done = { ...r, bytes: u.data }; this.chk = chkOf(u, this.meta, this.L); this.st = "done";
+      }).catch(e => { this.err = e.message; this.st = "err"; });
     }
   }
   frame() {
@@ -3165,7 +3356,11 @@ $("aMake").onclick = async () => {
     const est = file.size * (1 + f.M / f.K) * 1.05 * 8 / s.bps * rate / s.baud * 4;   // the audio is built as Float32 samples in memory
     if (est > 1.5e9) throw new Error("this file is too big for A-Link: the audio would need about " + (est / 1e9).toFixed(1) + " GB of memory (" + (est / 4 / rate / 3600).toFixed(1) + " h of sound). With these settings about " + Math.max(1, Math.floor(file.size * 1.5e9 / est / 1048576)) + " MB is the limit - send it in smaller ZIPs.");
     aSet("aSendStatus", "Modulating ..."); await tick();
-    const data = new Uint8Array(await file.arrayBuffer()), t = amModulate(data, f, p, rate, s.amp, { name: $("chkAutoFmt").checked ? file.name : "", hash: sha256(data) });   // RX/TX on: name + type are sent too; the checksum always
+    const data = new Uint8Array(await file.arrayBuffer()), hash = sha256(data);
+    await keyReady; if (keyBlocked()) throw new Error("the CBF-Crypt key could not be prepared, so nothing is built (it would be sent unprotected)");
+    if (PASS) { aSet("aSendStatus", "Encrypting ..."); await tick(); }
+    const w = await wrapForSend(data, hash);                           // checksum (always) and AES (with a key) travel inside the stream
+    const t = amModulate(w.body, f, p, rate, s.amp, { name: $("chkAutoFmt").checked ? file.name : "", hash }, w.head);   // RX/TX on: name + type are sent too
     aSet("aSendStatus", s.fmt === "webm" ? "Encoding WebM/Opus in real time (about " + (t.pcm.length / rate / 60).toFixed(1) + " min) ..." : "Encoding " + s.fmt.toUpperCase() + " ...");
     audioTxBlob = s.fmt === "wav" ? amMakeWav(t.pcm, rate) : s.fmt === "mp3" ? await amMakeMp3(t.pcm, rate, s.kbps, bar) : await amMakeWebm(t.pcm, s.kbps, bar);
     audioTxName = file.name.replace(/\.[^.]*$/, "") + "-brainvc." + (s.fmt === "webm" ? "webm" : s.fmt);
@@ -3177,7 +3372,7 @@ $("aMake").onclick = async () => {
       aSet("aSendStatus", info + " Verifying ...", "ok"); await tick();
       try {
         const r = await amDecodeBuffer(await audioTxBlob.arrayBuffer(), x => bar(x));
-        const same = r.bytes.length === data.length && r.bytes.every((b, i) => b === data[i]);
+        const hl = w.head.length, same = r.bytes.length === hl + w.body.length && w.head.every((b, i) => r.bytes[i] === b) && w.body.every((b, i) => r.bytes[hl + i] === b);
         aSet("aSendStatus", info + (same ? " Verified: decodes bit-exact (" + r.bad + " damaged frames, all rebuilt)." : " Verify: decoded, but the content differs!"), same ? "ok" : "bad");
       } catch (e) { aSet("aSendStatus", info + " VERIFY FAILED: " + e.message, "bad"); }
       bar(100);
@@ -3191,9 +3386,12 @@ $("aReceiveFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return; audioRxBlob = null; $("aRxDownload").disabled = true; $("aRxBar").style.width = "0%"; aSet("aRxStatus", "Decoding audio ...");
   try {
     const r = await amDecodeBuffer(await f.arrayBuffer(), pct => { $("aRxBar").style.width = pct.toFixed(1) + "%"; aSet("aRxStatus", "Demodulating ... " + Math.round(pct) + " %"); });
-    const info = sniff(r.bytes), v = verifyMeta(r.bytes, r.meta, r.L); audioRxBlob = new Blob([r.bytes], { type: info.mime }); audioRxName = v.name || "brainvc-restored." + info.ext;
+    const u = await unwrapContainer(r.bytes);
+    if (u.kind === "needkey") throw new Error("This transfer is encrypted: enter the CBF-Crypt key in the Format box and load the file again.");
+    if (u.kind === "bad") throw new Error("The audio was decoded, but " + u.err);
+    const data = u.data, info = sniff(data), v = chkOf(u, r.meta, r.L); audioRxBlob = new Blob([data], { type: info.mime }); audioRxName = v.name || "brainvc-restored." + info.ext;
     $("aRxDownload").disabled = false; $("aRxBar").style.width = "100%";
-    aSet("aRxStatus", "Done: " + r.L.toLocaleString() + " bytes (" + info.ext + "), " + r.p.baud + " baud, " + (1 << r.p.bps) + " tones. " + r.bad + " damaged frame(s), " + r.fixed + " rebuilt by Reed-Solomon." + v.text, v.ok === false ? "bad" : "ok");
+    aSet("aRxStatus", "Done: " + data.length.toLocaleString() + " bytes (" + info.ext + "), " + r.p.baud + " baud, " + (1 << r.p.bps) + " tones. " + r.bad + " damaged frame(s), " + r.fixed + " rebuilt by Reed-Solomon." + v.text, v.ok === false ? "bad" : "ok");
   } catch (err) { aSet("aRxStatus", err.message, "bad"); }
 };
 $("aRxDownload").onclick = () => { if (audioRxBlob) aSave(audioRxBlob, audioRxName); };
@@ -3253,7 +3451,8 @@ function aLiveUi(final) {
   let msg, cls = "dim";
   if (d.st === "search") msg = "Listening ... waiting for the A-Link preamble" + (d.winPeak < 0.01 ? " (input is silent)" : " (" + d.tries + " searches, no preamble yet)") + (d.lock ? " - " + d.lock : "");
   else if (d.st === "data") msg = "Receiving" + (d.meta && d.meta.name ? " " + d.meta.name : "") + ": frame " + d.frameDone + " / " + d.N;
-  else if (d.st === "done") { msg = "Complete: " + d.L.toLocaleString() + " bytes, " + d.fixed + " frame(s) rebuilt by Reed-Solomon." + (d.chk ? d.chk.text : ""); cls = d.chk && d.chk.ok === false ? "bad" : "ok"; }
+  else if (d.st === "unwrap") msg = "All frames received, checking the file ...";
+  else if (d.st === "done") { msg = "Complete: " + d.done.bytes.length.toLocaleString() + " bytes, " + d.fixed + " frame(s) rebuilt by Reed-Solomon." + (d.chk ? d.chk.text : ""); cls = d.chk && d.chk.ok === false ? "bad" : "ok"; }
   else { msg = d.err; cls = "bad"; }
   if (final && d.st === "search") msg = "Stopped. No A-Link signal was found.";
   else if (final && d.st === "data") msg = "Stopped after " + d.frameDone + " of " + d.N + " frames (not complete).";
