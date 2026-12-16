@@ -3,7 +3,7 @@
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally encrypted with a password (AES-256-GCM).
 
 [![Web v9+](https://img.shields.io/badge/Web_v9%2B-4cd98a?style=for-the-badge)](https://braineebug.github.io/brainvc/brainvc.html)
-[![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=06w6Fey9J7k)
+[![How to](https://img.shields.io/badge/▶_How_to-a2d38a?style=for-the-badge)](https://www.youtube.com/watch?v=r2lNKbpRLx0)
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
@@ -194,29 +194,16 @@ Press the **🪛** button in the header, then drag a box to move it or drag its 
 
 ## ⚠️ Disclaimer & Usage Restrictions
 
-**BrAiNVC is intended strictly for private, personal and non-commercial use.**
-
-Use by companies, commercial organizations, military organizations, government agencies, public authorities or other institutional entities is **not permitted without prior explicit written permission from the project author.**
-Such organizations must contact the author and obtain approval before using, deploying, integrating or distributing BrAiNVC.
+**BrAiNVC is an experimental hobby project, provided AS IS, without warranty of any kind.** Use it at your own risk; the author is not liable for damages or data loss, as far as the law allows.
 
 ### 🔒 Security Notice
 
-BrAiNVC is an experimental project, provided **AS IS**, without any guarantee of security, reliability, availability or data integrity.
-It has not been designed, audited or certified for professional, commercial, military, governmental or security-critical environments.
-
-- No guarantee of confidentiality or secure data transmission.
-- No protection against interception, manipulation or unauthorized access.
-- Must **not** be used to transmit sensitive, confidential, classified or otherwise critical information.
-- Must **not** be considered a secure communication system.
+The encryption uses standard building blocks (AES-256-GCM, PBKDF2, SHA-256), but the way they are combined has not been audited. Anyone who can see or record the screen or sound can record the stream. Do not use BrAiNVC for anything that must stay secret; encrypt such files with an established tool first.
 
 ### 🔐 Encryption
 
 CBF-Crypt is optional and switched off until you confirm that you are allowed to use encryption where you live. Some countries restrict or prohibit the use, import or export of encryption. You are responsible for following the laws that apply to you.
 
-### 📄 No Warranty / Limitation of Liability
+### 📄 Use
 
-The software is provided without any express or implied warranty. The author accepts no responsibility for damages, data loss, security incidents or other consequences resulting from use or misuse of this project, to the extent permitted by applicable law.
-
-**By using BrAiNVC, you acknowledge and accept these limitations and usage restrictions.**
-
-If you represent a company, military organization, government agency or other institution and wish to use BrAiNVC, please contact the project author for prior authorization.
+Free for private, non-commercial use. Companies, institutions and authorities: please ask the author first.
