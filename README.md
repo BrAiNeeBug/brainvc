@@ -13,6 +13,17 @@
 
 **Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [Player](#-player-live-and-standalone) · [Toolz](#️-toolz-zip-and-record) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
 
+### Tested Transfer Speeds
+
+| Data Frames/s | Effective Speed |
+|---:|---:|
+| 8 FPS | 437.5 KB/s |
+| 12 FPS | 772.4 KB/s |
+| 50 FPS | **1,104 KB/s** |
+
+*Based on successfully decoded payload data. The 50 FPS result was achieved using a YouTube-reencoded video. Local decoding required reduced playback speed on low-end hardware.*
+
+**BrAiNVC | Optical Data Transmission** 🧠
 ---
 
 ## ✨ What it does
