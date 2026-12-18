@@ -48,13 +48,14 @@
 7. **Toolz** (optional, the **Toolz** button in the header): *Add files…*, *Create ZIP*, then go to **Send** and press **Use packed ZIP** to send the bundle. The same tab unpacks ZIPs again.
 
 
-## 🖥️ Hardware
+## 🖥️ Performance
 
 Optical mode needs a reasonably fast graphics card for large grids and resolutions:
 
 ### Tested Transfer Speeds
-8 FPS@437.5 KB/s, 12 FPS@772.4 KB/s, 50 FPS@1,104 KB/s
+- 8 FPS@437.5 KB/s, 12 FPS@772.4 KB/s, 50 FPS@1,104 KB/s
 
+### Hardware
 - The video is created and read with the browser's video encoder and decoder (WebCodecs), which run on the GPU's hardware video engine where the browser offers it. At large grids and at 2K / 4K this is the heavy part.
 - **Rough experience** (author's own observation, not a benchmark): on a GTX 970-class card a 480 grid in HD uses about half of the GPU; 2K and 4K are the end of the line there. A card like an RTX 3060 or better carries on. Treat the 970 as a rough minimum.
 - Without a hardware video encoder / decoder the browser falls back to the CPU, and high resolutions become slow.
