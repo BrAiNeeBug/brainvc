@@ -1,4 +1,4 @@
-# BrAiNVC `v9+`
+# **🧠BrAiNVC | CBF Data Transmission** `v9+`
 
 **Optical + acoustic data link** – turn any file into a stream of pixel frames (or sound), show it on a screen, put it into a video or an audio file, and read it back from a screen, a video file, a camera or an audio file. Every file is scrambled (**CBF-Crypt**) with its own random key, and optionally encrypted with a password (AES-256-GCM).
 
@@ -13,17 +13,6 @@
 
 **Jump to:** [What it does](#-what-it-does) · [Quick start](#-quick-start) · [CBF-Crypt](#-cbf-crypt-scrambling--key) · [A-Link](#-a-link-acoustic-data-link) · [Player](#-player-live-and-standalone) · [Toolz](#️-toolz-zip-and-record) · [Test Lab](#-test-lab) · [Layout](#-layout) · [Components](#-components) · [Disclaimer](#️-disclaimer--usage-restrictions)
 
-### Tested Transfer Speeds
-
-| Data Frames/s | Effective Speed |
-|---:|---:|
-| 8 FPS | 437.5 KB/s |
-| 12 FPS | 772.4 KB/s |
-| 50 FPS | **1,104 KB/s** |
-
-*Based on successfully decoded payload data. The 50 FPS result was achieved using a YouTube-reencoded video. Local decoding required reduced playback speed on low-end hardware.*
-
-**BrAiNVC | Optical Data Transmission** 🧠
 ---
 
 ## ✨ What it does
@@ -62,6 +51,9 @@
 ## 🖥️ Hardware
 
 Optical mode needs a reasonably fast graphics card for large grids and resolutions:
+
+### Tested Transfer Speeds
+8 FPS@437.5 KB/s, 12 FPS@772.4 KB/s, 50 FPS@1,104 KB/s
 
 - The video is created and read with the browser's video encoder and decoder (WebCodecs), which run on the GPU's hardware video engine where the browser offers it. At large grids and at 2K / 4K this is the heavy part.
 - **Rough experience** (author's own observation, not a benchmark): on a GTX 970-class card a 480 grid in HD uses about half of the GPU; 2K and 4K are the end of the line there. A card like an RTX 3060 or better carries on. Treat the 970 as a rough minimum.
