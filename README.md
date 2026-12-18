@@ -221,3 +221,157 @@ CBF-Crypt is optional and switched off until you confirm that you are allowed to
 ### 📄 Use
 
 Free for private, non-commercial use. Companies, institutions and authorities: please ask the author first.
+
+---
+
+# BrAiNVC v9.1 Application & Documentation Mini Security Audit
+
+**Scope:** `brainvc.html` and `README.md`  
+**Review type:** Preliminary source-code and documentation review  
+**Status:** Experimental hobby project  
+**Security rating:** Not certified / no independent security rating
+
+## 1. Executive Summary
+
+BrAiNVC v9+ combines two different layers:
+
+1. **CBF-Crypt:** Custom frame scrambling and password-dependent frame protection.
+2. **AES-256-GCM:** Actual encryption of the file contents using the browser's Web Crypto API.
+
+This separation is important. CBF scrambling alone is not encryption and must not be treated as confidentiality protection. When password protection is enabled, AES-256-GCM provides the primary confidentiality and authenticated-encryption layer.
+
+The architecture uses established cryptographic primitives, but the complete implementation and the way these components are combined have not undergone independent security review.
+
+**Overall assessment:** A technically interesting experimental design with a reasonable cryptographic foundation, but not yet suitable for security-critical use.
+
+## 2. Positive Security Features
+
+- AES-256-GCM is provided by the browser's native Web Crypto implementation.
+- PBKDF2-HMAC-SHA256 is used for password-based key derivation, with 600,000 iterations.
+- AES and CBF use separately derived keys.
+- Each encrypted file receives a random 128-bit salt for AES key derivation.
+- AES-GCM uses 128-bit authentication tags.
+- Data is encrypted in 64 KiB blocks.
+- The final block is marked through authenticated additional data (AAD).
+- SHA-256 is used to verify the reconstructed file.
+- Encryption is refused when the required Web Crypto functionality is unavailable.
+- The application prevents sending a file while a newly entered password is still being derived.
+
+These are useful design decisions. In particular, AES-GCM means that the file contents are not relying on the secrecy of the custom CBF scrambling algorithm.
+
+## 3. Findings and Remaining Risks
+
+### Finding A – Fixed PBKDF2 Salt
+
+**Severity: Medium**
+
+The current implementation uses a fixed application salt:
+
+`BrAiNVC-v4-key`
+
+This means identical passwords produce identical PBKDF2-derived master keys.
+
+Consequences:
+- Password guesses can be tested offline.
+- Identical passwords reuse the same derived master key.
+- Precomputation can be reused across files and transfers.
+
+The per-file random AES salt still produces different AES keys for different files, assuming the random salts differ.
+
+**Recommendation:** Introduce a versioned protocol with a unique, randomly generated PBKDF2 salt. The receiver would need access to this salt through a carefully designed bootstrap mechanism before decoding protected frames.
+
+### Finding B – Random Number Generator Fallback
+
+**Severity: Medium**
+
+The CBF `randomKey()` function falls back to `Math.random()` if `crypto.getRandomValues()` fails.
+
+`Math.random()` is not a cryptographically secure random-number generator.
+
+This fallback affects the random CBF scrambling key. The AES container uses `crypto.getRandomValues()` directly for its per-file salt and does not use this fallback.
+
+**Recommendation:** Remove the fallback for security-sensitive randomness. Fail closed if a cryptographically secure random source is unavailable.
+
+### Finding C – Plain-Text Saved Passwords
+
+**Severity: Medium**
+
+The application explicitly stores optional saved keys in browser storage in plain text.
+
+Anyone with access to the same browser profile or its stored data may be able to retrieve them.
+
+**Recommendation:** Keep the warning prominent. Consider an option to encrypt saved keys or disable persistent key storage entirely.
+
+### Finding D – External JavaScript Dependency
+
+**Severity: Medium**
+
+The MP3 encoder (`lamejs`) is loaded dynamically from external CDNs.
+
+A compromised dependency or delivery source could execute JavaScript inside the BrAiNVC page, potentially accessing application data, entered passwords and file contents.
+
+This is particularly relevant because cryptographic operations and file processing happen in the same page context.
+
+**Recommendation:**
+- Prefer a locally bundled, version-pinned dependency.
+- Use Subresource Integrity (SRI) where applicable.
+- Consider a restrictive Content Security Policy.
+- Keep external dependencies away from security-sensitive code paths.
+
+### Finding E – Custom Cryptographic Integration
+
+**Severity: High / Requires Independent Review**
+
+Although AES-GCM and PBKDF2 are standard primitives, the surrounding implementation is custom.
+
+This includes:
+- Custom SHA-256 and HMAC implementation.
+- Password-based key separation.
+- Custom CBF keystream generation.
+- Password-dependent announce and header protection.
+- Custom container format and block handling.
+
+Using established primitives does not automatically make their combination secure.
+
+**Recommendation:** Add known-answer tests for SHA-256, HMAC and key derivation. Test AES-GCM container handling against corrupted, truncated, reordered and modified blocks. Obtain independent cryptographic review before making stronger security claims.
+
+## 4. README Review
+
+The README has several good security practices:
+
+- It distinguishes scrambling from encryption.
+- It explains that public CBF streams are not confidential.
+- It documents the fixed PBKDF2 salt.
+- It warns about offline password guessing.
+- It explains that saved keys are stored in plain text.
+- It recommends established encryption tools for sensitive files.
+- It clearly labels the project as experimental.
+
+A few statements should remain carefully qualified:
+
+- "Every video looks different" describes the intended scrambling behavior, not a cryptographic security guarantee.
+- "You cannot tell what is being sent" is too strong. Scrambling is not a substitute for encryption.
+- "AES key is unique for every file" should be understood probabilistically, based on the random per-file salt.
+- The README should continue to state clearly that the custom integration has not been independently audited.
+
+**Documentation recommendation:** Keep the current experimental status and security warnings. Do not advertise BrAiNVC as a secure communication system.
+
+## 5. Final Assessment
+
+BrAiNVC v9+ has a meaningful improvement over a scrambling-only design:
+
+**CBF provides the frame layer; AES-256-GCM provides the actual file confidentiality and authenticated encryption.**
+
+This is a sound architectural direction. The custom CBF layer does not need to be cryptographically perfect for AES-GCM to protect the encrypted file contents, provided the AES implementation, key derivation, nonce handling and container processing are correct.
+
+However, the fixed KDF salt, custom cryptographic integration, random-number fallback, plain-text saved keys and external JavaScript dependency remain relevant concerns.
+
+### Conclusion
+
+BrAiNVC v9+ should be described as an experimental data-transfer application with AES-256-GCM encryption, not as a professionally audited secure-transfer solution.
+
+For highly confidential files, encrypt them independently with an established tool before transferring them through BrAiNVC.
+
+---
+
+**Review limitations:** This is a preliminary source inspection, not a penetration test, formal cryptographic analysis, independent code audit or security certification. No exhaustive adversarial testing was performed.
