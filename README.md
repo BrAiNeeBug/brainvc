@@ -224,7 +224,7 @@ Free for private, non-commercial use. Companies, institutions and authorities: p
 
 ---
 
-# BrAiNVC v9.1 Application & Documentation Mini Security Audit
+# Application & Documentation Security Audit 9.1
 
 **Scope:** `brainvc.html` and `README.md`  
 **Review type:** Preliminary source-code and documentation review  
