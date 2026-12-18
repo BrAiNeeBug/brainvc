@@ -1746,7 +1746,7 @@ let stream = null, running = false, kind = "screen", quadN = null, sampler = nul
 let lumBuf = null, asm = null, completed = false, result = null, resultUrl = null;
 let cntScan = 0, cntOk = 0, rateScan = 0, rateOk = 0, lastPv = 0, lastThr = 128;
 let drag = -1, tpls = null, lastBeacon = 0, lastAnn = 0;
-const live = { cont: null, nextG: 0, audio: null, info: null, busy: false, unsupported: false, waitG: -1, waitSince: 0, skipped: 0, ended: false };
+const live = { cont: null, nextG: 0, audio: null, info: null, busy: false, unsupported: false, waitG: -1, waitSince: 0, skipped: 0, skipG: [], ended: false };
 
 const defaultQuad = k => k === "camera" ? [[0.15, 0.2], [0.85, 0.2], [0.85, 0.8], [0.15, 0.8]]
                                          : [[0, 0], [1, 0], [1, 1], [0, 1]];          // screen / file: the code fills the whole frame
@@ -1769,7 +1769,7 @@ function resetReceiver() {
 }
 function resetLive() {
   if (live.audio) { live.audio.dispose(); try { aud.pause(); } catch (e) {} aud.srcObject = null; aud.removeAttribute("src"); aud.load(); plIdle(true); }
-  Object.assign(live, { cont: null, nextG: 0, audio: null, info: null, busy: false, unsupported: false, waitG: -1, waitSince: 0, skipped: 0, ended: false });
+  Object.assign(live, { cont: null, nextG: 0, audio: null, info: null, busy: false, unsupported: false, waitG: -1, waitSince: 0, skipped: 0, skipG: [], ended: false });
 }
 function updateButtons() {
   $("bPartial").disabled = !(asm && asm.N);
@@ -2513,7 +2513,7 @@ async function liveTick() {
         const later = [1, 2, 3].some(k => g + k < asm.G && asm.groupReady(g + k));
         if (live.info && live.info.seq && later) {
           if (live.waitG !== g) { live.waitG = g; live.waitSince = performance.now(); }
-          if (performance.now() - live.waitSince > 3000) { if (!(await liveGive(g, null))) break; live.skipped++; live.nextG++; continue; }
+          if (performance.now() - live.waitSince > 3000) { if (!(await liveGive(g, null))) break; live.skipped++; live.skipG.push(g); live.nextG++; continue; }
         }
         break;
       }
@@ -2564,6 +2564,11 @@ function download(bytes, name, mime) {
   a.href = URL.createObjectURL(new Blob([bytes], { type: mime }));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+}
+// groups the live player had to skip: they are not lost, the next pass fills them in and the finished file is complete
+function skipText() {
+  const miss = live.skipG.filter(g => !asm.groupReady(g)).length, got = live.skipG.length - miss;
+  return "skipped live " + live.skipG.length + (miss ? ": " + miss + " still missing, the next pass fills them in" : ": all filled in now, the finished file is complete") + (got && miss ? " (" + got + " already filled in)" : "");
 }
 function checkComplete() {
   if (completed || !asm.allReady()) return;
@@ -2621,7 +2626,7 @@ setInterval(() => {
   const extra = [];
   if (fp.ann) extra.push("announced: " + sizeText(fp.ann.L) + ", " + fp.ann.N + " frames" + (fp.ann.dfps ? " at " + fp.ann.dfps + "/s" : ""));
   if (bgNote && performance.now() < bgUntil) extra.push("\u26A0 " + bgNote);
-  if (live.audio) extra.push(live.audio.statusText() + (live.skipped ? " &middot; skipped groups " + live.skipped : ""));
+  if (live.audio) extra.push(live.audio.statusText() + (live.skipped ? " &middot; " + skipText() : ""));
   if (running && srcType === "file") extra.push(ex.on && ex.phase === "step"
     ? "file: exact stepping, frame " + ex.k + " / " + ex.total + ", step " + ex.lastStep + ", " + ex.h.toFixed(1) + " video frames per data frame, pass " + (ex.pass + 1)
     : ex.on ? "file: measuring the frame rate ..." : "file: playing at " + vid.playbackRate.toFixed(2) + "x, pass " + (fp.passes + 1));
