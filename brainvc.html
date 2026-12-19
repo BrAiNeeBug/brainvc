@@ -394,7 +394,12 @@ body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrA
     <div class="bar" style="margin-top:8px"><i id="fBarR"></i></div>
     <div id="fStatus" class="dim" style="margin-top:8px">Choose a preset, then start listening or load a recording.</div>
     <div id="fTiles" class="tiles" style="margin-top:10px"></div>
-    <div class="panel-row" style="margin:6px 0"><div class="field"><span class="cap">Show as</span><select id="fView"><option value="text">Text</option><option value="hex">Hex</option></select></div></div>
+    <div class="panel-row" style="margin:6px 0">
+      <div class="field"><span class="cap">Show as</span><select id="fView"><option value="text">Text</option><option value="hex">Hex</option></select></div>
+      <div class="field"><span class="cap" title="A file with several tape sides or long pauses is split into parts. Noise in between (the tape flip) is left out.">Part (file)</span><select id="fPart" disabled></select></div>
+      <div class="field"><span class="cap" title="Parts further apart than this are separate parts. Tape sides are usually separated by more than 10 s.">Split at pauses</span><select id="fGap"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="30">30 s</option><option value="0">never</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><button id="fZip" disabled>All parts as ZIP</button></div>
+    </div>
     <pre id="fOut" style="margin:0 0 10px;padding:8px 10px;background:#05060a;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;min-height:60px;max-height:320px;overflow:auto;color:var(--txt);white-space:pre-wrap"></pre>
     <div class="btnrow"><button id="fDl" class="primary" disabled>Download bytes (.bin)</button><button id="fDlTxt" disabled>Download text (.txt)</button><button id="fWav" disabled>Save recording (WAV)</button></div>
     <div class="hint">Mark is the idle tone (the leader of a tape). Old tapes: <b>Channel</b> and <b>Tape speed</b> (Auto) find the data track and a wrong or wobbling tape speed in a file, <b>Tape wobble</b> does the same live; the file is decoded again whenever you change a setting. If you only get junk: try <b>Swap tones</b>, the other baud rate or another preset. The .bin file is the raw character stream; the file format of the old computer (BASIC program, header, checksum) sits inside it. Echo cancellation and noise suppression are off for the input. The FSK decoder is independent of A-Link and needs no preamble.</div>
@@ -3706,9 +3711,9 @@ class FskDemod {
     this.adapt = (p.adapt !== undefined ? p.adapt : !!p.tol) && this.T >= 24;      // below about 24 samples per bit the timing is too coarse to follow
     this.ag = p.ag || 0.7; this.gate = p.gate || 0.3; this.lim = p.lim || 0.05; this.clean = p.clean !== false; this.tgw = p.tgw || 0.6;
     this.H = Math.max(2, Math.round(this.T / 3) + 1); this.vh = new Float32Array(this.H);          // v from about a third of a bit ago: an edge only counts when the level before it was clean
-    this.Tg = this.T; this.Tl = this.T;                                          // Tg: bit time followed over the characters, Tl: bit time inside the current character
+    this.Tg = this.T; this.Tl = this.T; this.errE = 0;                                          // Tg: bit time followed over the characters, Tl: bit time inside the current character
     this.peak = 1e-12; this.prev = 1; this.n = 0; this.st = 0; this.k = 0; this.e0 = 0; this.byte = 0; this.ones = 0;
-    this.bytes = []; this.ferr = 0; this.perr = 0; this.carrier = 0; this.lvl = 0; this.lvlAll = 0; this.sEt = 0; this.sX2 = 1e-20;
+    this.bytes = []; this.pos = []; this.bad = []; this.ferr = 0; this.perr = 0; this.carrier = 0; this.lvl = 0; this.lvlAll = 0; this.sEt = 0; this.sX2 = 1e-20;
   }
   tonality() { return (this.sEt / Math.max(1, this.n)) / ((this.sX2 / Math.max(1, this.n)) * this.W * this.W / 2); }   // about 1 for a clean tone pair, near 0 for speech or noise
   push(x) {
@@ -3753,8 +3758,11 @@ class FskDemod {
         else if (this.k <= nb) { if (bit) { this.byte |= 1 << (this.k - 1); this.ones++; } this.k++; }
         else if (p.par && this.k === nb + 1) { if (bit !== (p.par === 1 ? this.ones & 1 : (this.ones & 1) ^ 1)) this.perr++; this.k++; }
         else {
-          if (!bit) this.ferr++; else this.Tg = Math.min(1.15 * T, Math.max(0.85 * T, (1 - this.tgw) * this.Tg + this.tgw * this.Tl));
-          this.bytes.push(p.invd ? ~this.byte & ((1 << nb) - 1) : this.byte); this.st = 0;                                         // stop bit (a framing error still delivers the byte)
+          if (!bit) this.ferr++;
+          this.errE = 0.8 * this.errE + (bit ? 0 : 0.2);
+          if (this.errE > 0.3) this.Tg = T;                                                // junk (hiss, tape flip): start the next data from the nominal bit time
+          else if (bit) this.Tg = Math.min(1.15 * T, Math.max(0.85 * T, (1 - this.tgw) * this.Tg + this.tgw * this.Tl));
+          this.bytes.push(p.invd ? ~this.byte & ((1 << nb) - 1) : this.byte); this.pos.push(this.n); this.bad.push(bit ? 0 : 1); this.st = 0;                                         // stop bit (a framing error still delivers the byte)
         }
       }
     }
@@ -3763,21 +3771,55 @@ class FskDemod {
 }
 // finds the data channel (left / right / mix) and the tape speed by decoding a stretch of the file with each candidate; returns { ch, f, score }
 async function fskAutoScan(cands, sr, p, opt, tickFn) {
-  const len = cands[0].length, win = Math.min(len, Math.round(40 * sr)), start = Math.min(len - win, Math.round(len * 0.25));
+  const len = cands[0].length, WL = Math.min(len, Math.round(4 * sr)), NW = Math.min(24, Math.max(1, Math.floor(len / WL)));
+  const ws = k => NW === 1 ? 0 : Math.round(k * (len - WL) / (NW - 1));
   const mk = (q, f) => new FskDemod(sr, Object.assign({}, q, { mark: q.mark * f, space: q.space * f, baud: q.baud * f }));
-  const score = (x, f, q) => { const d = mk(q, f); d.push(x.subarray(start, start + win)); return d.bytes.length - 8 * d.ferr - 4 * d.perr; };
-  let ch = opt.ch;
-  if (ch < 0) {                                                  // the data channel is the one that sounds like two clean tones (the other one is speech or music)
-    let best = -1; ch = 0;
-    for (let i = 0; i < cands.length; i++) { const d = mk(Object.assign({}, p, { tol: true, adapt: false }), 1); d.push(cands[i].subarray(start, start + win)); const t = d.tonality(); if (t > best) { best = t; ch = i; } if (tickFn) await tickFn(); }
+  // where are two clean tones? every channel is sampled in up to 24 short windows spread over the file (a tape has speech or hiss in other places);
+  // the best stretch of about 20 s with clean tones all the way decides the channel and where the speed is tested
+  const M = Math.min(5, NW);
+  let ch = opt.ch, bestK = 0, bt = -1;
+  for (let i = 0; i < cands.length; i++) {
+    if (opt.ch >= 0 && i !== opt.ch) continue;
+    const t = [];
+    for (let k = 0; k < NW; k++) { const d = mk(Object.assign({}, p, { tol: true, adapt: false }), 1); d.push(cands[i].subarray(ws(k), ws(k) + WL)); t.push(d.tonality()); }
+    for (let k = 0; k + M <= NW; k++) { let m = 0; for (let j = 0; j < M; j++) m += t[k + j]; m /= M; if (m > bt) { bt = m; ch = i; bestK = k; } }
+    if (tickFn) await tickFn();
   }
+  const win = Math.min(len, Math.round(20 * sr)), start = Math.max(0, Math.min(len - win, ws(bestK)));
+  const score = (x, f, q) => { const d = mk(q, f); d.push(x.subarray(start, start + win)); return d.bytes.length - 8 * d.ferr - 4 * d.perr; };
   let f = 1, tol = !!p.tol, best = score(cands[ch], 1, p);
   if (opt.speed) {
-    for (const g of [0.86, 0.90, 0.93, 0.96, 0.98, 1.02, 1.04, 1.07, 1.10, 1.14]) { const sc = score(cands[ch], g, p); if (sc > best * 1.03 + 2) { best = sc; f = g; } if (tickFn) await tickFn(); }
+    for (const g of [0.86, 0.90, 0.93, 0.96, 0.98, 1.02, 1.04, 1.07, 1.10, 1.14]) { const sc = score(cands[ch], g, p); if (sc > best * 1.15 + 10) { best = sc; f = g; } if (tickFn) await tickFn(); }
     const q = Object.assign({}, p, { tol: !tol }), sc = score(cands[ch], f, q);                      // tape wobble on / off: take the better one
-    if (sc > best * 1.03 + 2) { best = sc; tol = !tol; }
+    if (sc > best * 1.15 + 10) { best = sc; tol = !tol; }
   }
   return { ch, f, tol, score: best };
+}
+// The data parts of a decoded file: stretches where the stop bits are found. Noise in between (hiss between two tape sides, the tape flip) decodes to junk
+// with many framing errors and is left out. Parts further apart than gapSec seconds are separate parts (0 = never split).
+function fskParts(d, sr, gapSec) {
+  const n = d.bytes.length, pre = new Int32Array(n + 1);
+  for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + d.bad[i];
+  // real data has long stretches without a single framing error, noise practically never does (16 in a row: 1 in 65,000):
+  // such solid stretches are the data, small gaps between them (a few bad bytes) belong to it, longer ones are noise
+  const solid = []; let s0 = 0;
+  for (let i = 0; i <= n; i++) if (i === n || d.bad[i]) { if (i - s0 >= 16) solid.push([s0, i]); s0 = i + 1; }
+  const runs = [];
+  for (const r of solid) { const last = runs[runs.length - 1]; if (last && r[0] - last[1] <= 12) last[1] = r[1]; else runs.push([r[0], r[1]]); }
+  const parts = [];
+  for (const r of runs) {
+    const last = parts[parts.length - 1];
+    if (last && (gapSec <= 0 || (d.pos[r[0]] - d.pos[last.ranges[last.ranges.length - 1][1] - 1]) / sr < gapSec)) last.ranges.push(r); else parts.push({ ranges: [r] });
+  }
+  let kept = 0;
+  for (const q of parts) {
+    const f = q.ranges[0][0], l = q.ranges[q.ranges.length - 1][1] - 1;
+    q.t0 = d.pos[f] / sr; q.t1 = d.pos[l] / sr; q.n = 0; q.ferr = 0;
+    for (const [x, y] of q.ranges) { q.n += y - x; q.ferr += pre[y] - pre[x]; }
+    kept += q.n;
+  }
+  if (kept < n * 0.2) return { parts: [{ ranges: [[0, n]], t0: n ? d.pos[0] / sr : 0, t1: n ? d.pos[n - 1] / sr : 0, n, ferr: pre[n] }], junk: 0 };   // too bad a signal to tell: keep everything
+  return { parts, junk: n - kept };
 }
 // text that only shows up when all data bits are flipped: returns a hint for the status line
 function fskInvHint(bytes, p) {
@@ -3850,15 +3892,42 @@ const fTile = (k, v, s, c) => '<div class="tile"><div class="k">' + k + '</div><
 
 // ---- decoder: live input and audio files
 let fskLast = { bytes: [], p: null, name: "fsk" }, fLive = null, fskWav = null;
-function fskShow(d, p, label, cls, live) {
-  fskLast.bytes = d.bytes; fskLast.p = p;
+function fskShow(d, p, label, cls, live, pick) {
+  const bytes = pick ? pick.bytes : d.bytes, ferr = pick ? pick.ferr : d.ferr;
+  fskLast.bytes = bytes; fskLast.p = p; fskLast.label = label; fskLast.cls = cls;
   aSet("fStatus", label, cls);
-  $("fTiles").innerHTML = fTile("Bytes", d.bytes.length.toLocaleString(), "decoded") + fTile("Framing errors", d.ferr, "stop bit not found", d.ferr ? "bad" : "") + (p.par ? fTile("Parity errors", d.perr, "", d.perr ? "bad" : "") : "") +
+  $("fTiles").innerHTML = fTile("Bytes", bytes.length.toLocaleString(), "decoded") + fTile("Framing errors", ferr, "stop bit not found", ferr ? "bad" : "") + (p.par ? fTile("Parity errors", d.perr, "", d.perr ? "bad" : "") : "") +
     fTile("Level", dbText(Math.max(d.lvlAll, d.lvl)), "peak", Math.max(d.lvlAll, d.lvl) > 0.98 ? "bad" : "") + fTile("Signal", d.n ? Math.round(d.carrier / d.n * 100) + " %" : "&ndash;", "of the time a tone was present");
-  $("fOut").textContent = fskView(d.bytes, p, $("fView").value);
-  if (!live) { $("fDl").disabled = $("fDlTxt").disabled = !d.bytes.length; }
+  $("fOut").textContent = fskView(bytes, p, $("fView").value);
+  if (!live) { $("fDl").disabled = $("fDlTxt").disabled = !bytes.length; }
 }
 $("fView").onchange = () => { if (fskLast.p) $("fOut").textContent = fskView(fskLast.bytes, fskLast.p, $("fView").value); };
+// parts of a file (tape sides, long pauses): choose one or all, junk in between is left out
+const fmtT = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function fskPick() {
+  const L = fskLast, d = L.d, sel = $("fPart").value, list = sel === "all" || !L.parts[+sel] ? L.parts : [L.parts[+sel]], bytes = []; let ferr = 0;
+  for (const q of list) { for (const [x, y] of q.ranges) for (let i = x; i < y; i++) bytes.push(d.bytes[i]); ferr += q.ferr; }
+  return { bytes, ferr };
+}
+function fskPartsUi(d, p, sr) {
+  const r = fskParts(d, sr, parseFloat($("fGap").value));
+  fskLast.d = d; fskLast.parts = r.parts; fskLast.junk = r.junk; fskLast.sr = sr;
+  $("fPart").innerHTML = (r.parts.length > 1 ? '<option value="all">All parts (' + r.parts.length + ")</option>" : "") + r.parts.map((q, i) => '<option value="' + i + '">Part ' + (i + 1) + " (" + fmtT(q.t0) + " - " + fmtT(q.t1) + ", " + q.n.toLocaleString() + " bytes)</option>").join("");
+  $("fPart").value = r.parts.length > 1 ? "all" : "0"; $("fPart").disabled = !d.bytes.length; $("fZip").disabled = r.parts.length < 2;
+  return r;
+}
+$("fPart").onchange = () => { if (fskLast.d) fskShow(fskLast.d, fskLast.p, fskLast.label, fskLast.cls, false, fskPick()); };
+$("fGap").onchange = () => { if (fskLast.d && fskFile) fskRunFile(); };
+$("fZip").onclick = async () => {
+  const L = fskLast; if (!L.d || L.parts.length < 2) return; $("fZip").disabled = true;
+  try {
+    const files = [];
+    L.parts.forEach((q, i) => { const b = []; for (const [x, y] of q.ranges) for (let k = x; k < y; k++) b.push(L.d.bytes[k]); const nm = L.name + "-part" + (i + 1);
+      files.push(new File([Uint8Array.from(b)], nm + ".bin"), new File([fskText(b, L.p.code)], nm + ".txt")); });
+    const z = await zipBuild(files, () => {}, true); aSave(z.blob, L.name + "-parts.zip");
+  } catch (e) { aSet("fStatus", "Could not make the ZIP: " + e.message, "bad"); }
+  $("fZip").disabled = false;
+};
 let fskFile = null, fskRunId = 0;
 $("fFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -3877,7 +3946,7 @@ $("fFile").onchange = async e => {
 async function fskRunFile() {
   const F = fskFile; if (!F) return;
   const my = ++fskRunId, p0 = fskRead("R"), sr = F.sr, tooHigh = fskTooHigh(p0, sr);
-  $("fDl").disabled = $("fDlTxt").disabled = true; $("fBarR").style.width = "0%";
+  $("fDl").disabled = $("fDlTxt").disabled = true; $("fBarR").style.width = "0%"; fskLast.d = null;
   if (tooHigh) { aSet("fStatus", tooHigh, "bad"); return; }
   try {
     const cands = F.chans.slice();
@@ -3900,8 +3969,10 @@ async function fskRunFile() {
       $("fBarR").style.width = (i / x.length * 100).toFixed(1) + "%"; aSet("fStatus", "Decoding ... " + Math.round(i / x.length * 100) + " %"); await tick();
     }
     $("fBarR").style.width = "100%";
+    const pr = fskPartsUi(d, p, sr), pk = fskPick(), inv = fskInvHint(pk.bytes, p);
+    const info = pr.parts.length + " part" + (pr.parts.length === 1 ? "" : "s") + (pr.junk ? ", " + pr.junk.toLocaleString() + " junk bytes between them left out (noise, tape flip)" : "");
     if (!d.bytes.length) fskShow(d, p, "No data found (" + (x.length / sr).toFixed(1) + " s, level " + dbText(d.lvlAll) + ")" + note + ". Check the preset, the baud rate and Swap tones." + (d.lvlAll < 0.01 ? " The channel is almost silent, try the other one." : ""), "bad");
-    else fskShow(d, p, "Done: " + d.bytes.length.toLocaleString() + " bytes from " + (x.length / sr).toFixed(1) + " s of audio, " + d.ferr + " framing error(s)" + (p.par ? ", " + d.perr + " parity error(s)" : "") + note + "." + fskInvHint(d.bytes, p), d.ferr + d.perr > d.bytes.length * 0.02 ? "bad" : "ok");
+    else fskShow(d, p, "Done: " + pk.bytes.length.toLocaleString() + " bytes from " + (x.length / sr).toFixed(1) + " s of audio in " + info + ", " + pk.ferr + " framing error(s)" + (p.par ? ", " + d.perr + " parity error(s)" : "") + note + "." + inv, pk.ferr + d.perr > pk.bytes.length * 0.02 ? "bad" : "ok", false, pk);
   } catch (err) { aSet("fStatus", "Could not decode: " + err.message, "bad"); }
 }
 $("fChan").onchange = $("fSpeed").onchange = () => { if (fskFile) fskRunFile(); };
@@ -3924,7 +3995,7 @@ $("fLiveStart").onclick = async () => {
     }, () => fLiveStop());
   } catch (e) { aSet("fStatus", "Could not open the input: " + e.message, "bad"); return; }
   const bad = fskTooHigh(p, L.inp.rate); if (bad) { L.inp.close(); aSet("fStatus", bad, "bad"); return; }
-  L.dem = new FskDemod(L.inp.rate, p); fLive = L; fskLast.name = "fsk-live"; amListInputs($("fLiveDev"));
+  L.dem = new FskDemod(L.inp.rate, p); fLive = L; fskLast.name = "fsk-live"; fskLast.d = null; $("fPart").innerHTML = ""; $("fZip").disabled = true; amListInputs($("fLiveDev"));
   $("fLiveStart").disabled = true; $("fLiveStop").disabled = false; let tk = 0;
   L.timer = setInterval(() => {
     const d = L.dem; d.lvlAll = Math.max(d.lvlAll, d.lvl); amDrawSpec($("fSpec"), L.inp.an, L.inp.rate, [p.mark, p.space]); $("fLvl").style.width = Math.min(100, d.lvl * 100).toFixed(0) + "%";
@@ -3934,8 +4005,9 @@ $("fLiveStart").onclick = async () => {
 };
 $("fLiveStop").onclick = fLiveStop;
 const fskBlob = () => new Blob([Uint8Array.from(fskLast.bytes)], { type: "application/octet-stream" });
-$("fDl").onclick = () => { if (fskLast.bytes.length) aSave(fskBlob(), fskLast.name + ".bin"); };
-$("fDlTxt").onclick = () => { if (fskLast.bytes.length) aSave(new Blob([fskText(fskLast.bytes, fskLast.p.code)], { type: "text/plain" }), fskLast.name + ".txt"); };
+const fskSuf = () => fskLast.d && fskLast.parts.length > 1 && $("fPart").value !== "all" ? "-part" + (+$("fPart").value + 1) : "";
+$("fDl").onclick = () => { if (fskLast.bytes.length) aSave(fskBlob(), fskLast.name + fskSuf() + ".bin"); };
+$("fDlTxt").onclick = () => { if (fskLast.bytes.length) aSave(new Blob([fskText(fskLast.bytes, fskLast.p.code)], { type: "text/plain" }), fskLast.name + fskSuf() + ".txt"); };
 $("fWav").onclick = () => { if (fskWav) aSave(fskWav, "fsk-recording.wav"); };
 
 // ---- encoder: file or text -> WAV
