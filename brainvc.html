@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "9.1";   // <- the only place to change the version number
+const APP_VERSION = "9.2";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -171,6 +171,7 @@ section{position:relative}
 .lay.abs{position:absolute;max-width:none}
 .lay.abs>[data-blk]{margin:0}
 .lay:has(>[data-blk][hidden]){display:none}
+body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrAiNVC-only fields are hidden */
 .lay.ur>[data-blk]{width:100%;max-width:none}
 .lay.hu:not(.abs){margin-bottom:14px}
 .lay.hu>[data-blk]{height:100%;overflow:auto;margin-bottom:0}
@@ -208,18 +209,19 @@ section{position:relative}
     <button id="bResetAll" title="Reset the settings of this tab to their defaults: Format plus everything in this tab (box layout is kept). The reset for all tabs is on the About page.">Reset tab</button>
     <nav class="seg" id="subNav"><button id="tabRx" class="on">Receive</button><button id="tabTx">Send</button></nav></summary>
   <div class="panel-row">
-    <div class="field"><span class="cap">Profile</span>
+    <div class="field" id="fldCodec" hidden><span class="cap" id="capCodec">Decoder</span><select id="selCodec" title="BrAiNVC = the A-Link of this program. FSK = old tapes, modems and RTTY as plain serial data (Kansas City, Atari, Bell 103, V.21, Bell 202, ITA2). Pulse (C64, ZX Spectrum) comes later."><option value="bvc">BrAiNVC</option><option value="fsk">FSK</option><option value="pulse" disabled>Pulse (soon)</option></select></div>
+    <div class="field" data-bvc><span class="cap">Profile</span>
       <span id="profWrap"><select id="fmtProfile"><option value="">Custom / manual</option></select><button id="bProfSave" title="Save the current Grid, K and M plus the video export and A-Link audio settings as a profile. Use the name of an existing profile to overwrite it.">&#128190;</button><button id="bProfDel" title="Delete the selected profile (original profiles come back with Reset profiles on the About page)">&#128465;</button></span></div>
-    <div class="field"><span class="cap">Grid (cells)</span>
+    <div class="field" data-bvc><span class="cap">Grid (cells)</span>
       <select id="selGrid"><option>96x54</option><option>128x72</option><option>160x90</option><option selected>192x108</option><option>256x144</option><option>320x180</option><option>384x216</option><option>480x270</option><option>512x288</option><option value="custom">Custom&hellip;</option></select></div>
-    <div class="field" id="grpGridW" hidden><span class="cap" title="Grid width in cells, a multiple of 32 (the announce frame needs it). The height follows at 16:9.">Width (cells)</span><span style="display:flex;gap:8px;align-items:center"><input id="numGridW" type="number" min="64" max="960" step="32" value="192" style="width:90px"><span id="gridRows" class="dim"></span></span></div>
-    <div class="field"><span class="cap" title="Data frames per group (K), 1 to 128">Data (K)</span><input id="numK" type="number" min="1" max="128" value="8"></div>
-    <div class="field"><span class="cap" title="Parity frames per group (M), 1 to 32: a group can lose up to M frames">Parity (M)</span><input id="numM" type="number" min="1" max="32" value="2"></div>
-    <div class="field"><span class="cap">Format</span><span class="seg"><label title="Optical: the sender shows an announce frame with grid, K, M, file name and checksum before every pass (also in exported videos). With this on, the receiver sets its Format from it and checks the finished file. With it off nothing is announced and both sides need the same values. A-Link: settings and SHA-256 checksum are always in the header; here this switch only decides whether the file name and type are sent too."><input type="checkbox" id="chkAutoFmt" checked><span>RX/TX</span></label></span></div>
-    <div class="field"><span class="cap">CBF-Crypt</span><div id="keyWrap" title="Tick the encryption box in About &amp; disclaimer to enable this field"><input id="txtKey" type="password" autocomplete="off" placeholder="public" title="CBF-Crypt (ClaudeBrainFrame Crypt). Sender: empty = public, the file is only scrambled with its random key (anyone with this page can read it). With a key, that random key is protected by it (PBKDF2). Receiver: enter the same key. The longer the key, the safer (short keys can be guessed). The key is never stored."><select id="selKey" hidden title="Saved keys"></select><button id="bKeySave" title="Save this key under a name (stored in plain text in this browser, see About &amp; disclaimer)">&#128190;</button><span id="keyState" class="dim"></span></div></div>
-    <div class="field"><span class="cap">Receiver uses</span><span id="fmtActive" class="dim" style="line-height:32px" title="What the receiver decodes with. 🌚 = taken from the sender (RX/TX on, announce frame found), 🌑 = your own Format values.">&ndash;</span></div>
+    <div class="field" data-bvc id="grpGridW" hidden><span class="cap" title="Grid width in cells, a multiple of 32 (the announce frame needs it). The height follows at 16:9.">Width (cells)</span><span style="display:flex;gap:8px;align-items:center"><input id="numGridW" type="number" min="64" max="960" step="32" value="192" style="width:90px"><span id="gridRows" class="dim"></span></span></div>
+    <div class="field" data-bvc><span class="cap" title="Data frames per group (K), 1 to 128">Data (K)</span><input id="numK" type="number" min="1" max="128" value="8"></div>
+    <div class="field" data-bvc><span class="cap" title="Parity frames per group (M), 1 to 32: a group can lose up to M frames">Parity (M)</span><input id="numM" type="number" min="1" max="32" value="2"></div>
+    <div class="field" data-bvc><span class="cap">Format</span><span class="seg"><label title="Optical: the sender shows an announce frame with grid, K, M, file name and checksum before every pass (also in exported videos). With this on, the receiver sets its Format from it and checks the finished file. With it off nothing is announced and both sides need the same values. A-Link: settings and SHA-256 checksum are always in the header; here this switch only decides whether the file name and type are sent too."><input type="checkbox" id="chkAutoFmt" checked><span>RX/TX</span></label></span></div>
+    <div class="field" data-bvc><span class="cap">CBF-Crypt</span><div id="keyWrap" title="Tick the encryption box in About &amp; disclaimer to enable this field"><input id="txtKey" type="password" autocomplete="off" placeholder="public" title="CBF-Crypt (ClaudeBrainFrame Crypt). Sender: empty = public, the file is only scrambled with its random key (anyone with this page can read it). With a key, that random key is protected by it (PBKDF2). Receiver: enter the same key. The longer the key, the safer (short keys can be guessed). The key is never stored."><select id="selKey" hidden title="Saved keys"></select><button id="bKeySave" title="Save this key under a name (stored in plain text in this browser, see About &amp; disclaimer)">&#128190;</button><span id="keyState" class="dim"></span></div></div>
+    <div class="field" data-bvc><span class="cap">Receiver uses</span><span id="fmtActive" class="dim" style="line-height:32px" title="What the receiver decodes with. 🌚 = taken from the sender (RX/TX on, announce frame found), 🌑 = your own Format values.">&ndash;</span></div>
   </div>
-  <div class="hint">Every group of K data + M parity frames can lose up to M frames and still be rebuilt. Bigger grids and a K above 64 or an M above 8 need this version on both sides.<span id="fmtCap"></span></div>
+  <div class="hint" data-bvc>Every group of K data + M parity frames can lose up to M frames and still be rebuilt. Bigger grids and a K above 64 or an M above 8 need this version on both sides.<span id="fmtCap"></span></div>
 </details>
 
 <!-- ============================ RECEIVE ============================ -->
@@ -375,6 +377,26 @@ section{position:relative}
     <div id="aRxStatus" class="dim">Select an audio file created by A-Link.</div>
     <div class="btnrow" style="margin-top:10px"><button id="aRxDownload" class="primary" disabled>Download restored file</button></div>
   </div>
+  <div class="panel" data-blk="f-rx" hidden>
+    <h3 style="margin:0 0 8px">FSK decoder <span class="dim" style="font-weight:400;font-size:12.5px">&middot; old tapes, modems and RTTY: audio in, bytes out</span></h3>
+    <div class="panel-row" id="fskSetR"></div>
+    <div class="panel-row" style="margin-top:10px">
+      <div class="field"><span class="cap">Input</span><select id="fLiveSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
+      <div class="field"><span class="cap">Device (webcam mics too)</span><select id="fLiveDev"><option value="">Default</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="fLiveKeep"><span>Keep recording (WAV)</span></label></div>
+      <div class="field"><span class="cap">&nbsp;</span><div class="btnrow"><button id="fLiveStart" class="primary">Start listening</button><button id="fLiveStop" disabled>Stop</button></div></div>
+      <div class="field grow"><span class="cap">or an audio file (WAV is best, MP3 smears the tones)</span><input id="fFile" type="file" accept="audio/*,.wav,.mp3,.webm,.ogg,.opus"></div>
+    </div>
+    <div class="bar" style="margin:12px 0 6px"><i id="fLvl" style="background:var(--acc)"></i></div>
+    <canvas id="fSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
+    <div class="bar" style="margin-top:8px"><i id="fBarR"></i></div>
+    <div id="fStatus" class="dim" style="margin-top:8px">Choose a preset, then start listening or load a recording.</div>
+    <div id="fTiles" class="tiles" style="margin-top:10px"></div>
+    <div class="panel-row" style="margin:6px 0"><div class="field"><span class="cap">Show as</span><select id="fView"><option value="text">Text</option><option value="hex">Hex</option></select></div></div>
+    <pre id="fOut" style="margin:0 0 10px;padding:8px 10px;background:#05060a;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;min-height:60px;max-height:320px;overflow:auto;color:var(--txt);white-space:pre-wrap"></pre>
+    <div class="btnrow"><button id="fDl" class="primary" disabled>Download bytes (.bin)</button><button id="fDlTxt" disabled>Download text (.txt)</button><button id="fWav" disabled>Save recording (WAV)</button></div>
+    <div class="hint">Mark is the idle tone (the leader of a tape). If you only get junk: try <b>Swap tones</b>, the other baud rate or another preset. The .bin file is the raw character stream; the file format of the old computer (BASIC program, header, checksum) sits inside it. Echo cancellation and noise suppression are off for the input. The FSK decoder is independent of A-Link and needs no preamble.</div>
+  </div>
 </section>
 
 <section id="atx" hidden>
@@ -409,6 +431,24 @@ section{position:relative}
   </div>
   <div class="panel hint" data-blk="a-how">
     <b>How it works:</b> a fixed 1200 baud preamble (sync word, all settings, file name and SHA-256 checksum) leads into the data tones, so the receiver finds the start and the settings itself, even when a codec delays the signal. Frames use the same CRC16 and Reed-Solomon recovery as the optical link. Every file starts with a small container (SHA-256 checksum). Header and frames are scrambled with a random key per file that is sent in the clear; with a CBF-Crypt key the file is also AES-256-GCM encrypted and the scrambling is locked with the password. Custom design, not audited. WebM/Opus is recorded in real time, WAV and MP3 are faster. MP3 loads lamejs from a CDN once.
+  </div>
+  <div class="panel" data-blk="f-tx" hidden>
+    <h3 style="margin:0 0 8px">FSK encoder <span class="dim" style="font-weight:400;font-size:12.5px">&middot; file or text in, tones out (WAV)</span></h3>
+    <div class="panel-row" id="fskSetT"></div>
+    <div class="panel-row" style="margin-top:10px">
+      <div class="field grow"><span class="cap">File to send</span><input id="fTxFile" type="file"></div>
+      <div class="field"><span class="cap">Lead-in (s)</span><input id="fLead" type="number" min="0" max="60" step="0.5" value="2" style="width:80px"></div>
+      <div class="field"><span class="cap">Tail (s)</span><input id="fTail" type="number" min="0" max="60" step="0.5" value="1" style="width:80px"></div>
+      <div class="field"><span class="cap">Level (%)</span><input id="fAmp" type="number" min="5" max="95" value="50" style="width:80px"></div>
+      <div class="field"><span class="cap">Sample rate</span><select id="fRate"><option value="48000">48 kHz</option><option value="44100">44.1 kHz</option><option value="32000">32 kHz</option><option value="22050">22.05 kHz</option></select></div>
+    </div>
+    <div class="field" style="margin-top:10px"><span class="cap">or type text (sent instead of the file when filled in)</span><textarea id="fTxText" rows="3" style="width:100%;box-sizing:border-box;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;resize:vertical"></textarea></div>
+    <div class="panel-row" style="margin-top:10px"><div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="fVerify" checked><span>Verify after creating</span></label></div><div class="field"><span class="cap">&nbsp;</span><button id="fMake" class="primary">Create audio</button></div></div>
+    <div class="bar"><i id="fBarT"></i></div>
+    <div id="fTxStatus" class="dim">Choose a file or type some text to create an audio transmission.</div>
+    <div class="btnrow" style="margin-top:10px"><button id="fTxDl" class="primary" disabled>Download audio (WAV)</button></div>
+    <audio id="fPlayer" controls hidden style="width:100%;margin-top:10px"></audio>
+    <div class="hint">The decoder and the encoder share their settings, so you can test a preset by creating audio here and decoding it again. Lead-in is idle tone before the first character. With the ITA2 code the input is read as text (capital letters, digits and basic punctuation) and sent as 5 bit Baudot with shift codes. &ldquo;Verify&rdquo; decodes the audio again and compares every character.</div>
   </div>
 </section>
 
@@ -1699,6 +1739,7 @@ function showTab(name) {
   $("domOpt").classList.toggle("on", live && dom === "opt"); $("domAud").classList.toggle("on", live && dom === "aud"); $("domLab").classList.toggle("on", name === "test"); $("domFt").classList.toggle("on", name === "ft");
   $("subNav").hidden = name === "test" || name === "ft";   // Test Lab and Toolz have no Receive / Send
   const fb = $("fmtBox"); (fb.closest(".lay") || fb).style.display = name === "about" || name === "ft" ? "none" : "";   // no Format box on the About and Toolz tabs
+  if (window.codecSync) window.codecSync(name);   // Decoder / Encoder switch only on the Audio tabs
   if (window.layFmtPlace) window.layFmtPlace();   // the Format box moves into the open tab, so every tab has its own place for it (layout editor)
   window.scrollTo(0, 0);
 }
@@ -1720,7 +1761,7 @@ function resetAll() {
   location.reload();
 }
 // Format-box reset: Format values plus the settings of the tab you are on. The reset of everything is on the About page.
-const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_", "srcsel", "link", "scanres"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass", "vres", "vw"], arx: [], atx: ["aud"], ft: ["ftcomp", "gen"], test: [], about: [] };
+const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_", "srcsel", "link", "scanres"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass", "vres", "vw"], arx: ["fsk", "codec"], atx: ["aud", "fsk", "codec"], ft: ["ftcomp", "gen"], test: [], about: [] };
 function resetTab() {
   const tab = ["rx", "tx", "arx", "atx", "ft", "test", "about"].find(id => !$(id).hidden) || "rx", keys = ["fmt", "fmtcustom", "autofmt"].concat(TAB_KEYS[tab]);
   const name = { rx: "Receive", tx: "Send", arx: "Audio Receive", atx: "Audio Send", ft: "Toolz", test: "Test Lab", about: "About" }[tab];
@@ -3585,6 +3626,283 @@ $("aLiveStop").onclick = aLiveStop;
 $("aLiveDl").onclick = () => { if (aLiveBlob) aSave(aLiveBlob, aLiveName); };
 $("aLiveWav").onclick = () => { if (aLiveWav) aSave(aLiveWav, "brainvc-recording.wav"); };
 
+// =========================================================== FSK DECODER / ENCODER (Audio tabs, switch "FSK" in the Format box)
+// ---- FSK core (no DOM): old-school async serial data as audio. Independent of A-Link.
+const FSK_PRESETS = {
+  kcs300:  { label: "Kansas City 300 baud (8N2)", mark: 2400, space: 1200, baud: 300, bits: 8, par: 0, stop: 2, code: "ascii" },
+  kcs1200: { label: "BBC Micro / Acorn 1200 baud (8N1)", mark: 2400, space: 1200, baud: 1200, bits: 8, par: 0, stop: 1, code: "ascii" },
+  atari:   { label: "Atari 400/800 cassette 600 baud (8N1)", mark: 5327, space: 3995, baud: 600, bits: 8, par: 0, stop: 1, code: "ascii" },
+  b103o:   { label: "Bell 103 originate 300 baud (8N1)", mark: 1270, space: 1070, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii" },
+  b103a:   { label: "Bell 103 answer 300 baud (8N1)", mark: 2225, space: 2025, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii" },
+  v21l:    { label: "V.21 low channel 300 baud (8N1)", mark: 980, space: 1180, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii" },
+  v21h:    { label: "V.21 high channel 300 baud (8N1)", mark: 1650, space: 1850, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii" },
+  b202:    { label: "Bell 202 1200 baud (8N1)", mark: 1200, space: 2200, baud: 1200, bits: 8, par: 0, stop: 1, code: "ascii" },
+  rtty:    { label: "RTTY 45.45 baud, 170 Hz shift (ITA2)", mark: 2125, space: 2295, baud: 45.45, bits: 5, par: 0, stop: 1.5, code: "ita2" }
+};
+const FSK_DEF = Object.assign({ preset: "kcs300", inv: false }, FSK_PRESETS.kcs300);
+// ITA2 / Baudot (US teleprinter figures): code 27 = figures shift, 31 = letters shift
+const ITA2_LTR = ["\0", "E", "\n", "A", " ", "S", "I", "U", "\r", "D", "R", "J", "N", "F", "C", "K", "T", "Z", "L", "W", "H", "Y", "P", "Q", "O", "B", "G", "^", "M", "X", "V", "^"];
+const ITA2_FIG = ["\0", "3", "\n", "-", " ", "'", "8", "7", "\r", "$", "4", "\x07", ",", "!", ":", "(", "5", "\"", ")", "2", "#", "6", "0", "1", "9", "?", "&", "^", ".", "/", ";", "^"];
+function ita2Decode(codes) {
+  let sh = 0, s = "";
+  for (const c of codes) { if (c === 27) sh = 1; else if (c === 31) sh = 0; else { const ch = (sh ? ITA2_FIG : ITA2_LTR)[c & 31]; if (ch !== "\0") s += ch; } }
+  return s;
+}
+function ita2Encode(bytes) {
+  const text = new TextDecoder().decode(bytes).toUpperCase().replace(/\r\n/g, "\r\n"), out = [31];
+  let sh = 0;
+  for (const ch of text) {
+    if (ch === "^" || ch === "\0") continue;
+    const li = ITA2_LTR.indexOf(ch), fi = ITA2_FIG.indexOf(ch);
+    if (sh === 0 && li >= 0) out.push(li);
+    else if (sh === 1 && fi >= 0) out.push(fi);
+    else if (li >= 0) { out.push(31, li); sh = 0; }
+    else if (fi >= 0) { out.push(27, fi); sh = 1; }
+  }
+  return out;
+}
+// bytes -> the symbols that go on the wire (ASCII: the bytes cut to the data bits; ITA2: text as 5 bit codes)
+function fskSymbols(bytes, p) {
+  if (p.code === "ita2") return ita2Encode(bytes);
+  const m = (1 << p.bits) - 1, out = new Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) out[i] = bytes[i] & m;
+  return out;
+}
+// phase continuous FSK, one start bit, data bits LSB first, optional parity, stop bits (also 1.5), idle = mark
+function fskModulate(sym, p, sr, amp, lead, tail) {
+  const T = sr / p.baud, per = 1 + p.bits + (p.par ? 1 : 0) + p.stop, secs = lead + tail + sym.length * per / p.baud;
+  if (secs * sr > 1.5e8) throw new Error("too long (" + (secs / 60).toFixed(0) + " min): the audio would not fit into memory, use a higher baud rate or a smaller file");
+  const pcm = new Float32Array(Math.ceil(secs * sr) + 16), wm = 2 * Math.PI * p.mark / sr, ws = 2 * Math.PI * p.space / sr, TAU = 2 * Math.PI;
+  let t = 0, pos = 0, ph = 0;
+  const put = (bit, dur) => {
+    const end = Math.min(pcm.length, Math.round((t + dur) * T)), w = (p.inv ? !bit : bit) ? wm : ws;
+    for (; pos < end; pos++) { pcm[pos] = amp * Math.sin(ph); ph += w; if (ph > TAU) ph -= TAU; }
+    t += dur;
+  };
+  put(1, lead * p.baud);
+  for (const s of sym) {
+    put(0, 1); let ones = 0;
+    for (let i = 0; i < p.bits; i++) { const b = (s >> i) & 1; ones += b; put(b, 1); }
+    if (p.par) put(p.par === 1 ? ones & 1 : (ones & 1) ^ 1, 1);
+    put(1, p.stop);
+  }
+  put(1, tail * p.baud);
+  return pcm.subarray(0, pos);
+}
+// streaming demodulator: both tones are correlated over one bit time (I/Q), the louder one wins; a falling edge starts a character, the bits are read in the middle
+class FskDemod {
+  constructor(sr, p) {
+    this.sr = sr; this.p = p; this.T = sr / p.baud; this.W = Math.max(4, Math.round(this.T));
+    const mk = f => { const w = 2 * Math.PI * f / sr; return { c: Math.cos(w), s: Math.sin(w), x: 1, y: 0 }; };
+    this.om = mk(p.mark); this.os = mk(p.space);
+    this.ring = new Float64Array(this.W * 4); this.ri = 0; this.sm = new Float64Array(4);
+    this.peak = 1e-12; this.prev = 1; this.n = 0; this.st = 0; this.k = 0; this.next = 0; this.byte = 0; this.ones = 0;
+    this.bytes = []; this.ferr = 0; this.perr = 0; this.carrier = 0; this.lvl = 0; this.lvlAll = 0;
+  }
+  push(x) {
+    const W = this.W, ring = this.ring, sm = this.sm, om = this.om, os = this.os, inv = this.p.inv;
+    let ri = this.ri;
+    for (let i = 0; i < x.length; i++) {
+      const s = x[i], a = s < 0 ? -s : s; if (a > this.lvl) this.lvl = a;
+      let t = om.x * om.c - om.y * om.s; om.y = om.x * om.s + om.y * om.c; om.x = t;
+      t = os.x * os.c - os.y * os.s; os.y = os.x * os.s + os.y * os.c; os.x = t;
+      if ((this.n & 4095) === 0) { let r = 1 / Math.hypot(om.x, om.y); om.x *= r; om.y *= r; r = 1 / Math.hypot(os.x, os.y); os.x *= r; os.y *= r; }
+      const o = ri * 4, m0 = s * om.x, m1 = s * om.y, s0 = s * os.x, s1 = s * os.y;
+      sm[0] += m0 - ring[o]; sm[1] += m1 - ring[o + 1]; sm[2] += s0 - ring[o + 2]; sm[3] += s1 - ring[o + 3];
+      ring[o] = m0; ring[o + 1] = m1; ring[o + 2] = s0; ring[o + 3] = s1;
+      if (++ri === W) ri = 0;
+      const em = sm[0] * sm[0] + sm[1] * sm[1], es = sm[2] * sm[2] + sm[3] * sm[3], et = em + es;
+      this.peak = Math.max(this.peak * 0.999999, et);
+      let v = 1;                                                        // no carrier counts as idle (mark)
+      if (et > this.peak * 0.003) { v = (em - es) / et; if (inv) v = -v; this.carrier++; }
+      this.step(v);
+    }
+    this.ri = ri;
+  }
+  step(v) {
+    const p = this.p;
+    if (this.st === 0) {
+      if (this.prev >= 0 && v < 0) { this.st = 1; this.k = 0; this.next = this.n + 0.5 * this.T; this.byte = 0; this.ones = 0; }
+    } else if (this.n >= this.next) {
+      const bit = v >= 0 ? 1 : 0, nb = p.bits;
+      if (this.k === 0) { if (bit) this.st = 0; else this.k = 1; }                       // start bit must still be a space in its middle
+      else if (this.k <= nb) { if (bit) { this.byte |= 1 << (this.k - 1); this.ones++; } this.k++; }
+      else if (p.par && this.k === nb + 1) { if (bit !== (p.par === 1 ? this.ones & 1 : (this.ones & 1) ^ 1)) this.perr++; this.k++; }
+      else { if (!bit) this.ferr++; this.bytes.push(this.byte); this.st = 0; }          // stop bit (a framing error still delivers the byte)
+      this.next += this.T;
+    }
+    this.prev = v; this.n++;
+  }
+}
+function fskText(arr, code) {
+  if (code === "ita2") return ita2Decode(arr);
+  let s = "";
+  for (let i = 0; i < arr.length; i++) {
+    const c = arr[i];
+    if (c === 10 || c === 9) s += String.fromCharCode(c);
+    else if (c === 13) { if (arr[i + 1] !== 10) s += "\n"; }
+    else s += c > 31 && c < 127 ? String.fromCharCode(c) : ".";
+  }
+  return s;
+}
+function fskView(bytes, p, view) {
+  const MAX = view === "hex" ? 4096 : 20000, start = Math.max(0, bytes.length - MAX), part = bytes.slice(start), head = start ? "... (last " + MAX + " of " + bytes.length + " bytes)\n" : "";
+  if (view !== "hex") return head + fskText(part, p.code);
+  let s = head;
+  for (let i = 0; i < part.length; i += 16) {
+    const row = part.slice(i, i + 16);
+    s += (start + i).toString(16).padStart(6, "0") + "  " + Array.from(row, b => b.toString(16).padStart(2, "0")).join(" ").padEnd(47) + "  |" + Array.from(row, b => b > 31 && b < 127 ? String.fromCharCode(b) : ".").join("") + "|\n";
+  }
+  return s;
+}
+
+// ---- FSK ui
+// settings boxes (one in Receive, one in Send, always the same values)
+function fskSetHtml(px) {
+  const id = n => "f" + n + px;
+  const num = (n, cap, min, max, step, tip) => '<div class="field"><span class="cap" title="' + tip + '">' + cap + '</span><input id="' + id(n) + '" type="number" min="' + min + '" max="' + max + '" step="' + step + '"></div>';
+  const sel = (n, cap, o, tip) => '<div class="field"><span class="cap" title="' + tip + '">' + cap + '</span><select id="' + id(n) + '">' + o.map(x => '<option value="' + x[0] + '">' + x[1] + "</option>").join("") + "</select></div>";
+  return sel("preset", "Preset", Object.entries(FSK_PRESETS).map(([k, v]) => [k, v.label]).concat([["custom", "Custom"]]), "Picks all values below. Change a value and it becomes Custom.") +
+    num("mark", "Mark = 1 (Hz)", 20, 24000, 1, "Tone of a 1 bit. It is also the idle tone (the leader of a tape).") +
+    num("space", "Space = 0 (Hz)", 20, 24000, 1, "Tone of a 0 bit. The start bit is a space.") +
+    num("baud", "Baud", 1, 20000, 0.01, "Bits per second") +
+    sel("bits", "Data bits", [[5, "5"], [6, "6"], [7, "7"], [8, "8"]], "Bits per character, sent least significant bit first") +
+    sel("par", "Parity", [[0, "none"], [1, "even"], [2, "odd"]], "Parity bit after the data bits") +
+    sel("stop", "Stop bits", [[1, "1"], [1.5, "1.5"], [2, "2"]], "Idle time (mark) after every character") +
+    sel("code", "Text code", [["ascii", "ASCII"], ["ita2", "ITA2 (Baudot)"]], "How the characters are shown (decoder) or made from the text (encoder). ITA2 is the 5 bit teleprinter code of RTTY.") +
+    '<div class="field"><span class="cap">&nbsp;</span><label class="chk" title="Mark and space exchanged, for recordings where the tones are the other way round"><input type="checkbox" id="' + id("inv") + '"><span>Swap tones</span></label></div>';
+}
+function fskRead(px) {
+  const g = n => $("f" + n + px);
+  return { preset: g("preset").value, mark: clamp(parseFloat(g("mark").value) || 2400, 20, 24000), space: clamp(parseFloat(g("space").value) || 1200, 20, 24000), baud: clamp(parseFloat(g("baud").value) || 300, 1, 20000),
+    bits: parseInt(g("bits").value) || 8, par: parseInt(g("par").value) || 0, stop: parseFloat(g("stop").value) || 1, code: g("code").value, inv: g("inv").checked };
+}
+function fskWrite(px, p) {
+  const g = n => $("f" + n + px);
+  g("preset").value = FSK_PRESETS[p.preset] ? p.preset : "custom"; g("mark").value = p.mark; g("space").value = p.space; g("baud").value = p.baud;
+  g("bits").value = String(p.bits); g("par").value = String(p.par); g("stop").value = String(p.stop); g("code").value = p.code; g("inv").checked = !!p.inv;
+}
+function fskChanged(px, ev) {
+  const el = ev.target; let o;
+  if (el.id === "fpreset" + px && FSK_PRESETS[el.value]) o = Object.assign(fskRead(px), FSK_PRESETS[el.value], { preset: el.value });
+  else { o = fskRead(px); if (el.id !== "finv" + px) o.preset = "custom"; }
+  fskWrite("R", o); fskWrite("T", o); store.set("fsk", o);
+}
+for (const px of ["R", "T"]) { const box = $("fskSet" + px); box.innerHTML = fskSetHtml(px); box.addEventListener("change", e => fskChanged(px, e)); }
+{ const o = Object.assign({}, FSK_DEF, store.get("fsk", {})); fskWrite("R", o); fskWrite("T", o); }
+const fskTooHigh = (p, sr) => Math.max(p.mark, p.space) > sr * 0.45 ? "The tones (" + Math.max(p.mark, p.space) + " Hz) are too high for a sample rate of " + sr + " Hz." : "";
+const fTile = (k, v, s, c) => '<div class="tile"><div class="k">' + k + '</div><div class="v ' + (c || "") + '">' + v + '</div><div class="s">' + (s || "") + "</div></div>";
+
+// ---- decoder: live input and audio files
+let fskLast = { bytes: [], p: null, name: "fsk" }, fLive = null, fskWav = null;
+function fskShow(d, p, label, cls, live) {
+  fskLast.bytes = d.bytes; fskLast.p = p;
+  aSet("fStatus", label, cls);
+  $("fTiles").innerHTML = fTile("Bytes", d.bytes.length.toLocaleString(), "decoded") + fTile("Framing errors", d.ferr, "stop bit not found", d.ferr ? "bad" : "") + (p.par ? fTile("Parity errors", d.perr, "", d.perr ? "bad" : "") : "") +
+    fTile("Level", dbText(Math.max(d.lvlAll, d.lvl)), "peak", Math.max(d.lvlAll, d.lvl) > 0.98 ? "bad" : "") + fTile("Signal", d.n ? Math.round(d.carrier / d.n * 100) + " %" : "&ndash;", "of the time a tone was present");
+  $("fOut").textContent = fskView(d.bytes, p, $("fView").value);
+  if (!live) { $("fDl").disabled = $("fDlTxt").disabled = !d.bytes.length; }
+}
+$("fView").onchange = () => { if (fskLast.p) $("fOut").textContent = fskView(fskLast.bytes, fskLast.p, $("fView").value); };
+$("fFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const p = fskRead("R");
+  $("fDl").disabled = $("fDlTxt").disabled = true; $("fBarR").style.width = "0%"; aSet("fStatus", "Decoding audio ...");
+  try {
+    const ab = await f.arrayBuffer(), dv = new DataView(ab);
+    const rate = (ab.byteLength > 28 && dv.getUint32(0) === 0x52494646) ? clamp(dv.getUint32(24, true), 8000, 96000) : 48000;
+    const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: rate });
+    let buf; try { buf = await ctx.decodeAudioData(ab.slice(0)); } finally { await ctx.close(); }
+    const x = buf.getChannelData(0), sr = buf.sampleRate, bad = fskTooHigh(p, sr); if (bad) throw new Error(bad);
+    const d = new FskDemod(sr, p); fskLast.name = f.name.replace(/\.[^.]*$/, "") + "-fsk";
+    for (let i = 0; i < x.length; i += 1 << 16) {
+      d.push(x.subarray(i, i + (1 << 16))); d.lvlAll = Math.max(d.lvlAll, d.lvl); d.lvl = 0;
+      $("fBarR").style.width = (i / x.length * 100).toFixed(1) + "%"; aSet("fStatus", "Decoding ... " + Math.round(i / x.length * 100) + " %"); await tick();
+    }
+    $("fBarR").style.width = "100%";
+    if (!d.bytes.length) fskShow(d, p, "No data found (" + (x.length / sr).toFixed(1) + " s, level " + dbText(d.lvlAll) + "). Check the preset, the baud rate and Swap tones." + (d.lvlAll < 0.01 ? " The recording is almost silent." : ""), "bad");
+    else fskShow(d, p, "Done: " + d.bytes.length.toLocaleString() + " bytes from " + (x.length / sr).toFixed(1) + " s of audio, " + d.ferr + " framing error(s)" + (p.par ? ", " + d.perr + " parity error(s)" : "") + ".", d.ferr + d.perr > d.bytes.length * 0.02 ? "bad" : "ok");
+  } catch (err) { aSet("fStatus", "Could not decode: " + err.message, "bad"); }
+};
+amListInputs($("fLiveDev"));
+function fLiveStop() {
+  if (!fLive) return; const L = fLive; fLive = null;
+  clearInterval(L.timer); L.inp.close(); $("fLiveStart").disabled = false; $("fLiveStop").disabled = true; $("fLvl").style.width = "0%";
+  fskShow(L.dem, L.p, "Stopped: " + L.dem.bytes.length.toLocaleString() + " bytes.", "dim");
+  if (L.keep && L.keepN) { const pcm = new Float32Array(L.keepN); let o = 0; for (const c of L.keep) { pcm.set(c, o); o += c.length; } fskWav = amMakeWav(pcm, L.inp.rate); $("fWav").disabled = false; }
+}
+$("fLiveStart").onclick = async () => {
+  if (fLive) return; const p = fskRead("R");
+  $("fDl").disabled = $("fDlTxt").disabled = $("fWav").disabled = true; fskWav = null; aSet("fStatus", "Opening input ...");
+  const L = { p, keep: $("fLiveKeep").checked ? [] : null, keepN: 0, dem: null };
+  try {
+    L.inp = await amOpenInput($("fLiveSrc").value, $("fLiveDev").value, c => {
+      if (L.dem) L.dem.push(c);
+      if (L.keep && L.keepN < 48000 * 900) { L.keep.push(c); L.keepN += c.length; }
+    }, () => fLiveStop());
+  } catch (e) { aSet("fStatus", "Could not open the input: " + e.message, "bad"); return; }
+  const bad = fskTooHigh(p, L.inp.rate); if (bad) { L.inp.close(); aSet("fStatus", bad, "bad"); return; }
+  L.dem = new FskDemod(L.inp.rate, p); fLive = L; fskLast.name = "fsk-live"; amListInputs($("fLiveDev"));
+  $("fLiveStart").disabled = true; $("fLiveStop").disabled = false; let tk = 0;
+  L.timer = setInterval(() => {
+    const d = L.dem; d.lvlAll = Math.max(d.lvlAll, d.lvl); amDrawSpec($("fSpec"), L.inp.an, L.inp.rate, [p.mark, p.space]); $("fLvl").style.width = Math.min(100, d.lvl * 100).toFixed(0) + "%";
+    if ((tk++ & 3) === 0) fskShow(d, p, d.lvlAll < 0.01 ? "Listening ... the input is silent." : "Listening: " + d.bytes.length.toLocaleString() + " bytes so far.", "dim", true);
+    d.lvl = 0;
+  }, 60);
+};
+$("fLiveStop").onclick = fLiveStop;
+const fskBlob = () => new Blob([Uint8Array.from(fskLast.bytes)], { type: "application/octet-stream" });
+$("fDl").onclick = () => { if (fskLast.bytes.length) aSave(fskBlob(), fskLast.name + ".bin"); };
+$("fDlTxt").onclick = () => { if (fskLast.bytes.length) aSave(new Blob([fskText(fskLast.bytes, fskLast.p.code)], { type: "text/plain" }), fskLast.name + ".txt"); };
+$("fWav").onclick = () => { if (fskWav) aSave(fskWav, "fsk-recording.wav"); };
+
+// ---- encoder: file or text -> WAV
+let fskTxBlob = null, fskTxName = "fsk.wav", fskPlayUrl = null;
+$("fMake").onclick = async () => {
+  const p = fskRead("T"), text = $("fTxText").value, file = $("fTxFile").files[0], bar = x => { $("fBarT").style.width = x.toFixed(1) + "%"; };
+  if (!text && !file) { aSet("fTxStatus", "Choose a file or type some text first.", "bad"); return; }
+  const rate = parseInt($("fRate").value), amp = clamp((parseFloat($("fAmp").value) || 50) / 100, 0.05, 0.95), lead = clamp(parseFloat($("fLead").value), 0, 60) || 0, tail = clamp(parseFloat($("fTail").value), 0, 60) || 0;
+  const bad = fskTooHigh(p, rate); if (bad) { aSet("fTxStatus", bad + " Pick a higher sample rate.", "bad"); return; }
+  $("fMake").disabled = true; $("fTxDl").disabled = true; fskTxBlob = null; bar(0); $("fPlayer").pause();
+  try {
+    aSet("fTxStatus", "Modulating ..."); await tick();
+    const bytes = text ? new TextEncoder().encode(text) : new Uint8Array(await file.arrayBuffer()), sym = fskSymbols(bytes, p);
+    if (!sym.length) throw new Error("nothing to send (with the ITA2 code only letters, digits and basic punctuation are sent)");
+    const cut = p.code !== "ita2" && bytes.some(b => b >> p.bits);
+    const pcm = fskModulate(sym, p, rate, amp, lead, tail);
+    fskTxBlob = amMakeWav(pcm, rate); fskTxName = (file && !text ? file.name.replace(/\.[^.]*$/, "") : "fsk-text") + "-" + (FSK_PRESETS[p.preset] ? p.preset : "custom") + ".wav";
+    $("fTxDl").disabled = false; bar(100);
+    if (fskPlayUrl) URL.revokeObjectURL(fskPlayUrl); fskPlayUrl = URL.createObjectURL(fskTxBlob); $("fPlayer").src = fskPlayUrl; $("fPlayer").hidden = false;
+    let info = "Ready: " + (pcm.length / rate).toFixed(1) + " s of audio, " + sym.length.toLocaleString() + " characters, " + p.baud + " baud." + (cut ? " Warning: bytes above " + ((1 << p.bits) - 1) + " were cut to " + p.bits + " data bits." : "");
+    aSet("fTxStatus", info, cut ? "bad" : "ok");
+    if ($("fVerify").checked) {
+      aSet("fTxStatus", info + " Verifying ...", "ok"); await tick();
+      const d = new FskDemod(rate, p);
+      for (let i = 0; i < pcm.length; i += 1 << 16) { d.push(pcm.subarray(i, i + (1 << 16))); bar(i / pcm.length * 100); await tick(); }
+      let diff = Math.abs(d.bytes.length - sym.length); for (let i = 0; i < Math.min(sym.length, d.bytes.length); i++) if (d.bytes[i] !== sym[i]) diff++;
+      aSet("fTxStatus", info + (diff ? " Verify: " + diff + " difference(s) when decoded again!" : " Verified: decodes bit-exact."), diff ? "bad" : "ok"); bar(100);
+    }
+  } catch (e) { aSet("fTxStatus", "Could not create audio: " + e.message, "bad"); }
+  finally { $("fMake").disabled = false; }
+};
+$("fTxDl").onclick = () => { if (fskTxBlob) aSave(fskTxBlob, fskTxName); };
+
+// ---- the Decoder / Encoder switch in the Format box (Audio tabs only): BrAiNVC = A-Link, FSK = this part
+{
+  const BVC = ["a-live", "a-recv", "a-set", "a-make", "a-how"], FSKP = ["f-rx", "f-tx"], el = b => document.querySelector('[data-blk="' + b + '"]');
+  const cur = () => ["arx", "atx"].find(id => !$(id).hidden) || "";
+  window.codecSync = function (tab) {
+    if (tab === undefined) tab = cur();
+    const aud = tab === "arx" || tab === "atx", fsk = $("selCodec").value === "fsk";
+    $("fldCodec").hidden = !aud; $("capCodec").textContent = tab === "atx" ? "Encoder" : "Decoder";
+    document.body.classList.toggle("fsk", aud && fsk);
+    BVC.forEach(b => { const e = el(b); if (e) e.hidden = fsk; });
+    FSKP.forEach(b => { const e = el(b); if (e) e.hidden = !fsk; });
+  };
+  { const c = store.get("codec", "bvc"); $("selCodec").value = c === "fsk" ? "fsk" : "bvc"; }
+  $("selCodec").onchange = () => { store.set("codec", $("selCodec").value); window.codecSync(); };
+  window.codecSync();
+}
+
 // =========================================================== TEST LAB
 // Local loopback benchmarks. Test payloads are deterministic so runs are reproducible.
 const testResults = [];
@@ -4046,7 +4364,7 @@ $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("re
 // ===== collapsible boxes: every plain panel becomes a <details>; open / closed is remembered per box
 (function () {
   const T = { "rx-src": "Source", "rx-player": "Player", "rx-status": "Status", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "ft-play": "Player", "tx-video": "Video export", "a-make": "Create audio", "a-recv": "Receive audio",
-    "a-live": "Live input", "a-how": "How it works", "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
+    "a-live": "Live input", "f-rx": "FSK decoder", "f-tx": "FSK encoder", "a-how": "How it works", "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   document.querySelectorAll("div.panel[data-blk]").forEach(p => {
     const id = p.dataset.blk, d = document.createElement("details"), sm = document.createElement("summary");
     for (const a of Array.from(p.attributes)) d.setAttribute(a.name, a.value);
@@ -4065,7 +4383,7 @@ $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("re
 (function () {
   const NAMES = { fmt: "Format", "rx-src": "Source", "rx-stage": "Video", "rx-tools": "Tools", "rx-view": "Scanner view", "rx-stats": "Stats", "rx-bar": "Progress",
     "rx-player": "Player", "rx-status": "Status", "rx-tip": "Tips", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "ft-play": "Player", "tx-code": "Code", "tx-video": "Video export", "tx-tip": "Tip",
-    "a-make": "Create audio", "a-set": "A-Link settings", "a-recv": "Receive audio", "a-how": "How it works", "a-live": "Live input",
+    "a-make": "Create audio", "a-set": "A-Link settings", "f-rx": "FSK decoder", "f-tx": "FSK encoder", "a-recv": "Receive audio", "a-how": "How it works", "a-live": "Live input",
     "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   try { localStorage.removeItem("bvc_layout"); } catch (e) {}          // old format (offsets), no longer valid
   let st = store.get("layout2", null);
