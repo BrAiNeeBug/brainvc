@@ -386,6 +386,8 @@ body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrA
       <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="fLiveKeep"><span>Keep recording (WAV)</span></label></div>
       <div class="field"><span class="cap">&nbsp;</span><div class="btnrow"><button id="fLiveStart" class="primary">Start listening</button><button id="fLiveStop" disabled>Stop</button></div></div>
       <div class="field grow"><span class="cap">or an audio file (WAV is best, MP3 smears the tones)</span><input id="fFile" type="file" accept="audio/*,.wav,.mp3,.webm,.ogg,.opus"></div>
+      <div class="field"><span class="cap" title="Stereo tapes often have the data on one track and speech on the other. Auto picks the channel that sounds like two clean tones.">Channel (file)</span><select id="fChan"><option value="auto">Auto</option><option value="0">Left</option><option value="1">Right</option><option value="mix">Mix</option></select></div>
+      <div class="field"><span class="cap" title="Auto tries tape speeds from -14 % to +14 % and takes the one that decodes best. Off uses the exact tones and baud rate.">Tape speed (file)</span><select id="fSpeed"><option value="auto">Auto</option><option value="1">Off</option></select></div>
     </div>
     <div class="bar" style="margin:12px 0 6px"><i id="fLvl" style="background:var(--acc)"></i></div>
     <canvas id="fSpec" width="900" height="90" style="width:100%;height:90px;display:block;border:1px solid var(--line);border-radius:8px"></canvas>
@@ -395,7 +397,7 @@ body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrA
     <div class="panel-row" style="margin:6px 0"><div class="field"><span class="cap">Show as</span><select id="fView"><option value="text">Text</option><option value="hex">Hex</option></select></div></div>
     <pre id="fOut" style="margin:0 0 10px;padding:8px 10px;background:#05060a;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;min-height:60px;max-height:320px;overflow:auto;color:var(--txt);white-space:pre-wrap"></pre>
     <div class="btnrow"><button id="fDl" class="primary" disabled>Download bytes (.bin)</button><button id="fDlTxt" disabled>Download text (.txt)</button><button id="fWav" disabled>Save recording (WAV)</button></div>
-    <div class="hint">Mark is the idle tone (the leader of a tape). If you only get junk: try <b>Swap tones</b>, the other baud rate or another preset. The .bin file is the raw character stream; the file format of the old computer (BASIC program, header, checksum) sits inside it. Echo cancellation and noise suppression are off for the input. The FSK decoder is independent of A-Link and needs no preamble.</div>
+    <div class="hint">Mark is the idle tone (the leader of a tape). Old tapes: <b>Channel</b> and <b>Tape speed</b> (Auto) find the data track and a wrong or wobbling tape speed in a file, <b>Tape wobble</b> does the same live; the file is decoded again whenever you change a setting. If you only get junk: try <b>Swap tones</b>, the other baud rate or another preset. The .bin file is the raw character stream; the file format of the old computer (BASIC program, header, checksum) sits inside it. Echo cancellation and noise suppression are off for the input. The FSK decoder is independent of A-Link and needs no preamble.</div>
   </div>
 </section>
 
@@ -3629,17 +3631,17 @@ $("aLiveWav").onclick = () => { if (aLiveWav) aSave(aLiveWav, "brainvc-recording
 // =========================================================== FSK DECODER / ENCODER (Audio tabs, switch "FSK" in the Format box)
 // ---- FSK core (no DOM): old-school async serial data as audio. Independent of A-Link.
 const FSK_PRESETS = {
-  kcs300:  { label: "Kansas City 300 baud (8N2)", mark: 2400, space: 1200, baud: 300, bits: 8, par: 0, stop: 2, code: "ascii" },
-  kcs1200: { label: "BBC Micro / Acorn 1200 baud (8N1)", mark: 2400, space: 1200, baud: 1200, bits: 8, par: 0, stop: 1, code: "ascii" },
-  atari:   { label: "Atari 400/800 cassette 600 baud (8N1)", mark: 5327, space: 3995, baud: 600, bits: 8, par: 0, stop: 1, code: "ascii" },
-  b103o:   { label: "Bell 103 originate 300 baud (8N1)", mark: 1270, space: 1070, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii" },
-  b103a:   { label: "Bell 103 answer 300 baud (8N1)", mark: 2225, space: 2025, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii" },
-  v21l:    { label: "V.21 low channel 300 baud (8N1)", mark: 980, space: 1180, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii" },
-  v21h:    { label: "V.21 high channel 300 baud (8N1)", mark: 1650, space: 1850, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii" },
-  b202:    { label: "Bell 202 1200 baud (8N1)", mark: 1200, space: 2200, baud: 1200, bits: 8, par: 0, stop: 1, code: "ascii" },
-  rtty:    { label: "RTTY 45.45 baud, 170 Hz shift (ITA2)", mark: 2125, space: 2295, baud: 45.45, bits: 5, par: 0, stop: 1.5, code: "ita2" }
+  kcs300:  { label: "Kansas City 300 baud (8N2)", mark: 2400, space: 1200, baud: 300, bits: 8, par: 0, stop: 2, code: "ascii", tol: true },
+  kcs1200: { label: "BBC Micro / Acorn 1200 baud (8N1)", mark: 2400, space: 1200, baud: 1200, bits: 8, par: 0, stop: 1, code: "ascii", tol: true },
+  atari:   { label: "Atari 400/800 cassette 600 baud (8N1)", mark: 5327, space: 3995, baud: 600, bits: 8, par: 0, stop: 1, code: "ascii", tol: true },
+  b103o:   { label: "Bell 103 originate 300 baud (8N1)", mark: 1270, space: 1070, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii", tol: false },
+  b103a:   { label: "Bell 103 answer 300 baud (8N1)", mark: 2225, space: 2025, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii", tol: false },
+  v21l:    { label: "V.21 low channel 300 baud (8N1)", mark: 980, space: 1180, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii", tol: false },
+  v21h:    { label: "V.21 high channel 300 baud (8N1)", mark: 1650, space: 1850, baud: 300, bits: 8, par: 0, stop: 1, code: "ascii", tol: false },
+  b202:    { label: "Bell 202 1200 baud (8N1)", mark: 1200, space: 2200, baud: 1200, bits: 8, par: 0, stop: 1, code: "ascii", tol: false },
+  rtty:    { label: "RTTY 45.45 baud, 170 Hz shift (ITA2)", mark: 2125, space: 2295, baud: 45.45, bits: 5, par: 0, stop: 1.5, code: "ita2", tol: false }
 };
-const FSK_DEF = Object.assign({ preset: "kcs300", inv: false }, FSK_PRESETS.kcs300);
+const FSK_DEF = Object.assign({ preset: "kcs300", inv: false, invd: false, tol: true }, FSK_PRESETS.kcs300);
 // ITA2 / Baudot (US teleprinter figures): code 27 = figures shift, 31 = letters shift
 const ITA2_LTR = ["\0", "E", "\n", "A", " ", "S", "I", "U", "\r", "D", "R", "J", "N", "F", "C", "K", "T", "Z", "L", "W", "H", "Y", "P", "Q", "O", "B", "G", "^", "M", "X", "V", "^"];
 const ITA2_FIG = ["\0", "3", "\n", "-", " ", "'", "8", "7", "\r", "$", "4", "\x07", ",", "!", ":", "(", "5", "\"", ")", "2", "#", "6", "0", "1", "9", "?", "&", "^", ".", "/", ";", "^"];
@@ -3682,57 +3684,108 @@ function fskModulate(sym, p, sr, amp, lead, tail) {
   put(1, lead * p.baud);
   for (const s of sym) {
     put(0, 1); let ones = 0;
-    for (let i = 0; i < p.bits; i++) { const b = (s >> i) & 1; ones += b; put(b, 1); }
+    for (let i = 0; i < p.bits; i++) { const b = ((s >> i) & 1) ^ (p.invd ? 1 : 0); ones += b; put(b, 1); }
     if (p.par) put(p.par === 1 ? ones & 1 : (ones & 1) ^ 1, 1);
     put(1, p.stop);
   }
   put(1, tail * p.baud);
   return pcm.subarray(0, pos);
 }
-// streaming demodulator: both tones are correlated over one bit time (I/Q), the louder one wins; a falling edge starts a character, the bits are read in the middle
+// streaming demodulator: both tones are correlated over one bit time (I/Q), the louder one wins; a falling edge starts a character, the bits are read in the middle.
+// p.tol (tape wobble): every tone is looked for at -7 %, 0 and +7 %, and the bit time is followed from character to character (tape speed, wow and flutter).
 class FskDemod {
   constructor(sr, p) {
     this.sr = sr; this.p = p; this.T = sr / p.baud; this.W = Math.max(4, Math.round(this.T));
-    const mk = f => { const w = 2 * Math.PI * f / sr; return { c: Math.cos(w), s: Math.sin(w), x: 1, y: 0 }; };
-    this.om = mk(p.mark); this.os = mk(p.space);
-    this.ring = new Float64Array(this.W * 4); this.ri = 0; this.sm = new Float64Array(4);
-    this.peak = 1e-12; this.prev = 1; this.n = 0; this.st = 0; this.k = 0; this.next = 0; this.byte = 0; this.ones = 0;
-    this.bytes = []; this.ferr = 0; this.perr = 0; this.carrier = 0; this.lvl = 0; this.lvlAll = 0;
+    const offs = p.tol ? [-0.07, 0, 0.07] : [0];
+    this.ph = [];
+    for (const [tone, f0] of [[0, p.mark], [1, p.space]]) for (const o of offs) {
+      const w = 2 * Math.PI * f0 * (1 + o) / sr;
+      this.ph.push({ tone, c: Math.cos(w), s: Math.sin(w), x: 1, y: 0, ra: new Float64Array(this.W), rb: new Float64Array(this.W), sa: 0, sb: 0 });
+    }
+    this.ri = 0; this.dc = 0; this.dec = Math.pow(0.5, 1 / (3 * sr));          // the reference level for "is a tone there" fades with a half-life of 3 s
+    this.adapt = (p.adapt !== undefined ? p.adapt : !!p.tol) && this.T >= 24;      // below about 24 samples per bit the timing is too coarse to follow
+    this.ag = p.ag || 0.7; this.gate = p.gate || 0.3; this.lim = p.lim || 0.05; this.clean = p.clean !== false; this.tgw = p.tgw || 0.6;
+    this.H = Math.max(2, Math.round(this.T / 3) + 1); this.vh = new Float32Array(this.H);          // v from about a third of a bit ago: an edge only counts when the level before it was clean
+    this.Tg = this.T; this.Tl = this.T;                                          // Tg: bit time followed over the characters, Tl: bit time inside the current character
+    this.peak = 1e-12; this.prev = 1; this.n = 0; this.st = 0; this.k = 0; this.e0 = 0; this.byte = 0; this.ones = 0;
+    this.bytes = []; this.ferr = 0; this.perr = 0; this.carrier = 0; this.lvl = 0; this.lvlAll = 0; this.sEt = 0; this.sX2 = 1e-20;
   }
+  tonality() { return (this.sEt / Math.max(1, this.n)) / ((this.sX2 / Math.max(1, this.n)) * this.W * this.W / 2); }   // about 1 for a clean tone pair, near 0 for speech or noise
   push(x) {
-    const W = this.W, ring = this.ring, sm = this.sm, om = this.om, os = this.os, inv = this.p.inv;
+    const W = this.W, ph = this.ph, np = ph.length, inv = this.p.inv;
     let ri = this.ri;
     for (let i = 0; i < x.length; i++) {
-      const s = x[i], a = s < 0 ? -s : s; if (a > this.lvl) this.lvl = a;
-      let t = om.x * om.c - om.y * om.s; om.y = om.x * om.s + om.y * om.c; om.x = t;
-      t = os.x * os.c - os.y * os.s; os.y = os.x * os.s + os.y * os.c; os.x = t;
-      if ((this.n & 4095) === 0) { let r = 1 / Math.hypot(om.x, om.y); om.x *= r; om.y *= r; r = 1 / Math.hypot(os.x, os.y); os.x *= r; os.y *= r; }
-      const o = ri * 4, m0 = s * om.x, m1 = s * om.y, s0 = s * os.x, s1 = s * os.y;
-      sm[0] += m0 - ring[o]; sm[1] += m1 - ring[o + 1]; sm[2] += s0 - ring[o + 2]; sm[3] += s1 - ring[o + 3];
-      ring[o] = m0; ring[o + 1] = m1; ring[o + 2] = s0; ring[o + 3] = s1;
+      this.dc += (x[i] - this.dc) * 0.002;                                       // remove DC / rumble
+      const s = x[i] - this.dc, a = s < 0 ? -s : s; if (a > this.lvl) this.lvl = a;
+      const norm = (this.n & 4095) === 0;
+      let em = 0, es = 0;
+      for (let j = 0; j < np; j++) {
+        const q = ph[j];
+        const t = q.x * q.c - q.y * q.s; q.y = q.x * q.s + q.y * q.c; q.x = t;
+        if (norm) { const r = 1 / Math.hypot(q.x, q.y); q.x *= r; q.y *= r; }
+        const a0 = s * q.x, a1 = s * q.y;
+        q.sa += a0 - q.ra[ri]; q.sb += a1 - q.rb[ri]; q.ra[ri] = a0; q.rb[ri] = a1;
+        const e = q.sa * q.sa + q.sb * q.sb;
+        if (q.tone) { if (e > es) es = e; } else if (e > em) em = e;
+      }
       if (++ri === W) ri = 0;
-      const em = sm[0] * sm[0] + sm[1] * sm[1], es = sm[2] * sm[2] + sm[3] * sm[3], et = em + es;
-      this.peak = Math.max(this.peak * 0.999999, et);
-      let v = 1;                                                        // no carrier counts as idle (mark)
+      const et = em + es; this.sEt += et; this.sX2 += s * s;
+      this.peak = Math.max(this.peak * this.dec, et);
+      let v = 1;                                                                  // no carrier counts as idle (mark)
       if (et > this.peak * 0.003) { v = (em - es) / et; if (inv) v = -v; this.carrier++; }
       this.step(v);
     }
     this.ri = ri;
   }
   step(v) {
-    const p = this.p;
+    const p = this.p, T = this.T, old = this.vh[this.n % this.H];
+    this.vh[this.n % this.H] = v;
     if (this.st === 0) {
-      if (this.prev >= 0 && v < 0) { this.st = 1; this.k = 0; this.next = this.n + 0.5 * this.T; this.byte = 0; this.ones = 0; }
-    } else if (this.n >= this.next) {
-      const bit = v >= 0 ? 1 : 0, nb = p.bits;
-      if (this.k === 0) { if (bit) this.st = 0; else this.k = 1; }                       // start bit must still be a space in its middle
-      else if (this.k <= nb) { if (bit) { this.byte |= 1 << (this.k - 1); this.ones++; } this.k++; }
-      else if (p.par && this.k === nb + 1) { if (bit !== (p.par === 1 ? this.ones & 1 : (this.ones & 1) ^ 1)) this.perr++; this.k++; }
-      else { if (!bit) this.ferr++; this.bytes.push(this.byte); this.st = 0; }          // stop bit (a framing error still delivers the byte)
-      this.next += this.T;
+      if (this.prev >= 0 && v < 0) { this.st = 1; this.k = 0; this.e0 = this.n; this.Tl = this.Tg; this.byte = 0; this.ones = 0; }
+    } else {
+      if (this.adapt && this.k >= 1 && this.prev >= 0 && v < 0 && (!this.clean || old > 0.4)) {                                // falling edges inside the character (same kind as the start edge, so equally delayed) measure the real bit time (tape speed, wow)
+        const d = this.n - this.e0, m = Math.round(d / this.Tl), err = d - m * this.Tl;
+        if (m >= 1 && err < this.gate * this.Tl && err > -this.gate * this.Tl) this.Tl = Math.min(this.Tg * (1 + this.lim), Math.max(this.Tg * (1 - this.lim), this.Tl + this.ag * err / m));
+      }
+      if (this.n >= this.e0 + (this.k + 0.5) * this.Tl) {
+        const bit = v >= 0 ? 1 : 0, nb = p.bits;
+        if (this.k === 0) { if (bit) this.st = 0; else this.k = 1; }                       // start bit must still be a space in its middle
+        else if (this.k <= nb) { if (bit) { this.byte |= 1 << (this.k - 1); this.ones++; } this.k++; }
+        else if (p.par && this.k === nb + 1) { if (bit !== (p.par === 1 ? this.ones & 1 : (this.ones & 1) ^ 1)) this.perr++; this.k++; }
+        else {
+          if (!bit) this.ferr++; else this.Tg = Math.min(1.15 * T, Math.max(0.85 * T, (1 - this.tgw) * this.Tg + this.tgw * this.Tl));
+          this.bytes.push(p.invd ? ~this.byte & ((1 << nb) - 1) : this.byte); this.st = 0;                                         // stop bit (a framing error still delivers the byte)
+        }
+      }
     }
     this.prev = v; this.n++;
   }
+}
+// finds the data channel (left / right / mix) and the tape speed by decoding a stretch of the file with each candidate; returns { ch, f, score }
+async function fskAutoScan(cands, sr, p, opt, tickFn) {
+  const len = cands[0].length, win = Math.min(len, Math.round(40 * sr)), start = Math.min(len - win, Math.round(len * 0.25));
+  const mk = (q, f) => new FskDemod(sr, Object.assign({}, q, { mark: q.mark * f, space: q.space * f, baud: q.baud * f }));
+  const score = (x, f, q) => { const d = mk(q, f); d.push(x.subarray(start, start + win)); return d.bytes.length - 8 * d.ferr - 4 * d.perr; };
+  let ch = opt.ch;
+  if (ch < 0) {                                                  // the data channel is the one that sounds like two clean tones (the other one is speech or music)
+    let best = -1; ch = 0;
+    for (let i = 0; i < cands.length; i++) { const d = mk(Object.assign({}, p, { tol: true, adapt: false }), 1); d.push(cands[i].subarray(start, start + win)); const t = d.tonality(); if (t > best) { best = t; ch = i; } if (tickFn) await tickFn(); }
+  }
+  let f = 1, tol = !!p.tol, best = score(cands[ch], 1, p);
+  if (opt.speed) {
+    for (const g of [0.86, 0.90, 0.93, 0.96, 0.98, 1.02, 1.04, 1.07, 1.10, 1.14]) { const sc = score(cands[ch], g, p); if (sc > best * 1.03 + 2) { best = sc; f = g; } if (tickFn) await tickFn(); }
+    const q = Object.assign({}, p, { tol: !tol }), sc = score(cands[ch], f, q);                      // tape wobble on / off: take the better one
+    if (sc > best * 1.03 + 2) { best = sc; tol = !tol; }
+  }
+  return { ch, f, tol, score: best };
+}
+// text that only shows up when all data bits are flipped: returns a hint for the status line
+function fskInvHint(bytes, p) {
+  if (p.invd || p.bits !== 8 || p.code === "ita2" || bytes.length < 64) return "";
+  const n = Math.min(bytes.length, 20000), ok = b => b === 9 || b === 10 || b === 13 || (b > 31 && b < 127);
+  let a = 0, b2 = 0;
+  for (let i = 0; i < n; i++) { if (ok(bytes[i])) a++; if (ok(~bytes[i] & 255)) b2++; }
+  return b2 / n > 0.6 && a / n < 0.25 ? " The data looks like text with inverted bits: switch on 'Invert data bits'." : "";
 }
 function fskText(arr, code) {
   if (code === "ita2") return ita2Decode(arr);
@@ -3770,22 +3823,24 @@ function fskSetHtml(px) {
     sel("par", "Parity", [[0, "none"], [1, "even"], [2, "odd"]], "Parity bit after the data bits") +
     sel("stop", "Stop bits", [[1, "1"], [1.5, "1.5"], [2, "2"]], "Idle time (mark) after every character") +
     sel("code", "Text code", [["ascii", "ASCII"], ["ita2", "ITA2 (Baudot)"]], "How the characters are shown (decoder) or made from the text (encoder). ITA2 is the 5 bit teleprinter code of RTTY.") +
-    '<div class="field"><span class="cap">&nbsp;</span><label class="chk" title="Mark and space exchanged, for recordings where the tones are the other way round"><input type="checkbox" id="' + id("inv") + '"><span>Swap tones</span></label></div>';
+    '<div class="field"><span class="cap">&nbsp;</span><label class="chk" title="Mark and space exchanged, for recordings where the tones are the other way round"><input type="checkbox" id="' + id("inv") + '"><span>Swap tones</span></label></div>' +
+    '<div class="field"><span class="cap">&nbsp;</span><label class="chk" title="Every data bit is flipped (a byte 0x20 is sent as 0xDF). The line itself and the start and stop bits stay as they are. Some tapes and terminals send their text like this."><input type="checkbox" id="' + id("invd") + '"><span>Invert data bits</span></label></div>' +
+    '<div class="field"><span class="cap">&nbsp;</span><label class="chk" title="For old tapes: follows a wrong or wobbling tape speed (wow and flutter) by looking for the tones in a range of 7 % and by following the bit time from character to character. Switch it off for clean signals with a lot of noise."><input type="checkbox" id="' + id("tol") + '"><span>Tape wobble</span></label></div>';
 }
 function fskRead(px) {
   const g = n => $("f" + n + px);
   return { preset: g("preset").value, mark: clamp(parseFloat(g("mark").value) || 2400, 20, 24000), space: clamp(parseFloat(g("space").value) || 1200, 20, 24000), baud: clamp(parseFloat(g("baud").value) || 300, 1, 20000),
-    bits: parseInt(g("bits").value) || 8, par: parseInt(g("par").value) || 0, stop: parseFloat(g("stop").value) || 1, code: g("code").value, inv: g("inv").checked };
+    bits: parseInt(g("bits").value) || 8, par: parseInt(g("par").value) || 0, stop: parseFloat(g("stop").value) || 1, code: g("code").value, inv: g("inv").checked, invd: g("invd").checked, tol: g("tol").checked };
 }
 function fskWrite(px, p) {
   const g = n => $("f" + n + px);
   g("preset").value = FSK_PRESETS[p.preset] ? p.preset : "custom"; g("mark").value = p.mark; g("space").value = p.space; g("baud").value = p.baud;
-  g("bits").value = String(p.bits); g("par").value = String(p.par); g("stop").value = String(p.stop); g("code").value = p.code; g("inv").checked = !!p.inv;
+  g("bits").value = String(p.bits); g("par").value = String(p.par); g("stop").value = String(p.stop); g("code").value = p.code; g("inv").checked = !!p.inv; g("invd").checked = !!p.invd; g("tol").checked = !!p.tol;
 }
 function fskChanged(px, ev) {
   const el = ev.target; let o;
   if (el.id === "fpreset" + px && FSK_PRESETS[el.value]) o = Object.assign(fskRead(px), FSK_PRESETS[el.value], { preset: el.value });
-  else { o = fskRead(px); if (el.id !== "finv" + px) o.preset = "custom"; }
+  else { o = fskRead(px); if (el.id !== "finv" + px && el.id !== "finvd" + px && el.id !== "ftol" + px) o.preset = "custom"; }
   fskWrite("R", o); fskWrite("T", o); store.set("fsk", o);
 }
 for (const px of ["R", "T"]) { const box = $("fskSet" + px); box.innerHTML = fskSetHtml(px); box.addEventListener("change", e => fskChanged(px, e)); }
@@ -3804,25 +3859,53 @@ function fskShow(d, p, label, cls, live) {
   if (!live) { $("fDl").disabled = $("fDlTxt").disabled = !d.bytes.length; }
 }
 $("fView").onchange = () => { if (fskLast.p) $("fOut").textContent = fskView(fskLast.bytes, fskLast.p, $("fView").value); };
+let fskFile = null, fskRunId = 0;
 $("fFile").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return; const p = fskRead("R");
-  $("fDl").disabled = $("fDlTxt").disabled = true; $("fBarR").style.width = "0%"; aSet("fStatus", "Decoding audio ...");
+  const f = e.target.files[0]; if (!f) return;
+  $("fDl").disabled = $("fDlTxt").disabled = true; $("fBarR").style.width = "0%"; aSet("fStatus", "Reading audio ...");
   try {
     const ab = await f.arrayBuffer(), dv = new DataView(ab);
     const rate = (ab.byteLength > 28 && dv.getUint32(0) === 0x52494646) ? clamp(dv.getUint32(24, true), 8000, 96000) : 48000;
     const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: rate });
     let buf; try { buf = await ctx.decodeAudioData(ab.slice(0)); } finally { await ctx.close(); }
-    const x = buf.getChannelData(0), sr = buf.sampleRate, bad = fskTooHigh(p, sr); if (bad) throw new Error(bad);
-    const d = new FskDemod(sr, p); fskLast.name = f.name.replace(/\.[^.]*$/, "") + "-fsk";
+    const chans = []; for (let i = 0; i < Math.min(2, buf.numberOfChannels); i++) chans.push(buf.getChannelData(i));
+    fskFile = { name: f.name.replace(/\.[^.]*$/, "") + "-fsk", chans, sr: buf.sampleRate, mix: null };
+  } catch (err) { fskFile = null; aSet("fStatus", "Could not decode: " + err.message, "bad"); return; }
+  fskRunFile();
+};
+// decodes the loaded file with the current settings; runs again when a setting, the channel or the speed changes
+async function fskRunFile() {
+  const F = fskFile; if (!F) return;
+  const my = ++fskRunId, p0 = fskRead("R"), sr = F.sr, tooHigh = fskTooHigh(p0, sr);
+  $("fDl").disabled = $("fDlTxt").disabled = true; $("fBarR").style.width = "0%";
+  if (tooHigh) { aSet("fStatus", tooHigh, "bad"); return; }
+  try {
+    const cands = F.chans.slice();
+    if (cands.length > 1) { if (!F.mix) { const m = new Float32Array(cands[0].length); for (let i = 0; i < m.length; i++) m[i] = (cands[0][i] + cands[1][i]) / 2; F.mix = m; } cands.push(F.mix); }
+    const cm = $("fChan").value, spd = $("fSpeed").value, names = ["left", "right", "mix"];
+    let ch = cm === "auto" ? -1 : cm === "mix" ? cands.length - 1 : Math.min(+cm, cands.length - 1), f = 1, p = p0;
+    if (cands.length === 1 && ch < 0) ch = 0;
+    if (ch < 0 || spd === "auto") {
+      aSet("fStatus", "Looking for the data channel and the tape speed ..."); await tick();
+      const r = await fskAutoScan(cands, sr, p0, { ch, speed: spd === "auto" }, tick);
+      if (my !== fskRunId) return;
+      ch = r.ch; f = r.f; p = Object.assign({}, p0, { tol: r.tol });
+    }
+    const q = Object.assign({}, p, { mark: p.mark * f, space: p.space * f, baud: p.baud * f }), x = cands[ch], d = new FskDemod(sr, q);
+    const note = " [" + (cands.length > 1 ? names[ch] + " channel" : "mono") + (f !== 1 ? ", tape speed " + ((f - 1) * 100 > 0 ? "+" : "") + ((f - 1) * 100).toFixed(0) + " %" : "") + (p.tol ? ", tape wobble on" : "") + "]";
+    fskLast.name = F.name;
     for (let i = 0; i < x.length; i += 1 << 16) {
+      if (my !== fskRunId) return;
       d.push(x.subarray(i, i + (1 << 16))); d.lvlAll = Math.max(d.lvlAll, d.lvl); d.lvl = 0;
       $("fBarR").style.width = (i / x.length * 100).toFixed(1) + "%"; aSet("fStatus", "Decoding ... " + Math.round(i / x.length * 100) + " %"); await tick();
     }
     $("fBarR").style.width = "100%";
-    if (!d.bytes.length) fskShow(d, p, "No data found (" + (x.length / sr).toFixed(1) + " s, level " + dbText(d.lvlAll) + "). Check the preset, the baud rate and Swap tones." + (d.lvlAll < 0.01 ? " The recording is almost silent." : ""), "bad");
-    else fskShow(d, p, "Done: " + d.bytes.length.toLocaleString() + " bytes from " + (x.length / sr).toFixed(1) + " s of audio, " + d.ferr + " framing error(s)" + (p.par ? ", " + d.perr + " parity error(s)" : "") + ".", d.ferr + d.perr > d.bytes.length * 0.02 ? "bad" : "ok");
+    if (!d.bytes.length) fskShow(d, p, "No data found (" + (x.length / sr).toFixed(1) + " s, level " + dbText(d.lvlAll) + ")" + note + ". Check the preset, the baud rate and Swap tones." + (d.lvlAll < 0.01 ? " The channel is almost silent, try the other one." : ""), "bad");
+    else fskShow(d, p, "Done: " + d.bytes.length.toLocaleString() + " bytes from " + (x.length / sr).toFixed(1) + " s of audio, " + d.ferr + " framing error(s)" + (p.par ? ", " + d.perr + " parity error(s)" : "") + note + "." + fskInvHint(d.bytes, p), d.ferr + d.perr > d.bytes.length * 0.02 ? "bad" : "ok");
   } catch (err) { aSet("fStatus", "Could not decode: " + err.message, "bad"); }
-};
+}
+$("fChan").onchange = $("fSpeed").onchange = () => { if (fskFile) fskRunFile(); };
+$("fskSetR").addEventListener("change", () => { if (fskFile) fskRunFile(); });
 amListInputs($("fLiveDev"));
 function fLiveStop() {
   if (!fLive) return; const L = fLive; fLive = null;
