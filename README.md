@@ -102,11 +102,21 @@ A-Link uses the same frames, CRC16 and Reed-Solomon recovery as the optical link
 
 ## 📼 FSK decoder / encoder (old tapes, modems, RTTY)
 
-On the two Audio tabs the Format box has a **Decoder** (Receive) / **Encoder** (Send) switch: **BrAiNVC** is the A-Link above, **FSK** is a plain serial-data modem that is independent of A-Link (no preamble, no frames, no Reed-Solomon). In FSK mode the BrAiNVC-only fields (Profile, Grid, K, M, RX/TX, CBF-Crypt) are hidden. *Pulse* (C64, ZX Spectrum tapes) is planned.
+On the two Audio tabs the Format box has a **Decoder** (Receive) / **Encoder** (Send) switch: **BrAiNVC** is the A-Link above, **FSK** is a plain serial-data modem that is independent of A-Link (no preamble, no frames, no Reed-Solomon). In FSK mode the BrAiNVC-only fields (Profile, Grid, K, M, RX/TX, CBF-Crypt) are hidden. *Pulse* is the C64 tape, see the next section.
 
 - **Presets:** Kansas City 300 baud, BBC Micro / Acorn 1200 baud, Atari 400/800 cassette, Bell 103 (originate / answer), V.21 (low / high channel), Bell 202, RTTY 45.45 baud (ITA2 / Baudot). Or set mark and space tones, baud, data bits, parity and stop bits yourself; *Swap tones* helps with recordings that are the other way round, *Invert data bits* with text that only becomes readable when every data bit is flipped (the status line points it out).
 - **Decoder:** microphone / line in, screen or tab audio, or an audio file (WAV is best, MP3 smears the tones). The result is shown as text, hex or **Screen**, with a download of the raw bytes (`.bin`) or the text. *Screen* is for tapes that send whole text screens (Dorsett / Atari courseware): a 4 byte header starts a new page, bytes from `0xA0` up are inverse video (shown as `⟦heading⟧`, picture fill as blocks), long runs of zero bytes are waiting time for the voice track (shown as `⏸ 4.7 s`). The tape format of the old computer (BASIC program, header, checksum) sits inside the byte stream. For stereo tapes (data on one track, speech on the other) **Channel: Auto** picks the track that sounds like two clean tones, and **Tape speed: Auto** finds a wrong tape speed (up to about 14 %) by trying a range of speeds. **Tape wobble** (on for the tape presets) follows wow and flutter by tracking the bit time from character to character. A loaded file is decoded again whenever a setting changes. A file with **several tape sides** or long pauses is split into **parts**: stretches of hiss or the tape flip between the sides decode to junk and are left out, the *Part* box shows one part or all of them, *Split at pauses* sets how long a pause has to be, and *All parts as ZIP* saves every part as `.bin` and `.txt`.
 - **Encoder:** a file or typed text becomes a WAV with lead-in tone, optionally verified by decoding it again. Decoder and encoder share their settings, so a preset can be tested without a real tape.
+
+## 🕹️ C64 tape (Pulse)
+
+The **Pulse** entry of the Decoder / Encoder switch (Audio tabs) reads and writes **Commodore 64 tapes** (Datasette, the KERNAL format of `LOAD` and `SAVE`). It is independent of A-Link and of FSK.
+
+- **Decoder:** a recording of the tape (WAV is best, stereo files are tried on both channels), live input from a Datasette or cassette player into line in, or a **.tap** file. The result is a list of the programs with name, type (BASIC or machine code), address range, size and checksum state, each with **Download .prg**; sequential text files come out as **.seq**. *All programs as ZIP* saves everything, *Download whole tape as .tap* gives the pulse recording corrected for the tape speed (for emulators such as VICE and tape hardware).
+- **Robust:** the length of the short pulse is followed through the whole tape (tape speed and wow do not matter), both edge directions are measured and the better one is used (recordings with the other polarity), and every block is recorded twice on a tape: a damaged byte is taken from the second copy, a parity error tells which one.
+- **Encoder:** a `.prg` (or any file plus a load address) becomes a **WAV** and a **.tap**: leader, header block and data block, each twice, with checksums, PAL or NTSC timing, a long (real) or short leader and an *Invert signal* switch for adapters that invert. *Verify* decodes the audio again and compares the program.
+- **Not read:** tapes with a turbo loader (most commercial games) use their own pulse formats.
+- **Not tested on a real C64 yet.** The format follows the documentation, the decoder and the encoder agree with each other and with the pulse lengths and block layout described there. `hello-c64.prg`, `.tap` and `.wav` are a small test program (`10 PRINT "HELLO FROM BRAINVC"`, `20 GOTO 10`). If the C64 does not find the program from the WAV, try *Invert signal* and a lower level.
 
 ## 🎬 Player (live and standalone)
 
@@ -210,7 +220,7 @@ Press the **🪛** button in the header, then drag a box to move it or drag its 
 
 | Part | Purpose |
 |---|---|
-| `brainvc.html` | Web edition (v9+) – live scanner, encoder, video export, A-Link audio (files and live input), FSK decoder / encoder, CBF-Crypt, audio / video player, Toolz (ZIP, record), Test Lab. |
+| `brainvc.html` | Web edition (v9+) – live scanner, encoder, video export, A-Link audio (files and live input), FSK decoder / encoder, C64 tape decoder / encoder, CBF-Crypt, audio / video player, Toolz (ZIP, record), Test Lab. |
 | `old/` | Older versions (v8 and earlier). Use them to read material made with those versions; v9+ is not compatible with them (see the note at the top). |
 
 ---

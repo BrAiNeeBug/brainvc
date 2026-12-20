@@ -209,7 +209,7 @@ body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrA
     <button id="bResetAll" title="Reset the settings of this tab to their defaults: Format plus everything in this tab (box layout is kept). The reset for all tabs is on the About page.">Reset tab</button>
     <nav class="seg" id="subNav"><button id="tabRx" class="on">Receive</button><button id="tabTx">Send</button></nav></summary>
   <div class="panel-row">
-    <div class="field" id="fldCodec" hidden><span class="cap" id="capCodec">Decoder</span><select id="selCodec" title="BrAiNVC = the A-Link of this program. FSK = old tapes, modems and RTTY as plain serial data (Kansas City, Atari, Bell 103, V.21, Bell 202, ITA2). Pulse (C64, ZX Spectrum) comes later."><option value="bvc">BrAiNVC</option><option value="fsk">FSK</option><option value="pulse" disabled>Pulse (soon)</option></select></div>
+    <div class="field" id="fldCodec" hidden><span class="cap" id="capCodec">Decoder</span><select id="selCodec" title="BrAiNVC = the A-Link of this program. FSK = old tapes, modems and RTTY as plain serial data (Kansas City, Atari, Bell 103, V.21, Bell 202, ITA2). Pulse = Commodore 64 tapes (Datasette): audio or .tap in, programs out and the other way round."><option value="bvc">BrAiNVC</option><option value="fsk">FSK</option><option value="pulse">Pulse (C64 tape)</option></select></div>
     <div class="field" data-bvc><span class="cap">Profile</span>
       <span id="profWrap"><select id="fmtProfile"><option value="">Custom / manual</option></select><button id="bProfSave" title="Save the current Grid, K and M plus the video export and A-Link audio settings as a profile. Use the name of an existing profile to overwrite it.">&#128190;</button><button id="bProfDel" title="Delete the selected profile (original profiles come back with Reset profiles on the About page)">&#128465;</button></span></div>
     <div class="field" data-bvc><span class="cap">Grid (cells)</span>
@@ -404,6 +404,26 @@ body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrA
     <div class="btnrow"><button id="fDl" class="primary" disabled>Download bytes (.bin)</button><button id="fDlTxt" disabled>Download text (.txt)</button><button id="fWav" disabled>Save recording (WAV)</button></div>
     <div class="hint">Mark is the idle tone (the leader of a tape). Old tapes: <b>Channel</b> and <b>Tape speed</b> (Auto) find the data track and a wrong or wobbling tape speed in a file, <b>Tape wobble</b> does the same live; the file is decoded again whenever you change a setting. If you only get junk: try <b>Swap tones</b>, the other baud rate or another preset. The .bin file is the raw character stream; the file format of the old computer (BASIC program, header, checksum) sits inside it. Echo cancellation and noise suppression are off for the input. The FSK decoder is independent of A-Link and needs no preamble.</div>
   </div>
+  <div class="panel" data-blk="p-rx" hidden>
+    <h3 style="margin:0 0 8px">C64 tape decoder <span class="dim" style="font-weight:400;font-size:12.5px">&middot; Commodore Datasette: audio or .tap in, programs out</span></h3>
+    <div class="panel-row">
+      <div class="field"><span class="cap">Input</span><select id="pLiveSrc"><option value="mic">Microphone / line in</option><option value="screen">Screen or tab audio</option></select></div>
+      <div class="field"><span class="cap">Device</span><select id="pLiveDev"><option value="">Default</option></select></div>
+      <div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="pLiveKeep"><span>Keep recording (WAV)</span></label></div>
+      <div class="field"><span class="cap">&nbsp;</span><div class="btnrow"><button id="pLiveStart" class="primary">Start listening</button><button id="pLiveStop" disabled>Stop</button></div></div>
+    </div>
+    <div class="panel-row" style="margin-top:10px">
+      <div class="field grow"><span class="cap">or an audio file of the tape (WAV is best) or a .tap file</span><input id="pFile" type="file" accept="audio/*,.wav,.mp3,.tap,.TAP"></div>
+      <div class="field"><span class="cap" title="Stereo recordings: Auto tries both channels and takes the one with more good blocks.">Channel (file)</span><select id="pChan"><option value="auto">Auto</option><option value="0">Left</option><option value="1">Right</option></select></div>
+    </div>
+    <div class="bar" style="margin:12px 0 6px"><i id="pLvl" style="background:var(--acc)"></i></div>
+    <div class="bar"><i id="pBarR"></i></div>
+    <div id="pStatus" class="dim" style="margin-top:8px">Play the tape into the line in, or load a recording or a .tap file.</div>
+    <div id="pTiles" class="tiles" style="margin-top:10px"></div>
+    <div id="pFiles" style="margin:10px 0"></div>
+    <div class="btnrow"><button id="pZip" disabled>All programs as ZIP</button><button id="pTap" disabled>Download whole tape as .tap</button><button id="pWav" disabled>Save recording (WAV)</button></div>
+    <div class="hint">Reads the Commodore KERNAL tape format (the one of LOAD and SAVE): programs and their names, with the checksums checked. Every block is recorded twice on a tape, a damaged byte is taken from the second copy. The tape speed and the polarity are found automatically. Sequential (text) files come out as .seq. The .prg files run in an emulator or can be put on a disk. Tapes with a turbo loader (most games) use another format and are not read. The .tap is the pulse recording, corrected for the tape speed, for emulators and tape hardware.</div>
+  </div>
 </section>
 
 <section id="atx" hidden>
@@ -456,6 +476,28 @@ body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrA
     <div class="btnrow" style="margin-top:10px"><button id="fTxDl" class="primary" disabled>Download audio (WAV)</button></div>
     <audio id="fPlayer" controls hidden style="width:100%;margin-top:10px"></audio>
     <div class="hint">The decoder and the encoder share their settings, so you can test a preset by creating audio here and decoding it again. Lead-in is idle tone before the first character. With the ITA2 code the input is read as text (capital letters, digits and basic punctuation) and sent as 5 bit Baudot with shift codes. &ldquo;Verify&rdquo; decodes the audio again and compares every character.</div>
+  </div>
+  <div class="panel" data-blk="p-tx" hidden>
+    <h3 style="margin:0 0 8px">C64 tape encoder <span class="dim" style="font-weight:400;font-size:12.5px">&middot; .prg in, Datasette audio (WAV) and .tap out</span></h3>
+    <div class="panel-row">
+      <div class="field grow"><span class="cap">Program (.prg: the first two bytes are the load address)</span><input id="pTxFile" type="file"></div>
+      <div class="field"><span class="cap" title="Only for a file without a load address (not a .prg): 4 hex digits, for example 0801 or C000">Load address (hex)</span><input id="pTxAddr" type="text" maxlength="5" placeholder="from the file" style="width:110px"></div>
+      <div class="field"><span class="cap" title="What LOAD shows when it finds the program, up to 16 letters, digits and basic punctuation">Name</span><input id="pTxName" type="text" maxlength="16" style="width:170px"></div>
+    </div>
+    <div class="panel-row" style="margin-top:10px">
+      <div class="field"><span class="cap" title="BASIC programs are loaded to the BASIC start ($0801). Machine code is loaded to its own address. Auto takes BASIC when the load address is $0801.">Type</span><select id="pTxType"><option value="0">Auto</option><option value="1">BASIC program</option><option value="3">Machine code</option></select></div>
+      <div class="field"><span class="cap">Timing</span><select id="pTxVid"><option value="pal">PAL</option><option value="ntsc">NTSC</option></select></div>
+      <div class="field"><span class="cap" title="Real = like a C64 writes it (about 10 s before the header). Short is enough for emulators.">Leader</span><select id="pTxLead"><option value="1">Real (long)</option><option value="0.3">Short</option></select></div>
+      <div class="field"><span class="cap">Sample rate</span><select id="pTxRate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></div>
+      <div class="field"><span class="cap">Level (%)</span><input id="pAmp" type="number" min="5" max="95" value="60" style="width:80px"></div>
+      <div class="field"><span class="cap">&nbsp;</span><label class="chk" title="The C64 measures a pulse between two falling edges of its read line, so the audio starts every pulse with a falling edge. Switch this on if your adapter or cable inverts the signal, or if the C64 does not find the program."><input type="checkbox" id="pInv"><span>Invert signal</span></label></div>
+    </div>
+    <div class="panel-row" style="margin-top:10px"><div class="field"><span class="cap">&nbsp;</span><label class="chk"><input type="checkbox" id="pVerify" checked><span>Verify after creating</span></label></div><div class="field"><span class="cap">&nbsp;</span><button id="pMake" class="primary">Create tape</button></div></div>
+    <div class="bar"><i id="pBarT"></i></div>
+    <div id="pTxStatus" class="dim">Choose a .prg file to turn it into a tape.</div>
+    <div class="btnrow" style="margin-top:10px"><button id="pTxWav" class="primary" disabled>Download audio (WAV)</button><button id="pTxTap" disabled>Download .tap</button></div>
+    <audio id="pPlayer" controls hidden style="width:100%;margin-top:10px"></audio>
+    <div class="hint">Writes the program like a Datasette does: leader, header block and data block, each twice, with checksums, in the Commodore KERNAL format. The WAV can be played into the tape port of a C64 with a suitable adapter or cable (use a level that is not too high; if the C64 does not find the program, try <b>Invert signal</b>), the .tap works in emulators such as VICE and with tape hardware. &ldquo;Verify&rdquo; decodes the audio again and compares the program. A long program makes a long tape: a 20 KB program is about 7 minutes of audio.</div>
   </div>
 </section>
 
@@ -4088,20 +4130,370 @@ $("fTxDl").onclick = () => { if (fskTxBlob) aSave(fskTxBlob, fskTxName); };
 
 // ---- the Decoder / Encoder switch in the Format box (Audio tabs only): BrAiNVC = A-Link, FSK = this part
 {
-  const BVC = ["a-live", "a-recv", "a-set", "a-make", "a-how"], FSKP = ["f-rx", "f-tx"], el = b => document.querySelector('[data-blk="' + b + '"]');
+  const BVC = ["a-live", "a-recv", "a-set", "a-make", "a-how"], FSKP = ["f-rx", "f-tx"], PULP = ["p-rx", "p-tx"], el = b => document.querySelector('[data-blk="' + b + '"]');
   const cur = () => ["arx", "atx"].find(id => !$(id).hidden) || "";
   window.codecSync = function (tab) {
     if (tab === undefined) tab = cur();
-    const aud = tab === "arx" || tab === "atx", fsk = $("selCodec").value === "fsk";
+    const aud = tab === "arx" || tab === "atx", cd = $("selCodec").value;
     $("fldCodec").hidden = !aud; $("capCodec").textContent = tab === "atx" ? "Encoder" : "Decoder";
-    document.body.classList.toggle("fsk", aud && fsk);
-    BVC.forEach(b => { const e = el(b); if (e) e.hidden = fsk; });
-    FSKP.forEach(b => { const e = el(b); if (e) e.hidden = !fsk; });
+    document.body.classList.toggle("fsk", aud && cd !== "bvc");            // BrAiNVC-only fields are hidden for FSK and Pulse
+    BVC.forEach(b => { const e = el(b); if (e) e.hidden = cd !== "bvc"; });
+    FSKP.forEach(b => { const e = el(b); if (e) e.hidden = cd !== "fsk"; });
+    PULP.forEach(b => { const e = el(b); if (e) e.hidden = cd !== "pulse"; });
   };
-  { const c = store.get("codec", "bvc"); $("selCodec").value = c === "fsk" ? "fsk" : "bvc"; }
+  { const c = store.get("codec", "bvc"); $("selCodec").value = c === "fsk" || c === "pulse" ? c : "bvc"; }
   $("selCodec").onchange = () => { store.set("codec", $("selCodec").value); window.codecSync(); };
   window.codecSync();
 }
+
+// =========================================================== C64 TAPE DECODER / ENCODER (Audio tabs, switch "Pulse" in the Format box)
+// ---- C64 tape core (no DOM): Commodore KERNAL format. Pulses of three lengths: short, medium, long. In CPU cycles that is about 360, 524 and 687 (45, 65.5 and 86 units
+// of 8 cycles): 352 / 512 / 672 us on an NTSC machine and 365 / 531 / 698 us on a PAL machine (the cycle counts are the same, so tapes are interchangeable).
+// A bit is two pulses (short+medium = 0, medium+short = 1), a byte is a marker (long+medium), 8 data bits LSB first and an odd parity bit.
+// A block is a leader of short pulses, a countdown ($89..$81 first copy, $09..$01 second copy), the data, an XOR checksum and the end marker (long+short).
+const C64_CLK = { pal: 985248, ntsc: 1022730 };
+const C64_UNITS = [45, 65.5, 86], C64_RATIO = [1, 65.5 / 45, 86 / 45];
+
+// audio -> pulse lengths in seconds (time between two rising edges and time between two falling edges), streaming. For a recording with the normal polarity the rising
+// edges give the pulses, for an inverted one the falling edges (the edge in the middle of a pulse would mix two neighbours).
+class C64Pulser {
+  constructor(sr, onRise, onFall) {
+    this.sr = sr; this.cb = onRise; this.cf = onFall; this.lastF = -1; this.dc = 0; this.da = 1 / (0.03 * sr); this.peak = 0.005; this.pd = Math.pow(0.5, 1 / (0.3 * sr));
+    this.hi = false; this.last = -1; this.prev = 0; this.n = 0; this.lvl = 0; this.lvlAll = 0;
+  }
+  push(x) {
+    for (let i = 0; i < x.length; i++) {
+      this.dc += (x[i] - this.dc) * this.da;
+      const s = x[i] - this.dc, a = s < 0 ? -s : s;
+      if (a > this.lvl) this.lvl = a;
+      this.peak = Math.max(0.005, a, this.peak * this.pd);
+      const h = this.peak * 0.25;                                                   // Schmitt trigger: a rising edge counts at +h after the signal was below -h
+      if (!this.hi) {
+        if (s > h) {
+          this.hi = true;
+          const t = this.n - 1 + (h - this.prev) / (s - this.prev);                 // sub-sample time of the edge
+          if (this.last >= 0) this.cb((t - this.last) / this.sr);
+          this.last = t;
+        }
+      } else if (s < -h) {
+        this.hi = false;
+        const t = this.n - 1 + (-h - this.prev) / (s - this.prev);                  // the falling edges give the pulses of a recording with the other polarity
+        if (this.lastF >= 0 && this.cf) this.cf((t - this.lastF) / this.sr);
+        this.lastF = t;
+      }
+      this.prev = s; this.n++;
+    }
+  }
+}
+
+// pulse lengths -> blocks (streaming). The short pulse length is followed through the whole tape, so tape speed and wow do not matter.
+class C64Parser {
+  constructor() {
+    this.S = 0; this.e = 0; this.run = 0; this.st = 0; this.leadN = 0; this.t = 0; this.lp = 0; this.ap = 0;
+    this.a = -1; this.bi = 0; this.acc = 0; this.ones = 0; this.first = -1;
+    this.bytes = []; this.pbad = []; this.blocks = []; this.t0 = 0; this.perr = 0; this.aborted = 0; this.tap = [];
+  }
+  cls(p) { const r = p / this.S; return r < 1.228 ? 0 : r < 1.683 ? 1 : r < 2.6 ? 2 : -1; }
+  hunt() { this.st = 0; this.run = 0; this.e = 0; this.S = 0; }
+  abort() { if (this.bytes.length > 12) this.finish(true); this.bytes = []; this.pbad = []; this.aborted++; this.hunt(); }
+  finish(bad) {
+    const b = this.bytes; let copy = 0;
+    if (b.length >= 10) {
+      for (const [c, s] of [[1, 0x89], [2, 0x09]]) { let ok = true; for (let i = 0; i < 9 && ok; i++) if (b[i] !== s - i) ok = false; if (ok) copy = c; }
+    }
+    if (copy) {
+      const data = b.slice(9, b.length - 1), pb = this.pbad.slice(9, b.length - 1); let x = 0; for (const v of data) x ^= v;
+      this.blocks.push({ copy, data, pbad: pb, chk: b[b.length - 1], ok: !bad && x === b[b.length - 1] && !pb.some(v => v), t: this.t0, perr: this.pbad.slice(9).filter(v => v).length });
+    }
+    this.bytes = []; this.pbad = [];
+  }
+  push(p) {
+    this.t += p;
+    // tap value (8 cycle units) normalised by the followed short pulse, so a recording at the wrong speed still gives a proper .tap
+    if (p > 0.0001) this.tap.push(this.S ? p / this.S * C64_UNITS[0] : p * C64_CLK.pal / 8);
+    if (this.st === 0) {                                                               // looking for a leader: many pulses of the same length
+      if (p < 0.00012 || p > 0.0012) { this.run = 0; this.e = 0; return; }
+      if (this.e > 0 && Math.abs(p - this.e) < 0.15 * this.e) { this.run++; this.e += (p - this.e) * 0.1; } else { this.run = 1; this.e = p; }
+      if (this.run >= 40) { this.S = this.e; this.st = 1; this.leadN = this.run; }
+      return;
+    }
+    const c = this.cls(p);
+    if (c < 0) { if (this.st === 1 && this.leadN < 3000000 && p < 0.003) return; this.abort(); return; }   // a pulse that is none of the three
+    if (this.st === 1) {                                                               // leader
+      if (c === 0) { this.S += (p - this.S) * 0.05; this.leadN++; }
+      else if (this.leadN >= 20 && p / this.S >= 1.6) { this.st = 2; this.lp = p; this.t0 = this.t - p; }
+      else { this.leadN = 0; }
+      return;
+    }
+    if (this.st === 2) {                                                               // second pulse of a marker
+      const r = p / this.lp;                                                                          // medium or short? judged against the short pulse length (followed very precisely)
+      if (r > 0.95 || r < 0.35) this.abort();
+      else if (p / this.S >= 1.228) { this.st = 3; this.bi = 0; this.acc = 0; this.ones = 0; this.a = -1; }  // long + medium: a byte follows
+      else { this.finish(false); this.st = 1; this.leadN = 0; }                                     // long + short: end of the block
+      return;
+    }
+    if (this.st === 3) {                                                               // bit pairs
+      if (this.a < 0) { this.a = c; this.ap = p; return; }
+      const a = this.a, q = p / this.ap; this.a = -1;
+      let bit;                                                                           // short + medium = 0, medium + short = 1: the second pulse is longer or shorter than the first
+      if (q > 2.2 || q < 0.45) { this.abort(); return; }                                // not a pair of two of the three pulse lengths
+      bit = q > 1 ? 0 : 1;
+      this.S += ((p + this.ap) / (1 + C64_RATIO[1]) - this.S) * 0.05;                     // a pair is always one short and one medium pulse: this follows the tape speed without guessing which is which
+      if (this.bi < 8) { this.acc |= bit << this.bi; this.ones += bit; this.bi++; return; }
+      const bad = (this.ones + bit) % 2 !== 1;                                         // odd parity over the 9 bits
+      if (bad) this.perr++;
+      this.bytes.push(this.acc); this.pbad.push(bad ? 1 : 0); this.st = 4; return;
+    }
+    if (this.st === 4) { if (c >= 1 && p / this.S >= 1.35) { this.st = 2; this.lp = p; } else this.abort(); }   // the next byte (or the end marker) starts with a long pulse
+  }
+  end() { if (this.bytes.length > 12) this.finish(true); this.bytes = []; this.pbad = []; }
+}
+
+// blocks -> files. Every block is recorded twice; the good copy is used, bytes with a parity error are taken from the other copy.
+function c64Files(blocks) {
+  const logical = [];
+  for (const b of blocks) {
+    if (b.copy === 1) logical.push({ c1: b, c2: null });
+    else { const l = logical[logical.length - 1]; if (l && l.c1 && !l.c2) l.c2 = b; else logical.push({ c1: null, c2: b }); }
+  }
+  for (const l of logical) {
+    const A = l.c1, B = l.c2; l.repaired = false;
+    if (A && A.ok) { l.data = A.data; l.ok = true; l.t = A.t; }
+    else if (B && B.ok) { l.data = B.data; l.ok = true; l.t = B.t; l.repaired = true; }
+    else if (A && B && A.data.length === B.data.length) {                                              // both damaged: parity tells which byte to trust
+      const d = A.data.slice(); for (let i = 0; i < d.length; i++) if (A.pbad[i] && !B.pbad[i]) d[i] = B.data[i];
+      let x = 0; for (const v of d) x ^= v;
+      l.data = d; l.ok = x === A.chk || x === B.chk; l.repaired = l.ok; l.t = A.t;
+    } else { const k = A || B; l.data = k.data; l.ok = false; l.t = k.t; }
+  }
+  const files = [], other = [];
+  for (let i = 0; i < logical.length; i++) {
+    const l = logical[i], d = l.data;
+    if (d.length === 192 && [1, 3, 4, 5].includes(d[0])) {
+      const type = d[0], start = d[1] | d[2] << 8, end = d[3] | d[4] << 8, name = d.slice(5, 21);
+      const f = { type, start, end, name, hdrOk: l.ok, t: l.t, data: null, dataOk: false, repaired: l.repaired };
+      if ((type === 1 || type === 3) && logical[i + 1]) { const n = logical[i + 1]; f.data = n.data; f.dataOk = n.ok; f.repaired = f.repaired || n.repaired; f.len = end - start; i++; }
+      else if (type === 4) {                                                      // sequential file: data blocks (type 2, 191 bytes each) follow, a zero byte ends the data
+        const out = []; let ok = true, k = i + 1, n = 0;
+        while (logical[k] && logical[k].data.length === 192 && logical[k].data[0] === 2) { for (let j = 1; j < 192; j++) out.push(logical[k].data[j]); ok = ok && logical[k].ok; f.repaired = f.repaired || logical[k].repaired; k++; n++; }
+        if (n) { const z = out.indexOf(0); f.data = Uint8Array.from(z >= 0 ? out.slice(0, z) : out); f.dataOk = ok; f.seq = true; i = k - 1; }
+      }
+      files.push(f);
+    } else other.push({ data: d, ok: l.ok, t: l.t });
+  }
+  return { files, other, logical };
+}
+function c64Petscii(a) { let s = ""; for (const b of a) s += b >= 0x41 && b <= 0x5a ? String.fromCharCode(b) : b >= 0xc1 && b <= 0xda ? String.fromCharCode(b - 0x80) : b >= 0x20 && b < 0x40 ? String.fromCharCode(b) : b === 0xa0 ? " " : "?"; return s.replace(/\s+$/, ""); }
+function c64Prg(f) { const out = new Uint8Array(2 + f.data.length); out[0] = f.start & 255; out[1] = f.start >> 8; out.set(f.data, 2); return out; }
+
+// .tap file (C64-TAPE-RAW) <-> pulse lengths in seconds
+function c64TapRead(u8) {
+  const sig = String.fromCharCode(...u8.subarray(0, 12));
+  if (sig !== "C64-TAPE-RAW") throw new Error("not a C64 .tap file");
+  const ver = u8[12], clk = u8[14] === 1 ? C64_CLK.ntsc : C64_CLK.pal, size = u8[16] | u8[17] << 8 | u8[18] << 16 | u8[19] * 16777216, out = [];
+  const end = Math.min(u8.length, 20 + size);
+  for (let i = 20; i < end; i++) {
+    const v = u8[i];
+    if (v) out.push(v * 8 / clk);
+    else if (ver >= 1 && i + 3 < end) { out.push((u8[i + 1] | u8[i + 2] << 8 | u8[i + 3] << 16) / clk); i += 3; }
+    else out.push(256 * 8 / clk);
+  }
+  return Float32Array.from(out);
+}
+function c64TapWrite(vals, video) {                                    // vals: pulse lengths in 8 cycle units
+  const body = [];
+  for (const v0 of vals) { const v = Math.round(v0); if (v >= 1 && v <= 255) body.push(v); else if (v > 255) { const c = Math.min(0xffffff, v * 8); body.push(0, c & 255, c >> 8 & 255, c >> 16 & 255); } }
+  const out = new Uint8Array(20 + body.length); out.set([...("C64-TAPE-RAW")].map(c => c.charCodeAt(0)));
+  out[12] = 1; out[13] = 0; out[14] = video === "ntsc" ? 1 : 0; out[15] = 0;
+  out[16] = body.length & 255; out[17] = body.length >> 8 & 255; out[18] = body.length >> 16 & 255; out[19] = body.length >>> 24;
+  out.set(body, 20); return out;
+}
+
+// payload blocks -> pulse classes: every block with leader, countdown, checksum and end marker, recorded twice
+function c64Blocks(payloads, leader) {
+  const out = [], L = n => Math.max(30, Math.round(n * leader)), pair = (a, b) => out.push(a, b);
+  const byte = v => { pair(2, 1); let ones = 0; for (let i = 0; i < 8; i++) { const b = v >> i & 1; ones += b; b ? pair(1, 0) : pair(0, 1); } (ones & 1) ? pair(0, 1) : pair(1, 0); };   // the parity bit makes the number of ones odd
+  const block = (payload, copy, lead) => { for (let i = 0; i < lead; i++) out.push(0); for (let i = 0; i < 9; i++) byte((copy === 1 ? 0x89 : 0x09) - i); let x = 0; for (const v of payload) { byte(v); x ^= v; } byte(x); pair(2, 0); };
+  payloads.forEach((p, i) => { block(p, 1, i === 0 ? L(27136) : L(5376)); block(p, 2, 79); });
+  for (let i = 0; i < 300; i++) out.push(0);
+  return Uint8Array.from(out);
+}
+// PRG -> pulse classes (0 short, 1 medium, 2 long)
+function c64Encode(prg, name, o) {
+  o = Object.assign({ type: 0, leader: 1 }, o);                       // leader 1 = like a real C64 (about 10 s before the header), 0.3 = short
+  const start = prg[0] | prg[1] << 8, data = prg.subarray(2), end = start + data.length;
+  if (data.length === 0) throw new Error("the file has no data after the load address");
+  if (end > 0x10000) throw new Error("the program would end behind $FFFF");
+  const type = o.type || (start === 0x0801 ? 1 : 3);
+  const hdr = new Uint8Array(192).fill(0x20); hdr[0] = type; hdr[1] = start & 255; hdr[2] = start >> 8; hdr[3] = end & 255; hdr[4] = end >> 8;
+  const nm = (name || "").toUpperCase().replace(/[^A-Z0-9 .,!+-]/g, " ").slice(0, 16).padEnd(16, " "); for (let i = 0; i < 16; i++) hdr[5 + i] = nm.charCodeAt(i);
+  return c64Blocks([hdr, data], o.leader);
+}
+// The C64 measures a pulse between two falling edges of its read line, so a pulse starts with the signal going low (inv = true: the other way round, for an adapter that inverts).
+function c64Render(cls, sr, video, amp, inv) {
+  const clk = C64_CLK[video] || C64_CLK.pal; let total = 0; for (const c of cls) total += C64_UNITS[c] * 8 / clk;
+  if (total * sr > 1.6e8) throw new Error("too long (" + (total / 60).toFixed(0) + " min): the audio would not fit into memory, use a lower sample rate or the .tap file");
+  const pcm = new Float32Array(Math.ceil(total * sr) + 8); let t = 0;
+  for (const c of cls) {
+    const len = C64_UNITS[c] * 8 / clk, a = Math.round(t * sr), m = Math.round((t + len / 2) * sr), z = Math.round((t + len) * sr);
+    const f = inv ? amp : -amp;
+    for (let i = a; i < m; i++) pcm[i] = f; for (let i = m; i < z; i++) pcm[i] = -f; t += len;
+  }
+  return pcm;
+}
+
+// audio -> blocks for both polarities at once; best() is the parser that found more good blocks
+class C64Decoder {
+  constructor(sr) { this.pa = new C64Parser(); this.pb = new C64Parser(); this.pu = new C64Pulser(sr, p => this.pa.push(p), p => this.pb.push(p)); }
+  push(x) { this.pu.push(x); }
+  end() { this.pa.end(); this.pb.end(); }
+  best() { const n = q => q.blocks.filter(b => b.ok).length; return n(this.pb) > n(this.pa) ? this.pb : this.pa; }
+  get inverted() { return this.best() === this.pb && this.pb.blocks.length > 0; }
+}
+
+// ---- C64 tape ui (Audio tabs, switch "Pulse")
+let pFile = null, pCur = null, pRun = 0, pLive = null, pWav = null, pTxBlob = null, pTxTap = null, pTxName = "c64", pPlayUrl = null;
+const pSafe = (s, d) => (s || "").replace(/[^A-Za-z0-9._+-]+/g, "_").replace(/^_+|_+$/g, "") || d;
+const pHex = (v, n) => "$" + v.toString(16).toUpperCase().padStart(n, "0");
+// shows what a parser has found so far: tiles, the list of programs with their download buttons
+function pRender(par, inv, label, cls, live) {
+  const r = c64Files(par.blocks), progs = r.files.filter(f => f.data), okB = par.blocks.filter(b => b.ok).length;
+  pCur = { par, inv, r };
+  aSet("pStatus", label, cls);
+  const speed = par.S ? (C64_UNITS[0] * 8 / C64_CLK.pal) / par.S : 0, sp = speed ? Math.round((speed - 1) * 100) : 0;
+  $("pTiles").innerHTML = fTile("Programs", progs.length, r.files.length > progs.length ? (r.files.length - progs.length) + " other header(s)" : "found", progs.length ? "ok" : "") +
+    fTile("Blocks", okB + " / " + par.blocks.length, "checksum good / found", par.blocks.length && okB < par.blocks.length ? "bad" : "") +
+    fTile("Pulses", par.tap.length.toLocaleString(), "measured") +
+    fTile("Tape speed", speed ? (sp > 0 ? "+" : "") + sp + " %" : "&ndash;", "against PAL timing") +
+    fTile("Pulse edge", par.blocks.length ? (inv ? "falling" : "rising") : "&ndash;", "measured between, found automatically");
+  const box = $("pFiles"); box.textContent = "";
+  const row = (txt, btn) => { const d = document.createElement("div"); d.style.cssText = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--line)"; const s = document.createElement("span"); s.style.flex = "1 1 320px"; s.textContent = txt; d.appendChild(s); if (btn) d.appendChild(btn); box.appendChild(d); };
+  const mk = (t, fn) => { const b = document.createElement("button"); b.textContent = t; b.onclick = fn; return b; };
+  r.files.forEach((f, i) => {
+    const nm = c64Petscii(f.name) || "(no name)", kind = f.type === 1 ? "BASIC program" : f.type === 3 ? "machine code" : f.type === 4 ? "sequential file" : "end of tape";
+    if (f.data && f.seq) row(nm + "   -   sequential (text) file   " + f.data.length.toLocaleString() + " bytes   " + (f.hdrOk && f.dataOk ? "checksums OK" : "CHECKSUM ERROR") + (f.repaired ? " (repaired from the second copy)" : "") + "   at " + fmtT(f.t), mk("Download .seq", () => aSave(new Blob([f.data]), pSafe(nm, "FILE" + (i + 1)) + ".seq")));
+    else if (f.data) row(nm + "   -   " + kind + "   " + pHex(f.start, 4) + "-" + pHex(f.end - 1, 4) + "   " + f.data.length.toLocaleString() + " bytes   " + (f.hdrOk && f.dataOk ? "checksums OK" : "CHECKSUM ERROR") + (f.repaired ? " (repaired from the second copy)" : "") + "   at " + fmtT(f.t), mk("Download .prg", () => aSave(new Blob([c64Prg(f)]), pSafe(nm, "PROGRAM" + (i + 1)) + ".prg")));
+    else row(nm + "   -   " + kind + (f.type === 4 ? " (no data blocks found)" : ""), null);
+  });
+  r.other.forEach((o, i) => row("data block " + (i + 1) + "   " + o.data.length.toLocaleString() + " bytes   " + (o.ok ? "checksum OK" : "CHECKSUM ERROR") + "   at " + fmtT(o.t), mk("Download .bin", () => aSave(new Blob([Uint8Array.from(o.data)]), "block" + (i + 1) + ".bin"))));
+  $("pZip").disabled = !(progs.length + r.other.length > 1); $("pTap").disabled = par.tap.length < 100;
+}
+// every program and block as a file in one ZIP
+$("pZip").onclick = async () => {
+  if (!pCur) return; $("pZip").disabled = true;
+  try {
+    const files = [], used = {};
+    pCur.r.files.forEach((f, i) => { if (!f.data) return; let n = pSafe(c64Petscii(f.name), "PROGRAM" + (i + 1)); used[n] = (used[n] || 0) + 1; if (used[n] > 1) n += "_" + used[n]; files.push(f.seq ? new File([f.data], n + ".seq") : new File([c64Prg(f)], n + ".prg")); });
+    pCur.r.other.forEach((o, i) => files.push(new File([Uint8Array.from(o.data)], "block" + (i + 1) + ".bin")));
+    const z = await zipBuild(files, () => {}, true); aSave(z.blob, (pFile ? pFile.name : "c64-tape") + ".zip");
+  } catch (e) { aSet("pStatus", "Could not make the ZIP: " + e.message, "bad"); }
+  $("pZip").disabled = false;
+};
+// the whole recording as .tap (for emulators and tape hardware), speed corrected
+$("pTap").onclick = () => { if (pCur && pCur.par.tap.length) aSave(new Blob([c64TapWrite(pCur.par.tap, "pal")], { type: "application/octet-stream" }), (pFile ? pFile.name : "c64-tape") + ".tap"); };
+$("pWav").onclick = () => { if (pWav) aSave(pWav, "c64-recording.wav"); };
+
+// ---- decoder: audio files (several channels) or .tap
+$("pFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $("pBarR").style.width = "0%"; aSet("pStatus", "Reading file ...");
+  try {
+    const ab = await f.arrayBuffer(), u8 = new Uint8Array(ab), base = f.name.replace(/\.[^.]*$/, "");
+    if (u8.length > 20 && String.fromCharCode(...u8.subarray(0, 12)) === "C64-TAPE-RAW") { pFile = { name: base, tap: c64TapRead(u8) }; }
+    else {
+      const dv = new DataView(ab), rate = (ab.byteLength > 28 && dv.getUint32(0) === 0x52494646) ? clamp(dv.getUint32(24, true), 8000, 96000) : 48000;
+      const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: rate });
+      let buf; try { buf = await ctx.decodeAudioData(ab.slice(0)); } finally { await ctx.close(); }
+      const chans = []; for (let i = 0; i < Math.min(2, buf.numberOfChannels); i++) chans.push(buf.getChannelData(i));
+      pFile = { name: base, chans, sr: buf.sampleRate };
+    }
+  } catch (err) { pFile = null; aSet("pStatus", "Could not read the file: " + err.message, "bad"); return; }
+  pRunFile();
+};
+$("pChan").onchange = () => { if (pFile) pRunFile(); };
+async function pRunFile() {
+  const F = pFile; if (!F) return; const my = ++pRun;
+  $("pBarR").style.width = "0%"; $("pZip").disabled = $("pTap").disabled = true;
+  try {
+    if (F.tap) {                                                                    // a .tap file already is the list of pulses
+      const par = new C64Parser(); for (let i = 0; i < F.tap.length; i++) par.push(F.tap[i]); par.end();
+      const r = c64Files(par.blocks); $("pBarR").style.width = "100%";
+      pRender(par, false, r.files.length ? "Done: " + r.files.filter(f => f.data).length + " program(s) in the .tap file (" + F.tap.length.toLocaleString() + " pulses)." : "No program found in the .tap file (other format, for example a turbo loader).", r.files.length ? "ok" : "bad"); return;
+    }
+    const cm = $("pChan").value, names = ["left", "right"], list = cm === "auto" ? F.chans.map((_, i) => i) : [Math.min(+cm, F.chans.length - 1)];
+    let best = null, total = 0, done = 0; for (const i of list) total += F.chans[i].length;
+    for (const i of list) {
+      const x = F.chans[i], d = new C64Decoder(F.sr);
+      for (let k = 0; k < x.length; k += 1 << 16) {
+        if (my !== pRun) return;
+        d.push(x.subarray(k, k + (1 << 16))); done += Math.min(1 << 16, x.length - k);
+        $("pBarR").style.width = (done / total * 100).toFixed(1) + "%"; aSet("pStatus", "Decoding ... " + Math.round(done / total * 100) + " %"); await tick();
+      }
+      d.end(); const par = d.best(), ok = par.blocks.filter(b => b.ok).length;
+      if (!best || ok > best.ok || (ok === best.ok && par.blocks.length > best.par.blocks.length)) best = { par, inv: d.inverted, ok, ch: i, lvl: d.pu.lvlAll };
+    }
+    $("pBarR").style.width = "100%";
+    const r = c64Files(best.par.blocks), n = r.files.filter(f => f.data).length, note = " [" + (F.chans.length > 1 ? names[best.ch] + " channel, " : "") + (best.inv ? "falling" : "rising") + " edges]";
+    pRender(best.par, best.inv, n ? "Done: " + n + " program(s) found" + note + "." : best.par.blocks.length ? "Blocks found, but no complete program (" + best.ok + " of " + best.par.blocks.length + " checksums good)" + note + ". A data file or a damaged tape: the blocks can be downloaded below." : "No C64 tape data found in " + (F.chans[best.ch].length / F.sr).toFixed(1) + " s" + note + ". Tapes with a turbo loader use another format." + (best.lvl < 0.01 ? " The channel is almost silent." : ""), n ? "ok" : "bad");
+  } catch (err) { aSet("pStatus", "Could not decode: " + err.message, "bad"); }
+}
+// ---- decoder: live input (a Datasette or a cassette player into line in)
+amListInputs($("pLiveDev"));
+function pLiveStop() {
+  if (!pLive) return; const L = pLive; pLive = null;
+  clearInterval(L.timer); L.inp.close(); $("pLiveStart").disabled = false; $("pLiveStop").disabled = true; $("pLvl").style.width = "0%"; L.dec.end();
+  pRender(L.dec.best(), L.dec.inverted, "Stopped.", "dim", false);
+  if (L.keep && L.keepN) { const pcm = new Float32Array(L.keepN); let o = 0; for (const c of L.keep) { pcm.set(c, o); o += c.length; } pWav = amMakeWav(pcm, L.inp.rate); $("pWav").disabled = false; }
+}
+$("pLiveStart").onclick = async () => {
+  if (pLive) return; pFile = null; pRun++; $("pWav").disabled = true; pWav = null; aSet("pStatus", "Opening input ...");
+  const L = { keep: $("pLiveKeep").checked ? [] : null, keepN: 0, dec: null };
+  try {
+    L.inp = await amOpenInput($("pLiveSrc").value, $("pLiveDev").value, c => { if (L.dec) L.dec.push(c); if (L.keep && L.keepN < 48000 * 1800) { L.keep.push(c); L.keepN += c.length; } }, () => pLiveStop());
+  } catch (e) { aSet("pStatus", "Could not open the input: " + e.message, "bad"); return; }
+  L.dec = new C64Decoder(L.inp.rate); pLive = L; amListInputs($("pLiveDev")); $("pLiveStart").disabled = true; $("pLiveStop").disabled = false; let tk = 0;
+  L.timer = setInterval(() => {
+    const u = L.dec.pu; u.lvlAll = Math.max(u.lvlAll, u.lvl); $("pLvl").style.width = Math.min(100, u.lvl * 100).toFixed(0) + "%"; const lv = u.lvl; u.lvl = 0;
+    if ((tk++ & 3) === 0) { const par = L.dec.best(); pRender(par, L.dec.inverted, lv < 0.01 && !par.blocks.length ? "Listening ... the input is silent." : "Listening: " + par.blocks.filter(b => b.ok).length + " good block(s) so far.", "dim", true); }
+  }, 60);
+};
+$("pLiveStop").onclick = pLiveStop;
+
+// ---- encoder: PRG -> WAV and .tap
+async function pMakeFrom(bytes, fname) {
+  const bar = x => { $("pBarT").style.width = x.toFixed(1) + "%"; };
+  const rate = parseInt($("pTxRate").value), amp = clamp((parseFloat($("pAmp").value) || 60) / 100, 0.05, 0.95), vid = $("pTxVid").value, lead = parseFloat($("pTxLead").value), type = parseInt($("pTxType").value);
+  $("pMake").disabled = true; $("pTxWav").disabled = $("pTxTap").disabled = true; pTxBlob = pTxTap = null; bar(0); $("pPlayer").pause();
+  try {
+    aSet("pTxStatus", "Building the tape ..."); await tick();
+    let prg = bytes; const ad = $("pTxAddr").value.trim().replace(/^[$0x]+/i, "");
+    if (ad) { const a = parseInt(ad, 16); if (!(a >= 0 && a < 0x10000)) throw new Error("the load address must be 4 hex digits"); prg = new Uint8Array(bytes.length + 2); prg[0] = a & 255; prg[1] = a >> 8; prg.set(bytes, 2); }
+    if (prg.length < 3) throw new Error("the file is empty (a .prg starts with its two byte load address)");
+    const name = ($("pTxName").value || fname.replace(/\.[^.]*$/, "")).toUpperCase();
+    const cls = c64Encode(prg, name, { type, leader: lead });
+    pTxTap = c64TapWrite(Array.from(cls, c => C64_UNITS[c]), vid);
+    const pcm = c64Render(cls, rate, vid, amp, $("pInv").checked); pTxBlob = amMakeWav(pcm, rate); pTxName = pSafe(name, "c64").toLowerCase();
+    $("pTxWav").disabled = $("pTxTap").disabled = false; bar(100);
+    if (pPlayUrl) URL.revokeObjectURL(pPlayUrl); pPlayUrl = URL.createObjectURL(pTxBlob); $("pPlayer").src = pPlayUrl; $("pPlayer").hidden = false;
+    const start = prg[0] | prg[1] << 8, len = prg.length - 2, info = "Ready: \"" + name.trim() + "\" " + pHex(start, 4) + "-" + pHex(start + len - 1, 4) + ", " + len.toLocaleString() + " bytes, " + (pcm.length / rate / 60).toFixed(1) + " min of audio, " + (vid === "ntsc" ? "NTSC" : "PAL") + " timing.";
+    aSet("pTxStatus", info, "ok");
+    if ($("pVerify").checked) {
+      aSet("pTxStatus", info + " Verifying ...", "ok"); await tick();
+      const d = new C64Decoder(rate);
+      for (let i = 0; i < pcm.length; i += 1 << 18) { d.push(pcm.subarray(i, i + (1 << 18))); bar(i / pcm.length * 100); await tick(); }
+      d.end(); const f = c64Files(d.best().blocks).files[0], good = f && f.data && f.data.length === len && f.start === start && f.data.every((v, i) => v === prg[i + 2]) && f.hdrOk && f.dataOk;
+      aSet("pTxStatus", info + (good ? " Verified: the audio decodes to exactly the same program." : " Verify: the audio does NOT decode back to the same program!"), good ? "ok" : "bad"); bar(100);
+    }
+  } catch (e) { aSet("pTxStatus", "Could not create the tape: " + e.message, "bad"); }
+  finally { $("pMake").disabled = false; }
+}
+$("pTxFile").onchange = e => { const f = e.target.files[0]; if (f && !$("pTxName").value) $("pTxName").value = f.name.replace(/\.[^.]*$/, "").toUpperCase().replace(/[^A-Z0-9 .,!+-]/g, " ").slice(0, 16); };
+$("pMake").onclick = async () => {
+  const f = $("pTxFile").files[0]; if (!f) { aSet("pTxStatus", "Choose a .prg file first.", "bad"); return; }
+  pMakeFrom(new Uint8Array(await f.arrayBuffer()), f.name);
+};
+$("pTxWav").onclick = () => { if (pTxBlob) aSave(pTxBlob, pTxName + ".wav"); };
+$("pTxTap").onclick = () => { if (pTxTap) aSave(new Blob([pTxTap], { type: "application/octet-stream" }), pTxName + ".tap"); };
 
 // =========================================================== TEST LAB
 // Local loopback benchmarks. Test payloads are deterministic so runs are reproducible.
@@ -4564,7 +4956,7 @@ $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("re
 // ===== collapsible boxes: every plain panel becomes a <details>; open / closed is remembered per box
 (function () {
   const T = { "rx-src": "Source", "rx-player": "Player", "rx-status": "Status", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "ft-play": "Player", "tx-video": "Video export", "a-make": "Create audio", "a-recv": "Receive audio",
-    "a-live": "Live input", "f-rx": "FSK decoder", "f-tx": "FSK encoder", "a-how": "How it works", "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
+    "a-live": "Live input", "f-rx": "FSK decoder", "f-tx": "FSK encoder", "p-rx": "C64 tape decoder", "p-tx": "C64 tape encoder", "a-how": "How it works", "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   document.querySelectorAll("div.panel[data-blk]").forEach(p => {
     const id = p.dataset.blk, d = document.createElement("details"), sm = document.createElement("summary");
     for (const a of Array.from(p.attributes)) d.setAttribute(a.name, a.value);
@@ -4583,7 +4975,7 @@ $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("re
 (function () {
   const NAMES = { fmt: "Format", "rx-src": "Source", "rx-stage": "Video", "rx-tools": "Tools", "rx-view": "Scanner view", "rx-stats": "Stats", "rx-bar": "Progress",
     "rx-player": "Player", "rx-status": "Status", "rx-tip": "Tips", "tx-main": "Send", "ft-pack": "Pack ZIP", "ft-unpack": "Unpack ZIP", "ft-rec": "Record", "ft-play": "Player", "tx-code": "Code", "tx-video": "Video export", "tx-tip": "Tip",
-    "a-make": "Create audio", "a-set": "A-Link settings", "f-rx": "FSK decoder", "f-tx": "FSK encoder", "a-recv": "Receive audio", "a-how": "How it works", "a-live": "Live input",
+    "a-make": "Create audio", "a-set": "A-Link settings", "f-rx": "FSK decoder", "f-tx": "FSK encoder", "p-rx": "C64 tape decoder", "p-tx": "C64 tape encoder", "a-recv": "Receive audio", "a-how": "How it works", "a-live": "Live input",
     "test-main": "Test Lab", "test-in": "Input test", "test-res": "Results", "test-how": "What is measured" };
   try { localStorage.removeItem("bvc_layout"); } catch (e) {}          // old format (offsets), no longer valid
   let st = store.get("layout2", null);
