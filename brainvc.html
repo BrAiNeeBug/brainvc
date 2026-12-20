@@ -395,7 +395,7 @@ body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrA
     <div id="fStatus" class="dim" style="margin-top:8px">Choose a preset, then start listening or load a recording.</div>
     <div id="fTiles" class="tiles" style="margin-top:10px"></div>
     <div class="panel-row" style="margin:6px 0">
-      <div class="field"><span class="cap">Show as</span><select id="fView"><option value="text">Text</option><option value="hex">Hex</option></select></div>
+      <div class="field"><span class="cap">Show as</span><select id="fView"><option value="text">Text</option><option value="hex">Hex</option><option value="screen">Screen (pages, headings, pauses)</option></select></div>
       <div class="field"><span class="cap" title="A file with several tape sides or long pauses is split into parts. Noise in between (the tape flip) is left out.">Part (file)</span><select id="fPart" disabled></select></div>
       <div class="field"><span class="cap" title="Parts further apart than this are separate parts. Tape sides are usually separated by more than 10 s.">Split at pauses</span><select id="fGap"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="30">30 s</option><option value="0">never</option></select></div>
       <div class="field"><span class="cap">&nbsp;</span><button id="fZip" disabled>All parts as ZIP</button></div>
@@ -3829,6 +3829,12 @@ function fskInvHint(bytes, p) {
   for (let i = 0; i < n; i++) { if (ok(bytes[i])) a++; if (ok(~bytes[i] & 255)) b2++; }
   return b2 / n > 0.6 && a / n < 0.25 ? " The data looks like text with inverted bits: switch on 'Invert data bits'." : "";
 }
+// tapes that send whole screens (4 byte page headers): point to the Screen view
+function fskScreenHint(bytes) {
+  let n = 0;
+  for (let i = 0; i + 3 < bytes.length && n < 3; i++) if (bytes[i] >= 0x10 && bytes[i] <= 0x1f && bytes[i + 1] >= 0x18 && bytes[i + 1] <= 0x1f && bytes[i + 2] >= 0x98 && bytes[i + 2] <= 0x9f && bytes[i + 3] === 3) n++;
+  return n >= 3 ? " This looks like a tape that sends whole text screens: try Show as Screen." : "";
+}
 function fskText(arr, code) {
   if (code === "ita2") return ita2Decode(arr);
   let s = "";
@@ -3841,6 +3847,7 @@ function fskText(arr, code) {
   return s;
 }
 function fskView(bytes, p, view) {
+  if (view === "screen") return fskScreen(bytes, p);
   const MAX = view === "hex" ? 4096 : 20000, start = Math.max(0, bytes.length - MAX), part = bytes.slice(start), head = start ? "... (last " + MAX + " of " + bytes.length + " bytes)\n" : "";
   if (view !== "hex") return head + fskText(part, p.code);
   let s = head;
@@ -3849,6 +3856,43 @@ function fskView(bytes, p, view) {
     s += (start + i).toString(16).padStart(6, "0") + "  " + Array.from(row, b => b.toString(16).padStart(2, "0")).join(" ").padEnd(47) + "  |" + Array.from(row, b => b > 31 && b < 127 ? String.fromCharCode(b) : ".").join("") + "|\n";
   }
   return s;
+}
+// "Screen" view for tapes that send whole text screens (e.g. Dorsett / Atari courseware): a header of 4 bytes starts a new page, bytes from 0xA0 up are inverse video
+// (headings and picture fill), zero bytes are waiting time (the voice track), CR = new line. Inverse text is shown as [ text ], inverse fill as blocks.
+function fskScreen(arr, p) {
+  if (p.code === "ita2") return ita2Decode(arr);
+  const bps = p.baud / (1 + p.bits + (p.par ? 1 : 0) + p.stop);
+  let out = "", i = 0, page = 0, run = [];
+  const nl = () => { if (out.length && !out.endsWith("\n")) out += "\n"; };
+  const flush = () => {
+    if (!run.length) return;
+    let letters = 0, solid = 0;
+    for (const c of run) { if (/[A-Za-z0-9]/.test(String.fromCharCode(c))) letters++; if (c !== 0x20) solid++; }
+    if (letters >= 3 && letters >= 0.6 * solid) out += "\u27e6" + run.map(c => c === 0x20 ? " " : String.fromCharCode(c)).join("") + "\u27e7";     // inverse text: a heading
+    else for (const c of run) out += c === 0x20 ? "\u2588" : "\u2592";                                                                      // inverse fill: part of a picture
+    run = [];
+  };
+  while (i < arr.length) {
+    const c = arr[i];
+    if (c === 0) {
+      let j = i; while (j < arr.length && arr[j] === 0) j++;
+      if ((j - i) / bps >= 2) { flush(); nl(); out += "     \u23f8 " + ((j - i) / bps).toFixed(1) + " s\n"; }                                  // a pause of two seconds or more (short ones are only timing)
+      i = j; continue;
+    }
+    if (c >= 0x10 && c <= 0x1f && arr[i + 1] >= 0x18 && arr[i + 1] <= 0x1f && arr[i + 2] >= 0x98 && arr[i + 2] <= 0x9f && arr[i + 3] === 3) {
+      flush(); nl(); out += "\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 page " + (++page) + " \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n"; i += 4; continue;
+    }
+    if (c >= 0xa0) { run.push(c & 0x7f); i++; continue; }
+    flush();
+    if (c === 13 || c === 10 || c === 0x9b) nl();
+    else if (c === 9) out += "    ";
+    else if (c >= 32 && c < 127) out += String.fromCharCode(c);
+    else if (c === 0x7f) out += "\u2592";
+    else if (c !== 1 && c !== 3 && c !== 8 && c !== 0x80 && c !== 0x83 && c !== 0x84) out += "\u2039" + c.toString(16).padStart(2, "0") + "\u203a";   // anything else is shown as its hex value
+    i++;
+  }
+  flush();
+  return out;
 }
 
 // ---- FSK ui
@@ -3923,7 +3967,7 @@ $("fZip").onclick = async () => {
   try {
     const files = [];
     L.parts.forEach((q, i) => { const b = []; for (const [x, y] of q.ranges) for (let k = x; k < y; k++) b.push(L.d.bytes[k]); const nm = L.name + "-part" + (i + 1);
-      files.push(new File([Uint8Array.from(b)], nm + ".bin"), new File([fskText(b, L.p.code)], nm + ".txt")); });
+      files.push(new File([Uint8Array.from(b)], nm + ".bin"), new File([fskAsText(b, L.p)], nm + ".txt")); });
     const z = await zipBuild(files, () => {}, true); aSave(z.blob, L.name + "-parts.zip");
   } catch (e) { aSet("fStatus", "Could not make the ZIP: " + e.message, "bad"); }
   $("fZip").disabled = false;
@@ -3969,7 +4013,7 @@ async function fskRunFile() {
       $("fBarR").style.width = (i / x.length * 100).toFixed(1) + "%"; aSet("fStatus", "Decoding ... " + Math.round(i / x.length * 100) + " %"); await tick();
     }
     $("fBarR").style.width = "100%";
-    const pr = fskPartsUi(d, p, sr), pk = fskPick(), inv = fskInvHint(pk.bytes, p);
+    const pr = fskPartsUi(d, p, sr), pk = fskPick(), inv = fskInvHint(pk.bytes, p) + fskScreenHint(pk.bytes);
     const info = pr.parts.length + " part" + (pr.parts.length === 1 ? "" : "s") + (pr.junk ? ", " + pr.junk.toLocaleString() + " junk bytes between them left out (noise, tape flip)" : "");
     if (!d.bytes.length) fskShow(d, p, "No data found (" + (x.length / sr).toFixed(1) + " s, level " + dbText(d.lvlAll) + ")" + note + ". Check the preset, the baud rate and Swap tones." + (d.lvlAll < 0.01 ? " The channel is almost silent, try the other one." : ""), "bad");
     else fskShow(d, p, "Done: " + pk.bytes.length.toLocaleString() + " bytes from " + (x.length / sr).toFixed(1) + " s of audio in " + info + ", " + pk.ferr + " framing error(s)" + (p.par ? ", " + d.perr + " parity error(s)" : "") + note + "." + inv, pk.ferr + d.perr > pk.bytes.length * 0.02 ? "bad" : "ok", false, pk);
@@ -4005,9 +4049,10 @@ $("fLiveStart").onclick = async () => {
 };
 $("fLiveStop").onclick = fLiveStop;
 const fskBlob = () => new Blob([Uint8Array.from(fskLast.bytes)], { type: "application/octet-stream" });
+const fskAsText = (bytes, p) => $("fView").value === "screen" ? fskScreen(bytes, p) : fskText(bytes, p.code);     // the text download follows the chosen view
 const fskSuf = () => fskLast.d && fskLast.parts.length > 1 && $("fPart").value !== "all" ? "-part" + (+$("fPart").value + 1) : "";
 $("fDl").onclick = () => { if (fskLast.bytes.length) aSave(fskBlob(), fskLast.name + fskSuf() + ".bin"); };
-$("fDlTxt").onclick = () => { if (fskLast.bytes.length) aSave(new Blob([fskText(fskLast.bytes, fskLast.p.code)], { type: "text/plain" }), fskLast.name + fskSuf() + ".txt"); };
+$("fDlTxt").onclick = () => { if (fskLast.bytes.length) aSave(new Blob([fskAsText(fskLast.bytes, fskLast.p)], { type: "text/plain" }), fskLast.name + fskSuf() + ".txt"); };
 $("fWav").onclick = () => { if (fskWav) aSave(fskWav, "fsk-recording.wav"); };
 
 // ---- encoder: file or text -> WAV
