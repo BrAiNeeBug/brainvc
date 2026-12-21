@@ -7,7 +7,19 @@
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
-> [!IMPORTANT]
+## Transmission Speed
+
+| Benchmark | Resolution | Data-FPS | RS (K/M) | Speed | Data-Size | Transmit-Time |
+|---|---:|---:|---:|---:|---:|---:|
+| 4K Test 1 | 4K | 8 | — | 3.50 Mbit/s | 105 MB | 4 min |
+| 4K Test 2 | 4K | 12 | — | 6.18 Mbit/s | 3.09 MB | 4 sec |
+| YouTube ISO | 2K (1440p) | 50 | 16/4 | **8.78 Mbit/s** | 530.46 MB | 8:03 min |
+| YouTube MP3 | 2K | 60 | 20/4 | **11.63 Mbit/s** | **697.59 MB** | 8 min |
+| **Quantum Future (theoretical)** | **8K** | **60*** | **20/4*** | **177.6 Mbit/s*** | **~10.66 GB*** | **8 min*** |
+
+\* Theoretical projection, not yet tested. Assumes 16× the measured 2K data capacity at 8K, with proportional grid scaling and unchanged decoding efficiency.
+
+## IMPORTANT
 > **Please use the current web version (v9 or newer).** Older versions are kept in the `old/` folder to read old videos and audio. Versions are **not compatible with each other**: v9+ still reads public (key-less) streams of v7 and v8, but anything older, and every password-protected stream made before v9, needs the matching old version – and old versions cannot read v9+ material (see [Components](#-components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
 
@@ -50,11 +62,7 @@
 
 
 ## 🖥️ Performance
-
 Optical mode needs a reasonably fast graphics card for large grids and resolutions:
-
-### Tested Transfer Speeds
-- 8 FPS@437.5 KB/s, 12 FPS@772.4 KB/s, 50 FPS@1,104 KB/s
 
 ### Hardware
 - The video is created and read with the browser's video encoder and decoder (WebCodecs), which run on the GPU's hardware video engine where the browser offers it. At large grids and at 2K / 4K this is the heavy part.
