@@ -9,14 +9,15 @@
 
 ## 🧠 BrAiNVC Transmission Speed
 
-| Benchmark | Resolution | Data FPS | RS (K/M) | Speed | Data Size | Transmit Time |
+| Benchmark | Resolution | Data-FPS | RS (K/M) | Speed | Data-Size | Transmit-Time |
 |---|---:|---:|---:|---:|---:|---:|
 | 4K Test 1 | 4K | 8 | — | 3.50 Mbit/s | 105 MB | 4 min |
 | 4K Test 2 | 4K | 12 | — | 6.18 Mbit/s | 3.09 MB | 4 sec |
 | YouTube ISO | 2K | 50 | — | 8.83 Mbit/s | 530 MB | 8 min |
-| **YouTube MP3** | **2K** | **60** | **20/4** | **11.10 Mbit/s** | **666 MB** | **8 min** |
-| 4K Projection | 4K | 60 | 20/4* | **44.40 Mbit/s** | **2.66 GB** | **8 min** |
-| Quantum Mode | Quantum | ∞ | ??? | Classified 😉 | Unknown | Unknown |
+| YouTube MP3 | 2K | 60 | 20/4 | **11.63 Mbit/s** | **697.59 MB** | 8 min |
+| **Quantum Future (theoretical)** | **8K** | **60*** | **20/4*** | **177.6 Mbit/s*** | **~10.66 GB*** | **8 min*** |
+
+\* Theoretical projection, not yet tested. Assumes 16× the measured 2K data capacity at 8K, with proportional grid scaling and unchanged decoding efficiency.
 
 
 > [!IMPORTANT]
