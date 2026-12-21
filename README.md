@@ -9,14 +9,16 @@
 
 ## 🧠 BrAiNVC Transmission Speed
 
-| Benchmark | Resolution | Data FPS | Speed | Data Size | Status |
-|---|---|---:|---:|---:|---|
-| 4K Test 1 | 4K | 8 | 3.50 Mbit/s | 105 MB | Measured |
-| 4K Test 2 | 4K | 12 | 6.18 Mbit/s | 3.09 MB | Measured |
-| YouTube ISO | 2K | 50 | 8.83 Mbit/s | 530 MB | Measured |
-| **YouTube MP3** | **2K** | **60** | **11.10 Mbit/s** | **666 MB** | 🏆 **Record** |
-| 4K Projection | 4K | 60 | **44.40 Mbit/s** | **2.66 GB / 8 min** | Theoretical |
-| Quantum Mode | Quantum | ∞ | Classified 😉 | Unknown | Just for fun |
+| Benchmark | Resolution | Data FPS | Speed | Data Size | Time |
+|---|---:|---:|---:|---:|---:|
+| 4K Test 1 | 4K | 8 | 3.50 Mbit/s | 105 MB | 4 min |
+| 4K Test 2 | 4K | 12 | 6.18 Mbit/s | 3.09 MB | 4 sec |
+| YouTube ISO | 2K | 50 | 8.83 Mbit/s | 530 MB | 8 min |
+| **YouTube MP3** | **2K** | **60** | **11.10 Mbit/s** | **666 MB** | **8 min** |
+| 4K Projection | 4K | 60 | **44.40 Mbit/s** | **2.66 GB** | **8 min** |
+| Quantum Mode | Quantum | ∞ | Classified 😉 | Unknown | Unknown |
+
+*Measured results are based on successfully decoded payload data. The 4K projection assumes four times the payload capacity per frame and is theoretical, not measured.*
 
 > [!IMPORTANT]
 > **Please use the current web version (v9 or newer).** Older versions are kept in the `old/` folder to read old videos and audio. Versions are **not compatible with each other**: v9+ still reads public (key-less) streams of v7 and v8, but anything older, and every password-protected stream made before v9, needs the matching old version – and old versions cannot read v9+ material (see [Components](#-components)).
