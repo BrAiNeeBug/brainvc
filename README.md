@@ -7,7 +7,7 @@
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
-## 🧠 BrAiNVC Transmission Speed
+## Transmission Speed
 
 | Benchmark | Resolution | Data-FPS | RS (K/M) | Speed | Data-Size | Transmit-Time |
 |---|---:|---:|---:|---:|---:|---:|
