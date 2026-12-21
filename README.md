@@ -9,7 +9,7 @@
 
 ## Transmission Speed
 
-| Benchmark | Resolution | Data-FPS | RS (K/M) | Speed | Data-Size | Transmit-Time |
+| Benchmark | Resolution | Data-FPS | RS (K/M) | Speed | Data-Size | Time |
 |---|---:|---:|---:|---:|---:|---:|
 | 4K Test 1 | 4K | 8 | — | 3.50 Mbit/s | 105 MB | 4 min |
 | 4K Test 2 | 4K | 12 | — | 6.18 Mbit/s | 3.09 MB | 4 sec |
