@@ -7,16 +7,16 @@
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
-## 🧠 BrAiNVC Transmission Time/Speed
+## 🧠 BrAiNVC Transmission Speed
 
-| Benchmark | Resolution | Data FPS | Speed | Data Size | Time |
-|---|---:|---:|---:|---:|---:|
-| 4K Test 1 | 4K | 8 | 3.50 Mbit/s | 105 MB | 4 min |
-| 4K Test 2 | 4K | 12 | 6.18 Mbit/s | 3.09 MB | 4 sec |
-| YouTube ISO | 2K | 50 | 8.83 Mbit/s | 530 MB | 8 min |
-| **YouTube MP3** | **2K** | **60** | **11.10 Mbit/s** | **666 MB** | **8 min** |
-| 4K Projection | 4K | 60 | **44.40 Mbit/s** | **2.66 GB** | **8 min** |
-| Quantum Mode | Quantum | ∞ | Classified 😉 | Unknown | Unknown |
+| Benchmark | Resolution | Data FPS | RS (K/M) | Speed | Data Size | Transmit Time |
+|---|---:|---:|---:|---:|---:|---:|
+| 4K Test 1 | 4K | 8 | — | 3.50 Mbit/s | 105 MB | 4 min |
+| 4K Test 2 | 4K | 12 | — | 6.18 Mbit/s | 3.09 MB | 4 sec |
+| YouTube ISO | 2K | 50 | — | 8.83 Mbit/s | 530 MB | 8 min |
+| **YouTube MP3** | **2K** | **60** | **20/4** | **11.10 Mbit/s** | **666 MB** | **8 min** |
+| 4K Projection | 4K | 60 | 20/4* | **44.40 Mbit/s** | **2.66 GB** | **8 min** |
+| Quantum Mode | Quantum | ∞ | ??? | Classified 😉 | Unknown | Unknown |
 
 
 > [!IMPORTANT]
