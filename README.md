@@ -7,7 +7,7 @@
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
-## 🧠 BrAiNVC Transmission Speed
+## 🧠 BrAiNVC Transmission Time/Speed
 
 | Benchmark | Resolution | Data FPS | Speed | Data Size | Time |
 |---|---:|---:|---:|---:|---:|
@@ -18,7 +18,6 @@
 | 4K Projection | 4K | 60 | **44.40 Mbit/s** | **2.66 GB** | **8 min** |
 | Quantum Mode | Quantum | ∞ | Classified 😉 | Unknown | Unknown |
 
-*Measured results are based on successfully decoded payload data. The 4K projection assumes four times the payload capacity per frame and is theoretical, not measured.*
 
 > [!IMPORTANT]
 > **Please use the current web version (v9 or newer).** Older versions are kept in the `old/` folder to read old videos and audio. Versions are **not compatible with each other**: v9+ still reads public (key-less) streams of v7 and v8, but anything older, and every password-protected stream made before v9, needs the matching old version – and old versions cannot read v9+ material (see [Components](#-components)).
