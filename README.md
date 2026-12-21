@@ -7,6 +7,19 @@
 [![Status](https://img.shields.io/badge/status-experimental-ffb454?style=for-the-badge)](#-components)
 [![Use](https://img.shields.io/badge/use-private_%2F_non--commercial-lightgrey?style=for-the-badge)](#️-disclaimer--usage-restrictions)
 
+### 🚀 BrAiNVC Performance
+
+| Benchmark | Resolution | Data FPS | Throughput | Status |
+|---|---|---:|---:|---|
+| 4K Test 1 | 4K | 8 | 437.5 KB/s | Measured |
+| 4K Test 2 | 4K | 12 | 772.4 KB/s | Measured |
+| YouTube ISO | 2K | 50 | 1.10 MB/s | Measured |
+| YouTube MP3 | 2K | 60 | **1.39 MB/s** | 🏆 Measured |
+| 4K Projection | 4K | 60 | **5.55 MB/s** | Theoretical |
+| Quantum Mode | Quantum | ∞ | Classified 😉 | Just for fun |
+
+*4K projection assumes four times the payload capacity per frame compared with the measured 2K configuration. Actual performance requires testing.*
+
 > [!IMPORTANT]
 > **Please use the current web version (v9 or newer).** Older versions are kept in the `old/` folder to read old videos and audio. Versions are **not compatible with each other**: v9+ still reads public (key-less) streams of v7 and v8, but anything older, and every password-protected stream made before v9, needs the matching old version – and old versions cannot read v9+ material (see [Components](#-components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
