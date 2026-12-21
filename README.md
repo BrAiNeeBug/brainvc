@@ -19,8 +19,7 @@
 
 \* Theoretical projection, not yet tested. Assumes 16× the measured 2K data capacity at 8K, with proportional grid scaling and unchanged decoding efficiency.
 
-
-> [!IMPORTANT]
+## IMPORTANT
 > **Please use the current web version (v9 or newer).** Older versions are kept in the `old/` folder to read old videos and audio. Versions are **not compatible with each other**: v9+ still reads public (key-less) streams of v7 and v8, but anything older, and every password-protected stream made before v9, needs the matching old version – and old versions cannot read v9+ material (see [Components](#-components)).
 > BrAiNVC is **not safe** and still in **test mode** – please follow the [restrictions](#️-disclaimer--usage-restrictions) below. Really.
 
