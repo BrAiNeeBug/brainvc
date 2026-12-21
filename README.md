@@ -162,8 +162,8 @@ The **Toolz** tab works on its own, without the data link: it is a small ZIP pac
 - Next to *File to send* (Optical and A-Link) the button reads **ZIP / record…** as long as nothing is prepared – it opens the Toolz tab. After packing it reads **Use packed ZIP**, after a recording **Use recording**; either loads the latest file as the file to send.
 
 **Record**
-- *Source*: microphone (audio), camera + microphone or camera only (video); *Camera* picks front or back. *Quality* (small / medium / high) sets the audio bitrate (32 / 64 / 128 kbit/s) and the video size and bitrate (240p / 480p / 720p) – small files are much faster to send.
-- While recording the page shows the elapsed time and the file size, the microphone a level bar and the camera a live preview. *Stop recording* ends it.
+- *Source*: microphone (audio), camera + microphone or camera only (video), or the **screen**: *Screen + tab or system sound*, *Screen + microphone* (both sounds mixed into one track) or *Screen only*. For the screen the browser asks what to share (a tab, a window or the whole screen); tick *Share audio* in that dialog to get the sound, and *Stop sharing* in the browser ends the recording. Screen recording needs a desktop browser (phones and tablets usually cannot share their screen from a web page). *Camera* picks front or back. *Quality* (small / medium / high / best) sets the audio bitrate (32 / 64 / 128 kbit/s) and the video size and bitrate (240p / 480p / 720p / 1080p) – small files are much faster to send.
+- While recording the page shows the elapsed time and the file size, the microphone a level bar and the camera a live preview (the screen has none, it would only show itself). *Stop recording* ends it.
 - The result is played back right there (audio or video player). *Download* saves it, *Add to ZIP list* puts it into Pack ZIP, and the Send tabs offer it as **Use recording**.
 - The format is chosen by the browser: WebM (Opus / VP9) in Chrome, Edge and Firefox, MP4 / M4A in Safari. Needs microphone / camera permission and an https page.
 

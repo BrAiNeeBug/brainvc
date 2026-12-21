@@ -535,11 +535,11 @@ body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrA
   </div>
   <div class="panel" data-blk="ft-rec">
     <h2 style="margin:0 0 6px">Record</h2>
-    <p class="dim" style="margin:0 0 12px">Records the microphone or the camera right in the browser and keeps the result as a file: play it back, download it, add it to the ZIP list or send it directly (the Send tabs offer it as &ldquo;Use recording&rdquo;). Smaller quality means a smaller file, which matters for a slow data link.</p>
+    <p class="dim" style="margin:0 0 12px">Records the microphone, the camera or the screen (a window, a tab or the whole screen, with its sound) right in the browser and keeps the result as a file: play it back, download it, add it to the ZIP list or send it directly (the Send tabs offer it as &ldquo;Use recording&rdquo;). Smaller quality means a smaller file, which matters for a slow data link.</p>
     <div class="panel-row">
-      <div class="field"><span class="cap">Source</span><select id="recSrc"><option value="mic">Microphone (audio)</option><option value="cam">Camera + microphone (video)</option><option value="camsilent">Camera only (video)</option></select></div>
+      <div class="field"><span class="cap">Source</span><select id="recSrc"><option value="mic">Microphone (audio)</option><option value="cam">Camera + microphone (video)</option><option value="camsilent">Camera only (video)</option><option value="screen">Screen + tab or system sound (video)</option><option value="screenmic">Screen + microphone (video)</option><option value="screensilent">Screen only (video)</option></select></div>
       <div class="field"><span class="cap">Camera</span><select id="recFace"><option value="user">Front</option><option value="environment">Back</option></select></div>
-      <div class="field"><span class="cap">Quality</span><select id="recQ"><option value="0">Small &ndash; 32 kbit/s audio, 240p video</option><option value="1" selected>Medium &ndash; 64 kbit/s, 480p</option><option value="2">High &ndash; 128 kbit/s, 720p</option></select></div>
+      <div class="field"><span class="cap">Quality</span><select id="recQ"><option value="0">Small &ndash; 32 kbit/s audio, 240p video</option><option value="1" selected>Medium &ndash; 64 kbit/s, 480p</option><option value="2">High &ndash; 128 kbit/s, 720p</option><option value="3">Best &ndash; 128 kbit/s, 1080p</option></select></div>
       <div class="field"><span class="cap">&nbsp;</span><button id="recBtn" class="primary" type="button">Start recording</button></div>
     </div>
     <div class="bar" style="margin-top:14px"><i id="recLvl"></i></div>
@@ -4896,7 +4896,7 @@ $("ftUPacked").onclick = () => { if (ftPacked) ftOpenZip(ftPacked); else ftSet("
 $("ftSaveAll").onclick = () => ftUnpack(ftEntries);
 
 // ---- Record: microphone / camera -> a file to play back, download, add to the ZIP list or send ("Use recording")
-const REC_Q = [{ a: 32, v: 150, h: 240, f: 15 }, { a: 64, v: 500, h: 480, f: 24 }, { a: 128, v: 1500, h: 720, f: 30 }];   // audio kbit/s, video kbit/s, height, fps
+const REC_Q = [{ a: 32, v: 150, h: 240, f: 15 }, { a: 64, v: 500, h: 480, f: 24 }, { a: 128, v: 1500, h: 720, f: 30 }, { a: 128, v: 4000, h: 1080, f: 30 }];   // audio kbit/s, video kbit/s, height, fps
 let recObj = null, recBusy = false, recUrl = null;
 function recMime(video) {
   if (!window.MediaRecorder) return "";
@@ -4915,28 +4915,50 @@ function recFixDur(el) {                              // MediaRecorder WebM has 
 }
 async function recStart() {
   if (recBusy || recObj) return;
-  const src = $("recSrc").value, video = src !== "mic", q = REC_Q[+$("recQ").value] || REC_Q[1];
-  if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ftSet("recStatus", "This browser cannot record (MediaRecorder or camera access missing; the page must be opened with https).", "bad"); return; }
-  recBusy = true; ftSet("recStatus", "Waiting for " + (video ? "the camera" : "the microphone") + " ...");
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: src !== "camsilent", video: video ? { facingMode: { ideal: $("recFace").value }, height: { ideal: q.h }, frameRate: { ideal: q.f } } : false }); }
-  catch (err) { recBusy = false; ftSet("recStatus", "No access: " + (err.name === "NotAllowedError" ? "allow the " + (video ? "camera" : "microphone") + " for this page and try again." : err.message), "bad"); return; }
+  const src = $("recSrc").value, screen = src.startsWith("screen"), video = src !== "mic", q = REC_Q[+$("recQ").value] || REC_Q[1], md = navigator.mediaDevices;
+  if (!window.MediaRecorder || !md || !md.getUserMedia) { ftSet("recStatus", "This browser cannot record (MediaRecorder or camera access missing; the page must be opened with https).", "bad"); return; }
+  if (screen && !md.getDisplayMedia) { ftSet("recStatus", "Screen recording is not available in this browser (phones and tablets usually cannot share their screen from a web page).", "bad"); return; }
+  recBusy = true; ftSet("recStatus", screen ? "Choose what to share in the browser dialog ..." : "Waiting for " + (video ? "the camera" : "the microphone") + " ...");
+  let stream, cleanup = () => {}, note = "";
+  try {
+    if (screen) {
+      const disp = await md.getDisplayMedia({ video: { frameRate: { ideal: q.f }, height: { ideal: q.h } }, audio: src === "screensilent" ? false : { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: "include" });
+      cleanup = () => disp.getTracks().forEach(t => t.stop());
+      disp.getVideoTracks()[0].addEventListener("ended", () => { if (recObj) recObj.stop(); });           // "Stop sharing" in the browser ends the recording
+      const hasSound = disp.getAudioTracks().length > 0;
+      if (src === "screenmic") {                                                                        // sound of the screen and the microphone mixed into one track
+        let mic = null; try { mic = await md.getUserMedia({ audio: true }); } catch (e) { note = " (microphone not available)"; }
+        if (mic) {
+          const ac = new AudioContext(), dest = ac.createMediaStreamDestination();
+          if (hasSound) ac.createMediaStreamSource(new MediaStream(disp.getAudioTracks())).connect(dest);
+          ac.createMediaStreamSource(mic).connect(dest);
+          stream = new MediaStream([...disp.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+          cleanup = () => { disp.getTracks().forEach(t => t.stop()); mic.getTracks().forEach(t => t.stop()); ac.close().catch(() => {}); };
+          if (!hasSound) note = " (only the microphone: no tab or system sound was shared)";
+        }
+      } else if (src === "screen" && !hasSound) note = " (no sound shared: tick \"Share audio\" in the browser dialog)";
+      if (!stream) stream = disp;
+    } else {
+      stream = await md.getUserMedia({ audio: src !== "camsilent", video: video ? { facingMode: { ideal: $("recFace").value }, height: { ideal: q.h }, frameRate: { ideal: q.f } } : false });
+      cleanup = () => stream.getTracks().forEach(t => t.stop());
+    }
+  } catch (err) { cleanup(); recBusy = false; ftSet("recStatus", "No access: " + (err.name === "NotAllowedError" ? (screen ? "screen sharing was cancelled or is not allowed for this page." : "allow the " + (video ? "camera" : "microphone") + " for this page and try again.") : err.message), "bad"); return; }
   const mime = recMime(video), opt = { audioBitsPerSecond: q.a * 1000 }; if (mime) opt.mimeType = mime; if (video) opt.videoBitsPerSecond = q.v * 1000;
-  let mr; try { mr = new MediaRecorder(stream, opt); } catch (err) { stream.getTracks().forEach(t => t.stop()); recBusy = false; ftSet("recStatus", "Cannot record: " + err.message, "bad"); return; }
+  let mr; try { mr = new MediaRecorder(stream, opt); } catch (err) { cleanup(); recBusy = false; ftSet("recStatus", "Cannot record: " + err.message, "bad"); return; }
   const chunks = [], t0 = Date.now(), stopMeter = recMeter(stream); let size = 0;
   if (recUrl) { URL.revokeObjectURL(recUrl); recUrl = null; }
   $("recAud").pause(); $("recAud").hidden = true; $("recDl").disabled = $("recAdd").disabled = true;
-  if (video) { const v = $("recVid"); v.hidden = false; v.controls = false; v.muted = true; v.removeAttribute("src"); v.srcObject = stream; v.play().catch(() => {}); } else $("recVid").hidden = true;
-  const timer = setInterval(() => ftSet("recStatus", "Recording " + mmss((Date.now() - t0) / 1000) + " - " + ftSize(size), "ok"), 500);
+  if (video && !screen) { const v = $("recVid"); v.hidden = false; v.controls = false; v.muted = true; v.removeAttribute("src"); v.srcObject = stream; v.play().catch(() => {}); } else $("recVid").hidden = true;   // no live preview of the screen (it would show itself)
+  const upd = () => ftSet("recStatus", "Recording " + mmss((Date.now() - t0) / 1000) + " - " + ftSize(size) + note, "ok"), timer = setInterval(upd, 500); upd();
   mr.ondataavailable = e => { if (e.data && e.data.size) { chunks.push(e.data); size += e.data.size; } };
   mr.onerror = e => ftSet("recStatus", "Recording error: " + ((e.error && e.error.message) || "unknown"), "bad");
   mr.onstop = () => {
-    clearInterval(timer); stopMeter(); stream.getTracks().forEach(t => t.stop()); recObj = null; recBusy = false;
+    clearInterval(timer); stopMeter(); cleanup(); recObj = null; recBusy = false;
     $("recBtn").textContent = "Start recording"; $("recSrc").disabled = $("recFace").disabled = $("recQ").disabled = false; recSrcChanged();
     if (!size) { ftSet("recStatus", "Nothing was recorded.", "bad"); return; }
     const type = (mr.mimeType || mime || (video ? "video/webm" : "audio/webm")).split(";")[0], d = new Date(), p2 = v => String(v).padStart(2, "0");
     const ext = type.includes("mp4") ? (video ? "mp4" : "m4a") : type.includes("ogg") ? "ogg" : "webm";
-    const name = (video ? "video-" : "audio-") + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + "." + ext;
+    const name = (screen ? "screen-" : video ? "video-" : "audio-") + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + "." + ext;
     ftRec = ftOut = new File(chunks, name, { type }); ftBtnUpdate();
     recUrl = URL.createObjectURL(ftRec);
     if (video) { const v = $("recVid"); v.srcObject = null; v.src = recUrl; v.muted = false; v.controls = true; v.hidden = false; recFixDur(v); }
@@ -4947,7 +4969,7 @@ async function recStart() {
   mr.start(1000); recObj = mr; recBusy = false;
   $("recBtn").textContent = "Stop recording"; $("recSrc").disabled = $("recFace").disabled = $("recQ").disabled = true;
 }
-function recSrcChanged() { $("recFace").disabled = $("recSrc").value === "mic" || !!recObj; }
+function recSrcChanged() { const v = $("recSrc").value; $("recFace").disabled = v === "mic" || v.startsWith("screen") || !!recObj; }
 $("recSrc").onchange = recSrcChanged; recSrcChanged();
 $("recBtn").onclick = () => { if (recObj) recObj.stop(); else recStart(); };
 $("recDl").onclick = () => { if (ftRec) saveBlob(ftRec, ftRec.name); };
