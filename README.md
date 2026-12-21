@@ -13,7 +13,7 @@
 |---|---:|---:|---:|---:|---:|---:|
 | 4K Test 1 | 4K | 8 | — | 3.50 Mbit/s | 105 MB | 4 min |
 | 4K Test 2 | 4K | 12 | — | 6.18 Mbit/s | 3.09 MB | 4 sec |
-| YouTube ISO (q3.iso) | 2K (1440p) | 50 | 16/4 | **8.78 Mbit/s** | 530.46 MB | 8:03 min |
+| YouTube ISO | 2K (1440p) | 50 | 16/4 | **8.78 Mbit/s** | 530.46 MB | 8:03 min |
 | YouTube MP3 | 2K | 60 | 20/4 | **11.63 Mbit/s** | **697.59 MB** | 8 min |
 | **Quantum Future (theoretical)** | **8K** | **60*** | **20/4*** | **177.6 Mbit/s*** | **~10.66 GB*** | **8 min*** |
 
