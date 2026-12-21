@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrAiNVC web</title>
 <script>
-const APP_VERSION = "9.2";   // <- the only place to change the version number
+const APP_VERSION = "9.3";   // <- the only place to change the version number
 document.title = "BrAiNVC v" + APP_VERSION + " web";
 document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-ver]").forEach(e => { e.textContent = "v" + APP_VERSION; }));
 </script>
@@ -535,15 +535,25 @@ body.fsk [data-bvc]{display:none!important}   /* Format box in FSK mode: the BrA
   </div>
   <div class="panel" data-blk="ft-rec">
     <h2 style="margin:0 0 6px">Record</h2>
-    <p class="dim" style="margin:0 0 12px">Records the microphone, the camera or the screen (a window, a tab or the whole screen, with its sound) right in the browser and keeps the result as a file: play it back, download it, add it to the ZIP list or send it directly (the Send tabs offer it as &ldquo;Use recording&rdquo;). Smaller quality means a smaller file, which matters for a slow data link.</p>
+    <p class="dim" style="margin:0 0 12px">Records the microphone, the camera or the screen (a window, a tab or the whole screen) right in the browser, as audio only, video only or video with sound, in the format and with the file extension you pick, and keeps the result as a file: play it back, download it, add it to the ZIP list or send it directly (the Send tabs offer it as &ldquo;Use recording&rdquo;). Smaller quality means a smaller file, which matters for a slow data link.</p>
     <div class="panel-row">
-      <div class="field"><span class="cap">Source</span><select id="recSrc"><option value="mic">Microphone (audio)</option><option value="cam">Camera + microphone (video)</option><option value="camsilent">Camera only (video)</option><option value="screen">Screen + tab or system sound (video)</option><option value="screenmic">Screen + microphone (video)</option><option value="screensilent">Screen only (video)</option></select></div>
-      <div class="field"><span class="cap">Camera</span><select id="recFace"><option value="user">Front</option><option value="environment">Back</option></select></div>
-      <div class="field"><span class="cap">Quality</span><select id="recQ"><option value="0">Small &ndash; 32 kbit/s audio, 240p video</option><option value="1" selected>Medium &ndash; 64 kbit/s, 480p</option><option value="2">High &ndash; 128 kbit/s, 720p</option><option value="3">Best &ndash; 128 kbit/s, 1080p</option></select></div>
+      <div class="field"><span class="cap">Source</span><select id="recSrc"><option value="mic">Microphone / line in</option><option value="cam">Camera</option><option value="screen">Screen, window or tab</option></select></div>
+      <div class="field"><span class="cap">Record</span><select id="recKind"><option value="audio">Audio only</option><option value="video">Video only</option><option value="both">Video + sound</option></select></div>
+      <div class="field"><span class="cap" title="MP3 and WAV are made in the page (MP3 needs an internet connection once to load its encoder). The other formats come from the browser, which offers only what it can record.">Format</span><select id="recFmt"></select></div>
+      <div class="field"><span class="cap">File extension</span><select id="recExt"></select></div>
+      <div class="field"><span class="cap">Quality</span><select id="recQ"><option value="0">Small &ndash; 32 kbit/s audio, 240p video</option><option value="1" selected>Medium &ndash; 64 kbit/s, 480p</option><option value="2">High &ndash; 128 kbit/s, 720p</option><option value="3">Best &ndash; 192 kbit/s, 1080p</option></select></div>
+    </div>
+    <div class="panel-row" style="margin-top:10px">
+      <div class="field" id="recFldDev"><span class="cap">Microphone (webcam mics too)</span><select id="recDev"><option value="">Default</option></select></div>
+      <div class="field" id="recFldFace"><span class="cap">Camera</span><select id="recFace"><option value="user">Front</option><option value="environment">Back</option></select></div>
+      <div class="field" id="recFldProc"><span class="cap">Sound</span><select id="recProc"><option value="voice">Voice (echo cancellation, noise filter)</option><option value="raw">Raw (music, line in)</option></select></div>
+      <div class="field" id="recFldMix"><span class="cap">&nbsp;</span><label class="chk" title="Records the sound of the screen or tab and your microphone together, mixed into one track."><input type="checkbox" id="recMix"><span>Mix in the microphone</span></label></div>
+      <div class="field"><span class="cap">Visualizer</span><select id="recVizSel"><option value="on">On</option><option value="off">Off</option></select></div>
       <div class="field"><span class="cap">&nbsp;</span><button id="recBtn" class="primary" type="button">Start recording</button></div>
     </div>
     <div class="bar" style="margin-top:14px"><i id="recLvl"></i></div>
     <div id="recStatus" class="dim">Choose a source and press Start recording.</div>
+    <canvas id="recViz" class="vis" hidden></canvas><audio id="recVizEl" class="aonly" muted hidden></audio>
     <video id="recVid" playsinline hidden style="width:100%;max-height:45vh;margin-top:10px;background:#000;border-radius:10px"></video>
     <audio id="recAud" controls hidden style="width:100%;margin-top:10px"></audio>
     <div class="btnrow" style="margin-top:10px"><button id="recDl" type="button" disabled>Download</button><button id="recAdd" type="button" disabled>Add to ZIP list</button></div>
@@ -4895,14 +4905,28 @@ $("ftZipIn").onchange = e => { if (e.target.files[0]) ftOpenZip(e.target.files[0
 $("ftUPacked").onclick = () => { if (ftPacked) ftOpenZip(ftPacked); else ftSet("ftUStatus", "Nothing packed yet.", "dim"); };
 $("ftSaveAll").onclick = () => ftUnpack(ftEntries);
 
-// ---- Record: microphone / camera -> a file to play back, download, add to the ZIP list or send ("Use recording")
-const REC_Q = [{ a: 32, v: 150, h: 240, f: 15 }, { a: 64, v: 500, h: 480, f: 24 }, { a: 128, v: 1500, h: 720, f: 30 }, { a: 128, v: 4000, h: 1080, f: 30 }];   // audio kbit/s, video kbit/s, height, fps
+// ---- Record: microphone / camera / screen -> a file to play back, download, add to the ZIP list or send ("Use recording")
+const REC_Q = [{ a: 32, v: 150, h: 240, f: 15 }, { a: 64, v: 500, h: 480, f: 24 }, { a: 128, v: 1500, h: 720, f: 30 }, { a: 192, v: 4000, h: 1080, f: 30 }];   // audio kbit/s, video kbit/s, height, fps
+// formats: pcm = made in the page (MP3 via lamejs, WAV), mimes = what MediaRecorder is asked for (silent = for video without sound), ext = the file extensions offered
+const REC_FORMATS = {
+  audio: [
+    { id: "webm", label: "WebM / Opus", mimes: ["audio/webm;codecs=opus", "audio/webm"], ext: ["webm", "weba"], type: "audio/webm" },
+    { id: "mp3", label: "MP3", pcm: true, ext: ["mp3"], type: "audio/mpeg" },
+    { id: "wav", label: "WAV (uncompressed)", pcm: true, ext: ["wav"], type: "audio/wav" },
+    { id: "ogg", label: "Ogg / Opus", mimes: ["audio/ogg;codecs=opus"], ext: ["ogg", "opus", "oga"], type: "audio/ogg" },
+    { id: "m4a", label: "MP4 / AAC", mimes: ["audio/mp4;codecs=mp4a.40.2", "audio/mp4"], ext: ["m4a", "mp4"], type: "audio/mp4" }
+  ],
+  video: [
+    { id: "webm9", label: "WebM / VP9", mimes: ["video/webm;codecs=vp9,opus"], silent: ["video/webm;codecs=vp9"], ext: ["webm"], type: "video/webm" },
+    { id: "webm8", label: "WebM / VP8", mimes: ["video/webm;codecs=vp8,opus", "video/webm"], silent: ["video/webm;codecs=vp8", "video/webm"], ext: ["webm"], type: "video/webm" },
+    { id: "mp4", label: "MP4 / H.264", mimes: ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4"], silent: ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4"], ext: ["mp4", "m4v"], type: "video/mp4" },
+    { id: "mkv", label: "Matroska (MKV)", mimes: ["video/x-matroska;codecs=avc1,opus", "video/x-matroska;codecs=avc1", "video/x-matroska"], silent: ["video/x-matroska;codecs=avc1", "video/x-matroska"], ext: ["mkv"], type: "video/x-matroska" }
+  ]
+};
 let recObj = null, recBusy = false, recUrl = null;
-function recMime(video) {
-  if (!window.MediaRecorder) return "";
-  return (video ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]).find(t => MediaRecorder.isTypeSupported(t)) || "";
-}
-function recMeter(stream) {                           // level bar for the microphone; returns the stop function
+const recVis = new Vis($("recVizEl"), $("recViz"), false);        // the same spectrum bars (and Pac-Man) as under the players
+const recMimeOf = (f, kind) => f.pcm ? "pcm" : ((kind === "video" ? f.silent : f.mimes) || f.mimes).find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+function recMeter(stream) {                           // level bar; returns the stop function
   try {
     const ac = new AudioContext(), an = ac.createAnalyser(), buf = new Uint8Array(512); an.fftSize = 512; ac.resume().catch(() => {});
     ac.createMediaStreamSource(stream).connect(an);
@@ -4913,64 +4937,145 @@ function recMeter(stream) {                           // level bar for the micro
 function recFixDur(el) {                              // MediaRecorder WebM has no duration: this makes the player show it and seek
   el.onloadedmetadata = () => { if (el.duration === Infinity) { el.currentTime = 1e101; el.ontimeupdate = () => { el.ontimeupdate = null; el.currentTime = 0; }; } };
 }
+// what the boxes say right now
+function recCfg() {
+  const kind = $("recKind").value, fl = REC_FORMATS[kind === "audio" ? "audio" : "video"], fmt = fl.find(f => f.id === $("recFmt").value) || fl[0];
+  return { src: $("recSrc").value, kind, fmt, ext: $("recExt").value || fmt.ext[0], q: REC_Q[+$("recQ").value] || REC_Q[1], face: $("recFace").value, dev: $("recDev").value, proc: $("recProc").value, mix: $("recMix").checked, viz: $("recVizSel").value === "on" };
+}
+// the boxes depend on each other: the source limits what can be recorded, the kind decides the formats, the format the file extensions
+function recSync() {
+  const src = $("recSrc").value, kindSel = $("recKind");
+  const allowed = src === "mic" ? ["audio"] : src === "cam" ? ["video", "both"] : ["audio", "video", "both"];
+  [...kindSel.options].forEach(o => { o.disabled = !allowed.includes(o.value); });
+  if (!allowed.includes(kindSel.value)) kindSel.value = allowed[allowed.length - 1];
+  const kind = kindSel.value, fl = REC_FORMATS[kind === "audio" ? "audio" : "video"], fsel = $("recFmt"), keep = fsel.value;
+  const ok = fl.filter(f => f.pcm ? !!(window.AudioContext || window.webkitAudioContext) : !!recMimeOf(f, kind));
+  fsel.textContent = ""; ok.forEach(f => fsel.add(new Option(f.label, f.id)));
+  fsel.value = ok.some(f => f.id === keep) ? keep : (ok[0] ? ok[0].id : "");
+  const f = fl.find(x => x.id === fsel.value) || fl[0], esel = $("recExt"), ek = esel.value;
+  esel.textContent = ""; f.ext.forEach(x => esel.add(new Option("." + x, x))); esel.value = f.ext.includes(ek) ? ek : f.ext[0]; esel.disabled = f.ext.length < 2 || !!recObj;
+  const sound = kind !== "video", micUsed = sound && (src === "mic" || (src === "cam") || (src === "screen" && $("recMix").checked));
+  $("recFldFace").hidden = src !== "cam"; $("recFldDev").hidden = !micUsed; $("recFldProc").hidden = !(sound && (src === "mic" || src === "cam"));
+  $("recFldMix").hidden = !(src === "screen" && sound); $("recVizSel").disabled = !sound || !!recObj;
+  for (const id of ["recSrc", "recKind", "recFmt", "recQ", "recFace", "recDev", "recProc", "recMix"]) $(id).disabled = !!recObj || (id === "recFmt" && !ok.length);
+}
+// ---- getting the stream: what is recorded, and a function that lets everything go again
+async function recAcquire(c) {
+  const md = navigator.mediaDevices, needSound = c.kind !== "video", needVideo = c.kind !== "audio", q = c.q;
+  const ac1 = raw => ({ echoCancellation: !raw, noiseSuppression: !raw, autoGainControl: !raw, ...(c.dev ? { deviceId: { exact: c.dev } } : {}) });
+  let cleanup = () => {}, note = "";
+  try {
+    if (c.src === "mic") { const s = await md.getUserMedia({ audio: ac1(c.proc === "raw") }); cleanup = () => s.getTracks().forEach(t => t.stop()); return { stream: s, preview: false, cleanup, note }; }
+    if (c.src === "cam") {
+      const s = await md.getUserMedia({ audio: needSound ? ac1(c.proc === "raw") : false, video: { facingMode: { ideal: c.face }, height: { ideal: q.h }, frameRate: { ideal: q.f } } });
+      cleanup = () => s.getTracks().forEach(t => t.stop()); return { stream: s, preview: true, cleanup, note };
+    }
+    if (!md.getDisplayMedia) throw new Error("Screen recording is not available in this browser (phones and tablets usually cannot share their screen from a web page).");
+    const disp = await md.getDisplayMedia({ video: needVideo ? { frameRate: { ideal: q.f }, height: { ideal: q.h } } : { frameRate: 1 }, audio: needSound ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false, systemAudio: "include" });
+    cleanup = () => disp.getTracks().forEach(t => t.stop());
+    disp.getVideoTracks()[0].addEventListener("ended", () => { if (recObj) recObj.stop(); });         // "Stop sharing" in the browser ends the recording
+    let at = disp.getAudioTracks();
+    if (needSound && c.mix) {                                                                          // sound of the screen and the microphone mixed into one track
+      let mic = null; try { mic = await md.getUserMedia({ audio: ac1(c.proc === "raw") }); } catch (e) { note = " (microphone not available)"; }
+      if (mic) {
+        const ac = new AudioContext(), dest = ac.createMediaStreamDestination();
+        if (at.length) ac.createMediaStreamSource(new MediaStream(at)).connect(dest); else note = " (only the microphone: no tab or system sound was shared)";
+        ac.createMediaStreamSource(mic).connect(dest); at = dest.stream.getAudioTracks();
+        cleanup = () => { disp.getTracks().forEach(t => t.stop()); mic.getTracks().forEach(t => t.stop()); ac.close().catch(() => {}); };
+      }
+    }
+    if (needSound && !at.length) { if (c.kind === "audio") throw new Error("no sound was shared: pick a tab and tick \"Share audio\" in the browser dialog (or share the system audio)"); note = " (no sound shared: tick \"Share audio\" in the browser dialog)"; }
+    return { stream: new MediaStream([...(needVideo ? disp.getVideoTracks() : []), ...(needSound ? at : [])]), preview: false, cleanup, note };
+  } catch (e) { cleanup(); throw e; }
+}
+// ---- recording engine for MP3 and WAV: the raw sound is taken from the stream and encoded in the page
+async function recPcm(stream, fmt, q, onSize) {
+  const AC = window.AudioContext || window.webkitAudioContext, tr = stream.getAudioTracks()[0], ch = ((tr.getSettings && tr.getSettings().channelCount) || 2) === 1 ? 1 : 2;
+  if (fmt.id === "mp3") await amLoadLame();
+  let ctx = new AC();
+  if (fmt.id === "mp3" && ![8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000].includes(ctx.sampleRate)) { ctx.close().catch(() => {}); ctx = new AC({ sampleRate: 48000 }); }
+  const rate = ctx.sampleRate, src = ctx.createMediaStreamSource(stream), mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination);
+  const enc = fmt.id === "mp3" ? new lamejs.Mp3Encoder(ch, rate, q.a) : null, parts = [], pend = [[], []]; let pendN = 0, bytes = 0, off = false;
+  const i16 = a => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.max(-1, Math.min(1, a[i])) * 32767; return o; };
+  const push = b => { if (b && b.length) { const u = new Uint8Array(b); parts.push(u); bytes += u.length; onSize(bytes); } };
+  const take = (chunks) => {                                                  // chunks: [left] or [left, right]
+    if (off) return;
+    for (let k = 0; k < ch; k++) pend[k].push(chunks[Math.min(k, chunks.length - 1)]); pendN += chunks[0].length;
+    const need = enc ? 1152 : 4096;
+    while (pendN >= need) {
+      const blk = [];
+      for (let k = 0; k < ch; k++) { const o = new Float32Array(need); let n = 0; while (n < need) { const a = pend[k][0], t = Math.min(a.length, need - n); o.set(a.subarray(0, t), n); n += t; if (t === a.length) pend[k].shift(); else pend[k][0] = a.subarray(t); } blk.push(i16(o)); }
+      pendN -= need;
+      if (enc) push(ch === 2 ? enc.encodeBuffer(blk[0], blk[1]) : enc.encodeBuffer(blk[0]));
+      else { const w = new Int16Array(need * ch); for (let i = 0; i < need; i++) for (let k = 0; k < ch; k++) w[i * ch + k] = blk[k][i]; push(new Uint8Array(w.buffer)); if (bytes > 1.9e9) { if (recObj) recObj.stop(); } }
+    }
+  };
+  let node;
+  try {
+    const url = URL.createObjectURL(new Blob(["registerProcessor('rec-cap',class extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length)this.port.postMessage(c.map(a=>a.slice(0)));return true}})"], { type: "text/javascript" }));
+    await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+    node = new AudioWorkletNode(ctx, "rec-cap", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: ch, channelCountMode: "explicit" }); node.port.onmessage = e => take(e.data);
+  } catch (e) { node = ctx.createScriptProcessor(4096, ch, 1); node.onaudioprocess = e => { const r = []; for (let k = 0; k < ch; k++) r.push(new Float32Array(e.inputBuffer.getChannelData(k))); take(r); }; }
+  src.connect(node); node.connect(mute);
+  if (ctx.state === "suspended") await ctx.resume();
+  return {
+    size: () => bytes,
+    finish: async () => {
+      off = true; try { node.disconnect(); } catch (e) {} ctx.close().catch(() => {});
+      if (enc) { push(enc.flush()); return parts; }
+      const n = bytes, h = new DataView(new ArrayBuffer(44)), str = (o, t) => { for (let i = 0; i < t.length; i++) h.setUint8(o + i, t.charCodeAt(i)); };
+      str(0, "RIFF"); h.setUint32(4, 36 + n, true); str(8, "WAVE"); str(12, "fmt "); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, ch, true); h.setUint32(24, rate, true); h.setUint32(28, rate * ch * 2, true); h.setUint16(32, ch * 2, true); h.setUint16(34, 16, true); str(36, "data"); h.setUint32(40, n, true);
+      return [new Uint8Array(h.buffer), ...parts];
+    }
+  };
+}
 async function recStart() {
   if (recBusy || recObj) return;
-  const src = $("recSrc").value, screen = src.startsWith("screen"), video = src !== "mic", q = REC_Q[+$("recQ").value] || REC_Q[1], md = navigator.mediaDevices;
+  const c = recCfg(), md = navigator.mediaDevices, video = c.kind !== "audio", sound = c.kind !== "video";
   if (!window.MediaRecorder || !md || !md.getUserMedia) { ftSet("recStatus", "This browser cannot record (MediaRecorder or camera access missing; the page must be opened with https).", "bad"); return; }
-  if (screen && !md.getDisplayMedia) { ftSet("recStatus", "Screen recording is not available in this browser (phones and tablets usually cannot share their screen from a web page).", "bad"); return; }
-  recBusy = true; ftSet("recStatus", screen ? "Choose what to share in the browser dialog ..." : "Waiting for " + (video ? "the camera" : "the microphone") + " ...");
-  let stream, cleanup = () => {}, note = "";
+  if (!recMimeOf(c.fmt, c.kind)) { ftSet("recStatus", "This browser can record no format for this choice.", "bad"); return; }
+  recBusy = true; ftSet("recStatus", c.src === "screen" ? "Choose what to share in the browser dialog ..." : "Waiting for " + (c.src === "cam" ? "the camera" : "the microphone") + " ...");
+  let got;
+  try { got = await recAcquire(c); }
+  catch (err) { recBusy = false; ftSet("recStatus", "No access: " + (err.name === "NotAllowedError" ? (c.src === "screen" ? "screen sharing was cancelled or is not allowed for this page." : "allow the " + (c.src === "cam" ? "camera" : "microphone") + " for this page and try again.") : err.message), "bad"); return; }
+  amListInputs($("recDev"));                                    // after the permission the devices have their names
+  const { stream, cleanup, note } = got, mime = recMimeOf(c.fmt, c.kind), label = c.fmt.label + (sound && c.fmt.id !== "wav" ? ", " + c.q.a + " kbit/s" : "");
+  let eng = null, mr = null; const chunks = []; let size = 0;
   try {
-    if (screen) {
-      const disp = await md.getDisplayMedia({ video: { frameRate: { ideal: q.f }, height: { ideal: q.h } }, audio: src === "screensilent" ? false : { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: "include" });
-      cleanup = () => disp.getTracks().forEach(t => t.stop());
-      disp.getVideoTracks()[0].addEventListener("ended", () => { if (recObj) recObj.stop(); });           // "Stop sharing" in the browser ends the recording
-      const hasSound = disp.getAudioTracks().length > 0;
-      if (src === "screenmic") {                                                                        // sound of the screen and the microphone mixed into one track
-        let mic = null; try { mic = await md.getUserMedia({ audio: true }); } catch (e) { note = " (microphone not available)"; }
-        if (mic) {
-          const ac = new AudioContext(), dest = ac.createMediaStreamDestination();
-          if (hasSound) ac.createMediaStreamSource(new MediaStream(disp.getAudioTracks())).connect(dest);
-          ac.createMediaStreamSource(mic).connect(dest);
-          stream = new MediaStream([...disp.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-          cleanup = () => { disp.getTracks().forEach(t => t.stop()); mic.getTracks().forEach(t => t.stop()); ac.close().catch(() => {}); };
-          if (!hasSound) note = " (only the microphone: no tab or system sound was shared)";
-        }
-      } else if (src === "screen" && !hasSound) note = " (no sound shared: tick \"Share audio\" in the browser dialog)";
-      if (!stream) stream = disp;
-    } else {
-      stream = await md.getUserMedia({ audio: src !== "camsilent", video: video ? { facingMode: { ideal: $("recFace").value }, height: { ideal: q.h }, frameRate: { ideal: q.f } } : false });
-      cleanup = () => stream.getTracks().forEach(t => t.stop());
-    }
-  } catch (err) { cleanup(); recBusy = false; ftSet("recStatus", "No access: " + (err.name === "NotAllowedError" ? (screen ? "screen sharing was cancelled or is not allowed for this page." : "allow the " + (video ? "camera" : "microphone") + " for this page and try again.") : err.message), "bad"); return; }
-  const mime = recMime(video), opt = { audioBitsPerSecond: q.a * 1000 }; if (mime) opt.mimeType = mime; if (video) opt.videoBitsPerSecond = q.v * 1000;
-  let mr; try { mr = new MediaRecorder(stream, opt); } catch (err) { cleanup(); recBusy = false; ftSet("recStatus", "Cannot record: " + err.message, "bad"); return; }
-  const chunks = [], t0 = Date.now(), stopMeter = recMeter(stream); let size = 0;
+    if (c.fmt.pcm) eng = await recPcm(stream, c.fmt, c.q, n => { size = n; });
+    else { const opt = { mimeType: mime }; if (sound) opt.audioBitsPerSecond = c.q.a * 1000; if (video) opt.videoBitsPerSecond = c.q.v * 1000; mr = new MediaRecorder(stream, opt); }
+  } catch (err) { cleanup(); recBusy = false; ftSet("recStatus", "Cannot record: " + err.message, "bad"); return; }
+  const t0 = Date.now(), stopMeter = sound ? recMeter(stream) : () => {};
   if (recUrl) { URL.revokeObjectURL(recUrl); recUrl = null; }
   $("recAud").pause(); $("recAud").hidden = true; $("recDl").disabled = $("recAdd").disabled = true;
-  if (video && !screen) { const v = $("recVid"); v.hidden = false; v.controls = false; v.muted = true; v.removeAttribute("src"); v.srcObject = stream; v.play().catch(() => {}); } else $("recVid").hidden = true;   // no live preview of the screen (it would show itself)
-  const upd = () => ftSet("recStatus", "Recording " + mmss((Date.now() - t0) / 1000) + " - " + ftSize(size) + note, "ok"), timer = setInterval(upd, 500); upd();
-  mr.ondataavailable = e => { if (e.data && e.data.size) { chunks.push(e.data); size += e.data.size; } };
-  mr.onerror = e => ftSet("recStatus", "Recording error: " + ((e.error && e.error.message) || "unknown"), "bad");
-  mr.onstop = () => {
-    clearInterval(timer); stopMeter(); cleanup(); recObj = null; recBusy = false;
-    $("recBtn").textContent = "Start recording"; $("recSrc").disabled = $("recFace").disabled = $("recQ").disabled = false; recSrcChanged();
-    if (!size) { ftSet("recStatus", "Nothing was recorded.", "bad"); return; }
-    const type = (mr.mimeType || mime || (video ? "video/webm" : "audio/webm")).split(";")[0], d = new Date(), p2 = v => String(v).padStart(2, "0");
-    const ext = type.includes("mp4") ? (video ? "mp4" : "m4a") : type.includes("ogg") ? "ogg" : "webm";
-    const name = (screen ? "screen-" : video ? "video-" : "audio-") + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + "." + ext;
-    ftRec = ftOut = new File(chunks, name, { type }); ftBtnUpdate();
+  if (got.preview && video) { const v = $("recVid"); v.hidden = false; v.controls = false; v.muted = true; v.removeAttribute("src"); v.srcObject = stream; v.play().catch(() => {}); } else $("recVid").hidden = true;   // no live preview of the screen (it would show itself)
+  const vz = $("recVizEl");
+  if (c.viz && sound) { vz.srcObject = new MediaStream(stream.getAudioTracks()); vz.muted = true; vz.play().catch(() => {}); } else { vz.pause(); vz.srcObject = null; $("recViz").hidden = true; }
+  const upd = () => ftSet("recStatus", "Recording " + mmss((Date.now() - t0) / 1000) + " - " + ftSize(size) + " (" + label + ")" + note, "ok"), timer = setInterval(upd, 500); upd();
+  const done = async parts => {
+    clearInterval(timer); stopMeter(); cleanup(); recObj = null; recBusy = false; $("recBtn").textContent = "Start recording"; vz.pause();   // the bars stay: the music has stopped, Pac-Man comes by
+    recSync();
+    const total = parts.reduce((a, p) => a + (p.size !== undefined ? p.size : p.length), 0);
+    if (!total) { ftSet("recStatus", "Nothing was recorded.", "bad"); return; }
+    const d = new Date(), p2 = v => String(v).padStart(2, "0"), type = c.fmt.type;
+    const name = (c.kind === "audio" ? "audio-" : c.src === "screen" ? "screen-" : "video-") + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + "." + c.ext;
+    ftRec = ftOut = new File(parts, name, { type }); ftBtnUpdate();
     recUrl = URL.createObjectURL(ftRec);
     if (video) { const v = $("recVid"); v.srcObject = null; v.src = recUrl; v.muted = false; v.controls = true; v.hidden = false; recFixDur(v); }
     else { const a = $("recAud"); a.src = recUrl; a.hidden = false; recFixDur(a); }
     $("recDl").disabled = $("recAdd").disabled = false;
     ftSet("recStatus", "Recording ready: " + name + ", " + ftSize(ftRec.size) + ", " + mmss((Date.now() - t0) / 1000) + ". The Send tabs offer it as \"Use recording\".", "ok");
   };
-  mr.start(1000); recObj = mr; recBusy = false;
-  $("recBtn").textContent = "Stop recording"; $("recSrc").disabled = $("recFace").disabled = $("recQ").disabled = true;
+  if (mr) {
+    mr.ondataavailable = e => { if (e.data && e.data.size) { chunks.push(e.data); size += e.data.size; } };
+    mr.onerror = e => ftSet("recStatus", "Recording error: " + ((e.error && e.error.message) || "unknown"), "bad");
+    mr.onstop = () => done(chunks);
+    mr.start(1000); recObj = { stop: () => { if (mr.state !== "inactive") mr.stop(); } };
+  } else recObj = { stop: async () => { if (!recObj) return; const e = eng; recObj = { stop() {} }; done(await e.finish()); } };
+  recBusy = false; $("recBtn").textContent = "Stop recording"; recSync();
 }
-function recSrcChanged() { const v = $("recSrc").value; $("recFace").disabled = v === "mic" || v.startsWith("screen") || !!recObj; }
-$("recSrc").onchange = recSrcChanged; recSrcChanged();
+for (const id of ["recSrc", "recKind", "recFmt", "recMix"]) $(id).onchange = recSync;
+amListInputs($("recDev")); recSync();
 $("recBtn").onclick = () => { if (recObj) recObj.stop(); else recStart(); };
 $("recDl").onclick = () => { if (ftRec) saveBlob(ftRec, ftRec.name); };
 $("recAdd").onclick = async () => { if (ftRec) { await ftAdd([ftRec]); ftSet("recStatus", ftRec.name + " was added to the ZIP list (Pack ZIP).", "ok"); } };
