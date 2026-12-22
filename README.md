@@ -62,7 +62,8 @@
 
 
 ## 🖥️ Performance
-Optical mode needs a reasonably fast graphics card for large grids and resolutions:
+- Optical mode needs a reasonably fast graphics card for large grids and resolutions
+- The Website have to be loaded "Online" from ~Github otherwise you dont have 100% performance....
 
 ### Hardware
 - The video is created and read with the browser's video encoder and decoder (WebCodecs), which run on the GPU's hardware video engine where the browser offers it. At large grids and at 2K / 4K this is the heavy part.
