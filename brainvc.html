@@ -1788,10 +1788,11 @@ const pv = $("pv"), pvCtx = pv.getContext("2d");
 const getCustomFmt = () => store.get("fmtcustom", null) || { grid: FORMAT_PROFILES_DEFAULT.Default.grid, K: FORMAT_PROFILES_DEFAULT.Default.K, M: FORMAT_PROFILES_DEFAULT.Default.M };
 
 // ---- tabs
-let dom = store.get("dom", "opt"), side = "rx";
+let dom = store.get("dom", "opt"), side = store.get("side", "rx") === "tx" ? "tx" : "rx";
 const isLive = n => /^a?(rx|tx)$/.test(n);
 function showTab(name) {
-  if (isLive(name)) { dom = name[0] === "a" ? "aud" : "opt"; side = name.slice(-2); store.set("dom", dom); }
+  if (isLive(name)) { dom = name[0] === "a" ? "aud" : "opt"; side = name.slice(-2); store.set("dom", dom); store.set("side", side); }
+  store.set("tab", name);
   for (const id of ["rx", "tx", "arx", "atx", "ft", "test", "about"]) $(id).hidden = id !== name;
   const live = isLive(name);
   $("tabRx").classList.toggle("on", live && side === "rx"); $("tabTx").classList.toggle("on", live && side === "tx");
@@ -1820,7 +1821,7 @@ function resetAll() {
   location.reload();
 }
 // Format-box reset: Format values plus the settings of the tab you are on. The reset of everything is on the About page.
-const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_", "srcsel", "link", "scanres"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass", "vres", "vw"], arx: ["fsk", "codec"], atx: ["aud", "fsk", "codec"], ft: ["ftcomp", "gen"], test: [], about: [] };
+const TAB_KEYS = { rx: ["mode", "pre", "filemode", "speed", "remember", "quad_", "srcsel", "link", "scanres"], tx: ["txmode", "beacon", "fps", "vfps", "vbr", "vpass", "vres", "vw"], arx: ["fsk", "codec", "ui_arx_"], atx: ["aud", "fsk", "codec", "ui_atx_"], ft: ["ftcomp", "gen", "ui_ft_"], test: ["ui_test_"], about: [] };
 function resetTab() {
   const tab = ["rx", "tx", "arx", "atx", "ft", "test", "about"].find(id => !$(id).hidden) || "rx", keys = ["fmt", "fmtcustom", "autofmt"].concat(TAB_KEYS[tab]);
   const name = { rx: "Receive", tx: "Send", arx: "Audio Receive", atx: "Audio Send", ft: "Toolz", test: "Test Lab", about: "About" }[tab];
@@ -3181,8 +3182,7 @@ async function createVideo() {
     const blob = new Blob(parts, { type: mime });
     mkResult = { blob, name: base + "." + ext };
     $("barV").style.width = "100%";
-    vSet("Done: " + mkResult.name + " (" + (blob.size / 1048576).toFixed(1) + " MB, " + mmss(vk / vfps) + " of video, " + ext.toUpperCase() + ", target " + (bitrate / 1e6).toFixed(1) + " Mbit/s).", "ok");
-    downloadVideo();
+    vSet("Done: " + mkResult.name + " (" + (blob.size / 1048576).toFixed(1) + " MB, " + mmss(vk / vfps) + " of video, " + ext.toUpperCase() + ", target " + (bitrate / 1e6).toFixed(1) + " Mbit/s). Press Download video to save it.", "ok");
   } catch (e) {
     if (encoder) { try { encoder.close(); } catch (e2) {} }
     $("barV").style.width = "0%";
@@ -3193,6 +3193,8 @@ async function createVideo() {
 }
 function downloadVideo() {
   if (!mkResult) return;
+  const btn = $("bVDl"); btn.disabled = true; btn.textContent = "Saving, please wait ...";      // no second copy by a double click
+  setTimeout(() => { btn.textContent = "Download video"; btn.disabled = !mkResult || mkBusy; }, 4000);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(mkResult.blob); a.download = mkResult.name;
   document.body.appendChild(a); a.click(); a.remove();
@@ -3604,7 +3606,7 @@ async function amOpenInput(kind, deviceId, onChunk, onEnd) {
 }
 async function amListInputs(sel) {
   try {
-    const d = (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === "audioinput"), cur = sel.value;
+    const d = (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === "audioinput"), cur = sel.value || store.get(uiKey(sel), "");
     sel.textContent = ""; sel.add(new Option("Default", ""));
     d.forEach((x, i) => { if (x.deviceId && x.deviceId !== "default") sel.add(new Option(x.label || "Input " + (i + 1), x.deviceId)); });
     sel.value = cur;
@@ -4923,12 +4925,24 @@ const REC_FORMATS = {
     { id: "mkv", label: "Matroska (MKV)", mimes: ["video/x-matroska;codecs=avc1,opus", "video/x-matroska;codecs=avc1", "video/x-matroska"], silent: ["video/x-matroska;codecs=avc1", "video/x-matroska"], ext: ["mkv"], type: "video/x-matroska" }
   ]
 };
+// the sound is collected in the worklet and handed to the page in blocks of 4096 frames (about 11 messages a second, the buffers are moved, not copied)
+const REC_WORKLET = `registerProcessor("rec-cap", class extends AudioWorkletProcessor {
+  constructor() { super(); this.n = 0; this.b = null; this.N = 4096; this.port.onmessage = e => { if (e.data === "flush") this.send(); }; }
+  send() { if (!this.b || !this.n) return; const o = this.b.map(a => a.slice(0, this.n)); this.port.postMessage(o, o.map(a => a.buffer)); this.n = 0; }
+  process(inputs) {
+    const c = inputs[0]; if (!c || !c.length) return true;
+    if (!this.b || this.b.length !== c.length) { this.send(); this.b = c.map(() => new Float32Array(this.N)); this.n = 0; }
+    const len = c[0].length; if (this.n + len > this.N) this.send();
+    for (let k = 0; k < c.length; k++) this.b[k].set(c[k], this.n);
+    this.n += len; return true;
+  }
+});`;
 let recObj = null, recBusy = false, recUrl = null;
 const recVis = new Vis($("recVizEl"), $("recViz"), false);        // the same spectrum bars (and Pac-Man) as under the players
 const recMimeOf = (f, kind) => f.pcm ? "pcm" : ((kind === "video" ? f.silent : f.mimes) || f.mimes).find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
 function recMeter(stream) {                           // level bar; returns the stop function
   try {
-    const ac = new AudioContext(), an = ac.createAnalyser(), buf = new Uint8Array(512); an.fftSize = 512; ac.resume().catch(() => {});
+    const ac = new AudioContext({ latencyHint: "playback" }), an = ac.createAnalyser(), buf = new Uint8Array(512); an.fftSize = 512; ac.resume().catch(() => {});
     ac.createMediaStreamSource(stream).connect(an);
     let raf = 0; const loop = () => { an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); $("recLvl").style.width = Math.min(100, m / 128 * 140).toFixed(0) + "%"; raf = requestAnimationFrame(loop); }; loop();
     return () => { cancelAnimationFrame(raf); ac.close().catch(() => {}); $("recLvl").style.width = "0"; };
@@ -4978,7 +4992,7 @@ async function recAcquire(c) {
     if (needSound && c.mix) {                                                                          // sound of the screen and the microphone mixed into one track
       let mic = null; try { mic = await md.getUserMedia({ audio: ac1(c.proc === "raw") }); } catch (e) { note = " (microphone not available)"; }
       if (mic) {
-        const ac = new AudioContext(), dest = ac.createMediaStreamDestination();
+        const ac = new AudioContext({ latencyHint: "playback" }), dest = ac.createMediaStreamDestination();
         if (at.length) ac.createMediaStreamSource(new MediaStream(at)).connect(dest); else note = " (only the microphone: no tab or system sound was shared)";
         ac.createMediaStreamSource(mic).connect(dest); at = dest.stream.getAudioTracks();
         cleanup = () => { disp.getTracks().forEach(t => t.stop()); mic.getTracks().forEach(t => t.stop()); ac.close().catch(() => {}); };
@@ -4992,14 +5006,15 @@ async function recAcquire(c) {
 async function recPcm(stream, fmt, q, onSize) {
   const AC = window.AudioContext || window.webkitAudioContext, tr = stream.getAudioTracks()[0], ch = ((tr.getSettings && tr.getSettings().channelCount) || 2) === 1 ? 1 : 2;
   if (fmt.id === "mp3") await amLoadLame();
-  let ctx = new AC();
-  if (fmt.id === "mp3" && ![8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000].includes(ctx.sampleRate)) { ctx.close().catch(() => {}); ctx = new AC({ sampleRate: 48000 }); }
+  let ctx = new AC({ latencyHint: "playback" });                  // a big buffer: a slow computer must not drop sound
+  if (fmt.id === "mp3" && ![8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000].includes(ctx.sampleRate)) { ctx.close().catch(() => {}); ctx = new AC({ sampleRate: 48000, latencyHint: "playback" }); }
   const rate = ctx.sampleRate, src = ctx.createMediaStreamSource(stream), mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination);
-  const enc = fmt.id === "mp3" ? new lamejs.Mp3Encoder(ch, rate, q.a) : null, parts = [], pend = [[], []]; let pendN = 0, bytes = 0, off = false;
+  const enc = fmt.id === "mp3" ? new lamejs.Mp3Encoder(ch, rate, q.a) : null, parts = [], pend = [[], []]; let pendN = 0, bytes = 0, off = false, frames = 0, tStart = 0, lost = 0;
   const i16 = a => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.max(-1, Math.min(1, a[i])) * 32767; return o; };
   const push = b => { if (b && b.length) { const u = new Uint8Array(b); parts.push(u); bytes += u.length; onSize(bytes); } };
   const take = (chunks) => {                                                  // chunks: [left] or [left, right]
     if (off) return;
+    frames += chunks[0].length;
     for (let k = 0; k < ch; k++) pend[k].push(chunks[Math.min(k, chunks.length - 1)]); pendN += chunks[0].length;
     const need = enc ? 1152 : 4096;
     while (pendN >= need) {
@@ -5012,15 +5027,19 @@ async function recPcm(stream, fmt, q, onSize) {
   };
   let node;
   try {
-    const url = URL.createObjectURL(new Blob(["registerProcessor('rec-cap',class extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length)this.port.postMessage(c.map(a=>a.slice(0)));return true}})"], { type: "text/javascript" }));
+    const url = URL.createObjectURL(new Blob([REC_WORKLET], { type: "text/javascript" }));
     await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
     node = new AudioWorkletNode(ctx, "rec-cap", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: ch, channelCountMode: "explicit" }); node.port.onmessage = e => take(e.data);
   } catch (e) { node = ctx.createScriptProcessor(4096, ch, 1); node.onaudioprocess = e => { const r = []; for (let k = 0; k < ch; k++) r.push(new Float32Array(e.inputBuffer.getChannelData(k))); take(r); }; }
   src.connect(node); node.connect(mute);
   if (ctx.state === "suspended") await ctx.resume();
+  tStart = performance.now();
   return {
     size: () => bytes,
+    warn: () => lost > 1 + (performance.now() - tStart) / 1000 * 0.03 ? " Warning: about " + lost.toFixed(0) + " s of sound is missing, the computer could not keep up. Try Visualizer off, a lower quality or WebM / Opus." : "",
     finish: async () => {
+      if (node.port) { try { node.port.postMessage("flush"); } catch (e) {} await new Promise(r => setTimeout(r, 120)); }                 // the last block of the worklet
+      lost = Math.max(0, (performance.now() - tStart) / 1000 - frames / rate);
       off = true; try { node.disconnect(); } catch (e) {} ctx.close().catch(() => {});
       if (enc) { push(enc.flush()); return parts; }
       const n = bytes, h = new DataView(new ArrayBuffer(44)), str = (o, t) => { for (let i = 0; i < t.length; i++) h.setUint8(o + i, t.charCodeAt(i)); };
@@ -5045,14 +5064,14 @@ async function recStart() {
     if (c.fmt.pcm) eng = await recPcm(stream, c.fmt, c.q, n => { size = n; });
     else { const opt = { mimeType: mime }; if (sound) opt.audioBitsPerSecond = c.q.a * 1000; if (video) opt.videoBitsPerSecond = c.q.v * 1000; mr = new MediaRecorder(stream, opt); }
   } catch (err) { cleanup(); recBusy = false; ftSet("recStatus", "Cannot record: " + err.message, "bad"); return; }
-  const t0 = Date.now(), stopMeter = sound ? recMeter(stream) : () => {};
+  const t0 = Date.now(), stopMeter = sound && !c.viz ? recMeter(stream) : () => {};      // the visualizer already shows the level (every extra audio context costs a slow computer)
   if (recUrl) { URL.revokeObjectURL(recUrl); recUrl = null; }
   $("recAud").pause(); $("recAud").hidden = true; $("recDl").disabled = $("recAdd").disabled = true;
   if (got.preview && video) { const v = $("recVid"); v.hidden = false; v.controls = false; v.muted = true; v.removeAttribute("src"); v.srcObject = stream; v.play().catch(() => {}); } else $("recVid").hidden = true;   // no live preview of the screen (it would show itself)
   const vz = $("recVizEl");
   if (c.viz && sound) { vz.srcObject = new MediaStream(stream.getAudioTracks()); vz.muted = true; vz.play().catch(() => {}); } else { vz.pause(); vz.srcObject = null; $("recViz").hidden = true; }
   const upd = () => ftSet("recStatus", "Recording " + mmss((Date.now() - t0) / 1000) + " - " + ftSize(size) + " (" + label + ")" + note, "ok"), timer = setInterval(upd, 500); upd();
-  const done = async parts => {
+  const done = async (parts, warn) => {
     clearInterval(timer); stopMeter(); cleanup(); recObj = null; recBusy = false; $("recBtn").textContent = "Start recording"; vz.pause();   // the bars stay: the music has stopped, Pac-Man comes by
     recSync();
     const total = parts.reduce((a, p) => a + (p.size !== undefined ? p.size : p.length), 0);
@@ -5064,17 +5083,18 @@ async function recStart() {
     if (video) { const v = $("recVid"); v.srcObject = null; v.src = recUrl; v.muted = false; v.controls = true; v.hidden = false; recFixDur(v); }
     else { const a = $("recAud"); a.src = recUrl; a.hidden = false; recFixDur(a); }
     $("recDl").disabled = $("recAdd").disabled = false;
-    ftSet("recStatus", "Recording ready: " + name + ", " + ftSize(ftRec.size) + ", " + mmss((Date.now() - t0) / 1000) + ". The Send tabs offer it as \"Use recording\".", "ok");
+    ftSet("recStatus", "Recording ready: " + name + ", " + ftSize(ftRec.size) + ", " + mmss((Date.now() - t0) / 1000) + ". The Send tabs offer it as \"Use recording\"." + (warn || ""), warn ? "bad" : "ok");
   };
   if (mr) {
     mr.ondataavailable = e => { if (e.data && e.data.size) { chunks.push(e.data); size += e.data.size; } };
     mr.onerror = e => ftSet("recStatus", "Recording error: " + ((e.error && e.error.message) || "unknown"), "bad");
     mr.onstop = () => done(chunks);
     mr.start(1000); recObj = { stop: () => { if (mr.state !== "inactive") mr.stop(); } };
-  } else recObj = { stop: async () => { if (!recObj) return; const e = eng; recObj = { stop() {} }; done(await e.finish()); } };
+  } else recObj = { stop: async () => { if (!recObj) return; const e = eng; recObj = { stop() {} }; const parts = await e.finish(); done(parts, e.warn()); } };
   recBusy = false; $("recBtn").textContent = "Stop recording"; recSync();
 }
 for (const id of ["recSrc", "recKind", "recFmt", "recMix"]) $(id).onchange = recSync;
+$("recFmt").addEventListener("change", () => { if ($("recFmt").value === "mp3") amLoadLame().catch(() => {}); });      // load the MP3 encoder now, not while the recording starts
 amListInputs($("recDev")); recSync();
 $("recBtn").onclick = () => { if (recObj) recObj.stop(); else recStart(); };
 $("recDl").onclick = () => { if (ftRec) saveBlob(ftRec, ftRec.name); };
@@ -5589,10 +5609,38 @@ const BGEN = (function () {
   $("ddPlay2").onclick = () => toggle(player2);
 })();
 
+// ---- remember the fields that have no own storage code (key "ui_<tab>_<id>", so "Reset tab" can remove them)
+const uiKey = el => { const t = el.closest("#rx,#tx,#arx,#atx,#ft,#test"); return "ui_" + (t ? t.id : "x") + "_" + el.id; };
+{
+  const REC = ["recSrc", "recKind", "recFmt", "recExt", "recQ", "recFace", "recProc", "recMix", "recVizSel"];   // this order matters: recSync fills the lists
+  const REST = ["aLiveSrc", "aLiveKeep", "fLiveSrc", "fLiveKeep", "pLiveSrc", "pLiveKeep", "fView", "aVerify", "fVerify", "pVerify",
+    "pTxAddr", "pTxType", "pTxVid", "pTxLead", "pTxRate", "pAmp", "pInv", "genCnt", "ddFps", "ddW", "ddFmt", "ddQ",
+    "testTransport", "testVideo", "testCodec", "testSize", "testRuns", "tSrc", "tInSize"];
+  const DEVS = ["recDev", "aLiveDev", "fLiveDev", "pLiveDev", "tDev"];         // restored by amListInputs, once the devices are known
+  const prop = el => el.type === "checkbox" ? "checked" : "value";
+  for (const id of REC.concat(REST)) {
+    const el = $(id); if (!el) continue;
+    const v = store.get(uiKey(el), null);
+    if (v === null) continue;
+    el[prop(el)] = v;
+    if (REC.includes(id)) recSync(); else el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  for (const id of REC.concat(REST, DEVS)) {
+    const el = $(id); if (el) el.addEventListener("change", () => store.set(uiKey(el), el[prop(el)]));
+  }
+}
+
 // ---- start
 applyFormat(false, $("fmtProfile").value);
 loadQuad();
-showTab(dom === "aud" ? "arx" : "rx");
+// reopen the tab and the scroll position from before the reload (F5)
+const lastTab = store.get("tab", "");                          // read first: showTab overwrites it
+showTab(["rx", "tx", "arx", "atx", "ft", "test", "about"].includes(lastTab) ? lastTab : (dom === "aud" ? "a" : "") + side);
+window.addEventListener("pagehide", () => { try { sessionStorage.setItem("bvc_scroll", JSON.stringify([store.get("tab", ""), window.scrollY])); } catch (e) {} });
+try {
+  const [t, y] = JSON.parse(sessionStorage.getItem("bvc_scroll")) || [];
+  if (t === lastTab && y > 0) { history.scrollRestoration = "manual"; setTimeout(() => window.scrollTo(0, y), 150); }
+} catch (e) {}
 try { const t = sessionStorage.getItem("bvc_tab"); if (t) { sessionStorage.removeItem("bvc_tab"); if ($(t)) showTab(t); } } catch (e) {}
 </script>
 </body>
